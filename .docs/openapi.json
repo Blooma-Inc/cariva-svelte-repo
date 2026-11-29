@@ -2862,11 +2862,144 @@
         }
       }
     },
+    "/api/v1/encounters/branch/{branch_uid}/context": {
+      "get": {
+        "tags": ["encounters"],
+        "summary": "Encounter Context",
+        "description": "Requires `encounters.read`. Returns only the selected branch UID, name and configured timezone. Requires `branches.manage` when the selected branch differs from the branch in the access token. Missing or invalid branch timezone configuration returns 400.",
+        "operationId": "encounter_context_api_v1_encounters_branch__branch_uid__context_get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_EncounterBranchContext_NoneType_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/encounters/branch/{branch_uid}/practitioners": {
+      "get": {
+        "tags": ["encounters"],
+        "summary": "Encounter Practitioners",
+        "description": "Requires `encounters.update`. Lists minimal active practitioner options assigned to the selected branch, with name search and offset pagination. Requires `branches.manage` when the selected branch differs from the branch in the access token. Assignment revalidates eligibility; no availability schedule is required.",
+        "operationId": "encounter_practitioners_api_v1_encounters_branch__branch_uid__practitioners_get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 10,
+              "default": 10,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_list_EncounterPersonSummary__OffsetPaginationModel_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/encounters/branch/{branch_uid}": {
       "post": {
         "tags": ["encounters"],
         "summary": "Create Encounter",
-        "description": "Requires `encounters.create`. Creates an encounter in the selected branch. Access is limited to the assigned branch unless the caller has the tenant_admin role.",
+        "description": "Requires `encounters.create`. Creates an encounter in the selected branch. Requires `branches.manage` when the selected branch differs from the branch in the access token.",
         "operationId": "create_encounter_api_v1_encounters_branch__branch_uid__post",
         "security": [
           {
@@ -2921,7 +3054,7 @@
       "get": {
         "tags": ["encounters"],
         "summary": "Encounters",
-        "description": "Requires `encounters.read`. Lists encounters in the selected branch. Access is limited to the assigned branch unless the caller has the tenant_admin role.",
+        "description": "Requires `encounters.read`. Lists encounters in the selected branch. Requires `branches.manage` when the selected branch differs from the branch in the access token. Search matches encounter number, reason, visible patient name or tenant patient number. Start bounds are inclusive instants. Results are ordered by started_at descending then UID descending. Includes minimal summaries and caller-specific allowed_actions.",
         "operationId": "encounters_api_v1_encounters_branch__branch_uid__get",
         "security": [
           {
@@ -3141,7 +3274,7 @@
       "get": {
         "tags": ["encounters"],
         "summary": "Get Encounter",
-        "description": "Requires `encounters.read`. Returns an encounter in the selected branch. Access is limited to the assigned branch unless the caller has the tenant_admin role.",
+        "description": "Requires `encounters.read`. Returns an encounter in the selected branch. Requires `branches.manage` when the selected branch differs from the branch in the access token.",
         "operationId": "get_encounter_api_v1_encounters_branch__branch_uid___encounter_uid__get",
         "security": [
           {
@@ -3176,7 +3309,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ServerRespModel_EncounterItem_NoneType_"
+                  "$ref": "#/components/schemas/ServerRespModel_EncounterDetailItem_NoneType_"
                 }
               }
             }
@@ -3198,7 +3331,7 @@
       "patch": {
         "tags": ["encounters"],
         "summary": "Close Encounter",
-        "description": "Requires `encounters.update`. Closes an encounter using the requested status. Access is limited to the assigned branch unless the caller has the tenant_admin role.",
+        "description": "Requires `encounters.close`. Closes an encounter using the requested status. Requires `branches.manage` when the selected branch differs from the branch in the access token. In-progress encounters can complete or discontinue; discharged encounters can only complete, preserving the clinical end time. Active admissions block closure. Invalid states and domain restrictions return 400; permission failures return 403.",
         "operationId": "close_encounter_api_v1_encounters_branch__branch_uid___encounter_uid__status_patch",
         "security": [
           {
@@ -3265,7 +3398,7 @@
       "patch": {
         "tags": ["encounters"],
         "summary": "Update Practitioner",
-        "description": "Requires `encounters.update`. Updates the encounter primary practitioner. Access is limited to the assigned branch unless the caller has the tenant_admin role.",
+        "description": "Requires `encounters.update`. Updates the encounter primary practitioner. Requires `branches.manage` when the selected branch differs from the branch in the access token. Only in-progress encounters can be assigned; the practitioner must be active and assigned to this branch. Invalid state or assignment returns 400.",
         "operationId": "update_practitioner_api_v1_encounters_branch__branch_uid___encounter_uid__practitioner_patch",
         "security": [
           {
@@ -3332,7 +3465,7 @@
       "get": {
         "tags": ["encounters"],
         "summary": "Encounter History",
-        "description": "Requires `encounters.read`. Lists the encounter status history. Access is limited to the assigned branch unless the caller has the tenant_admin role.",
+        "description": "Requires `encounters.read`. Lists the encounter status history. Requires `branches.manage` when the selected branch differs from the branch in the access token.",
         "operationId": "encounter_history_api_v1_encounters_branch__branch_uid___encounter_uid__history_get",
         "security": [
           {
@@ -3412,7 +3545,7 @@
       "get": {
         "tags": ["encounters"],
         "summary": "Encounter Practitioner History",
-        "description": "Requires `encounters.read`. Lists the encounter primary practitioner history. Access is limited to the assigned branch unless the caller has the tenant_admin role.",
+        "description": "Requires `encounters.read`. Lists the encounter primary practitioner history. Requires `branches.manage` when the selected branch differs from the branch in the access token.",
         "operationId": "encounter_practitioner_history_api_v1_encounters_branch__branch_uid___encounter_uid__practitioner_history_get",
         "security": [
           {
@@ -3937,7 +4070,7 @@
       "get": {
         "tags": ["appointments"],
         "summary": "Appointments",
-        "description": "Requires `appointments.read`. Lists appointments in the selected branch. Requires `branches.manage` when the selected branch differs from the branch in the access token. Includes minimal patient, practitioner and service summaries and caller-specific allowed actions. Search matches patient name, tenant patient number or reason. Period bounds use half-open overlap; one-sided bounds are supported. Results are ordered by start time then UID, with complete filtered pagination totals.",
+        "description": "Requires `appointments.read`. Lists appointments in the selected branch. Requires `branches.manage` when the selected branch differs from the branch in the access token. Includes minimal patient, practitioner and service summaries and caller-specific allowed actions. Search matches patient name, tenant patient number or reason. Period bounds use half-open overlap; one-sided bounds are supported. Results are ordered by start time then UID, with complete filtered pagination totals. Arrival is offered only for booked appointments on their scheduled date in the branch timezone.",
         "operationId": "appointments_api_v1_appointments_branch__branch_uid__get",
         "security": [
           {
@@ -4416,7 +4549,7 @@
       "get": {
         "tags": ["appointments"],
         "summary": "Get Appointment",
-        "description": "Requires `appointments.read`. Returns an appointment in the selected branch. Requires `branches.manage` when the selected branch differs from the branch in the access token.",
+        "description": "Requires `appointments.read`. Returns an appointment in the selected branch. Requires `branches.manage` when the selected branch differs from the branch in the access token. Arrival is offered only for booked appointments on their scheduled date in the branch timezone.",
         "operationId": "get_appointment_api_v1_appointments_branch__branch_uid___appointment_uid__get",
         "security": [
           {
@@ -4681,7 +4814,7 @@
       "post": {
         "tags": ["appointments"],
         "summary": "Arrive For Appointment",
-        "description": "Requires `appointments.update`. Records arrival for an appointment. Requires `branches.manage` when the selected branch differs from the branch in the access token.",
+        "description": "Requires `appointments.update`. Records arrival for an appointment. Requires `branches.manage` when the selected branch differs from the branch in the access token. A booked appointment can only be marked arrived on the calendar date of starts_at in the configured branch timezone, including before the scheduled time. Past-day and future-day requests return 409 without changing the appointment. Repeating arrival for an already arrived appointment returns the original record unchanged.",
         "operationId": "arrive_for_appointment_api_v1_appointments_branch__branch_uid___appointment_uid__arrive_post",
         "security": [
           {
@@ -9802,6 +9935,31 @@
         "required": ["email"],
         "title": "EmailModel"
       },
+      "EncounterAction": {
+        "type": "string",
+        "enum": ["assign_practitioner", "complete", "discontinue"],
+        "title": "EncounterAction"
+      },
+      "EncounterBranchContext": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          }
+        },
+        "type": "object",
+        "required": ["uid", "name", "timezone"],
+        "title": "EncounterBranchContext"
+      },
       "EncounterClassEnum": {
         "type": "string",
         "enum": ["outpatient", "emergency", "inpatient"],
@@ -9837,6 +9995,183 @@
         "type": "object",
         "required": ["encounter_class"],
         "title": "EncounterClassificationPayload"
+      },
+      "EncounterDetailItem": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "branch_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Branch Uid"
+          },
+          "tenant_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Uid"
+          },
+          "patient_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Uid"
+          },
+          "patient_tenant_link_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Tenant Link Uid"
+          },
+          "part_of_encounter_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Part Of Encounter Uid"
+          },
+          "encounter_no": {
+            "type": "string",
+            "title": "Encounter No"
+          },
+          "encounter_class": {
+            "$ref": "#/components/schemas/EncounterClassEnum"
+          },
+          "status": {
+            "$ref": "#/components/schemas/EncounterStatusEnum"
+          },
+          "encounter_types": {
+            "items": {
+              "$ref": "#/components/schemas/EncounterTypeEnum"
+            },
+            "type": "array",
+            "title": "Encounter Types"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "created_by_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Created By Uid"
+          },
+          "primary_practitioner_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primary Practitioner Uid"
+          },
+          "reason_for_visit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason For Visit"
+          },
+          "patient": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EncounterPatientSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "primary_practitioner": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EncounterPersonSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "allowed_actions": {
+            "items": {
+              "$ref": "#/components/schemas/EncounterAction"
+            },
+            "type": "array",
+            "title": "Allowed Actions"
+          },
+          "appointment_uids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Appointment Uids"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EncounterPersonSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "uid",
+          "created_at",
+          "updated_at",
+          "branch_uid",
+          "tenant_uid",
+          "patient_uid",
+          "patient_tenant_link_uid",
+          "encounter_no",
+          "encounter_class",
+          "status",
+          "started_at",
+          "ended_at",
+          "created_by_uid",
+          "primary_practitioner_uid",
+          "reason_for_visit"
+        ],
+        "title": "EncounterDetailItem"
       },
       "EncounterHistoryItem": {
         "properties": {
@@ -9937,6 +10272,16 @@
             "type": "string",
             "format": "uuid",
             "title": "Changed By Uid"
+          },
+          "changed_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EncounterPersonSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -10068,6 +10413,41 @@
               }
             ],
             "title": "Reason For Visit"
+          },
+          "patient": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EncounterPatientSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "primary_practitioner": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EncounterPersonSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "allowed_actions": {
+            "items": {
+              "$ref": "#/components/schemas/EncounterAction"
+            },
+            "type": "array",
+            "title": "Allowed Actions"
+          },
+          "appointment_uids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Appointment Uids"
           }
         },
         "type": "object",
@@ -10089,6 +10469,42 @@
           "reason_for_visit"
         ],
         "title": "EncounterItem"
+      },
+      "EncounterPatientSummary": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "patient_no": {
+            "type": "string",
+            "title": "Patient No"
+          }
+        },
+        "type": "object",
+        "required": ["uid", "display_name", "patient_no"],
+        "title": "EncounterPatientSummary"
+      },
+      "EncounterPersonSummary": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          }
+        },
+        "type": "object",
+        "required": ["uid", "display_name"],
+        "title": "EncounterPersonSummary"
       },
       "EncounterPractitionerHistoryItem": {
         "properties": {
@@ -10148,6 +10564,36 @@
             "type": "string",
             "format": "uuid",
             "title": "Changed By Uid"
+          },
+          "changed_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EncounterPersonSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "previous_practitioner": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EncounterPersonSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "primary_practitioner": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EncounterPersonSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -12898,6 +13344,52 @@
         "required": ["data", "message", "status"],
         "title": "ServerRespModel[CurrentUserItem, NoneType]"
       },
+      "ServerRespModel_EncounterBranchContext_NoneType_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/EncounterBranchContext"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "type": "null",
+            "title": "Meta"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[EncounterBranchContext, NoneType]"
+      },
+      "ServerRespModel_EncounterDetailItem_NoneType_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/EncounterDetailItem"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "type": "null",
+            "title": "Meta"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[EncounterDetailItem, NoneType]"
+      },
       "ServerRespModel_EncounterItem_NoneType_": {
         "properties": {
           "data": {
@@ -13593,6 +14085,39 @@
         "type": "object",
         "required": ["data", "message", "status"],
         "title": "ServerRespModel[list[EncounterItem], OffsetPaginationModel]"
+      },
+      "ServerRespModel_list_EncounterPersonSummary__OffsetPaginationModel_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/EncounterPersonSummary"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OffsetPaginationModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[list[EncounterPersonSummary], OffsetPaginationModel]"
       },
       "ServerRespModel_list_EncounterPractitionerHistoryItem__OffsetPaginationModel_": {
         "properties": {

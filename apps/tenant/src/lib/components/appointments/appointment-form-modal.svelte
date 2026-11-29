@@ -20,7 +20,7 @@
 	import { Button } from '@cariva/ui/components/ui/button/index.js';
 	import { FormField, FormControl } from '@cariva/ui/components/ui/form/index.js';
 	import { InputField } from '@cariva/ui/components/form-inputs/input-field/index.js';
-	import { SelectField } from '@cariva/ui/components/form-inputs/select-field/index.js';
+	import { SearchableSelectField } from '@cariva/ui/components/form-inputs/searchable-select-field/index.js';
 	import { TextareaField } from '@cariva/ui/components/form-inputs/textarea-field/index.js';
 	import { DateField } from '@cariva/ui/components/date-fields/index.js';
 	import { Card, CardHeader, CardTitle, CardContent } from '@cariva/ui/components/ui/card/index.js';
@@ -275,70 +275,41 @@
 									timezone={bookingContext.data.branch.timezone}
 								/>
 							{/if}
-							{#if servicesQuery.isPending}<Skeleton
-									class="h-16 w-full"
-									aria-label="Loading services"
-								/>
-							{:else if servicesQuery.isError}<EmptyState
-									compact
-									kind="error"
-									title="Couldn’t load services"
-									description={parseError(servicesQuery.error)}
-									onAction={() => {
+							<FormField {form} name="branch_healthcare_service_uid"
+								><SearchableSelectField
+									label="Service"
+									placeholder="Select a service"
+									bind:value={$data.branch_healthcare_service_uid}
+									options={services.map((item) => ({ value: item.uid, label: item.name }))}
+									isLoading={servicesQuery.isPending}
+									isSearching={servicesQuery.isFetching && !servicesQuery.isPending}
+									error={servicesQuery.isError ? parseError(servicesQuery.error) : ''}
+									onRetry={() => {
 										void servicesQuery.refetch();
 									}}
-								/>
-							{:else if !services.length}<EmptyState
-									compact
-									title="No active services"
-									description="This branch has no active services available for booking."
-								/>
-							{:else}<FormField {form} name="branch_healthcare_service_uid"
-									><SelectField
-										type="single"
-										label="Service"
-										placeholder="Select a service"
-										selectables={services.map((item) => ({
-											value: item.uid,
-											label: item.name,
-											enable: true
-										}))}
-										bind:value={$data.branch_healthcare_service_uid}
-									/></FormField
-								>{/if}
+									labels={{ empty: 'No active services available for booking.' }}
+								/></FormField
+							>
 							{#if service}
 								<BookingServiceSchedule {branchUid} serviceUid={service.healthcare_service_uid} />
-								{#if practitionersQuery.isPending}<Skeleton
-										class="h-16 w-full"
-										aria-label="Loading practitioners"
-									/>
-								{:else if practitionersQuery.isError}<EmptyState
-										compact
-										kind="error"
-										title="Couldn’t load practitioners"
-										description={parseError(practitionersQuery.error)}
-										onAction={() => {
+								<FormField {form} name="practitioner_uid"
+									><SearchableSelectField
+										label="Practitioner"
+										placeholder="Select a practitioner"
+										bind:value={$data.practitioner_uid}
+										options={practitioners.map((item) => ({
+											value: item.practitioner_uid,
+											label: item.practitioner_name
+										}))}
+										isLoading={practitionersQuery.isPending}
+										isSearching={practitionersQuery.isFetching && !practitionersQuery.isPending}
+										error={practitionersQuery.isError ? parseError(practitionersQuery.error) : ''}
+										onRetry={() => {
 											void practitionersQuery.refetch();
 										}}
-									/>
-								{:else if !practitioners.length}<EmptyState
-										compact
-										title="No practitioners available"
-										description="No practitioners have an active schedule for this service."
-									/>
-								{:else}<FormField {form} name="practitioner_uid"
-										><SelectField
-											type="single"
-											label="Practitioner"
-											placeholder="Select a practitioner"
-											selectables={practitioners.map((item) => ({
-												value: item.practitioner_uid,
-												label: item.practitioner_name,
-												enable: true
-											}))}
-											bind:value={$data.practitioner_uid}
-										/></FormField
-									>{/if}
+										labels={{ empty: 'No practitioners have an active schedule for this service.' }}
+									/></FormField
+								>
 								{#if practitioner}
 									{#key `${branchUid}:${service.uid}:${practitioner.practitioner_uid}:${practitioner.assignment_uid}`}
 										<BookingPractitionerSchedule

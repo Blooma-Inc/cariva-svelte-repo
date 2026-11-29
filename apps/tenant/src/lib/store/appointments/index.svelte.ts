@@ -17,6 +17,7 @@ import { parseError } from '$lib/utils/errorHandler';
 import { canPerformAppointment, appointmentViewer } from '$lib/utils/appointment-workspace';
 import { toast } from '@cariva/ui/components/toast/index.js';
 export default class AppointmentStore {
+	startedEncounterUid = $state('');
 	loading = $state(false);
 	error = $state('');
 	slotConflict = $state(false);
@@ -86,6 +87,7 @@ export default class AppointmentStore {
 	) {
 		if (this.actionLoading) return false;
 		this.actionError = '';
+		this.startedEncounterUid = '';
 		this.actionConflict = false;
 		const tenant = this.root.AppStore.currentTenant.uid;
 		const viewer = JSON.stringify(appointmentViewer(this.root));
@@ -113,13 +115,25 @@ export default class AppointmentStore {
 					record.uid,
 					appointmentRescheduleSchema.parse(payload)
 				);
-			else
-				await postAppointmentAction(
+			else {
+				const response = await postAppointmentAction(
 					branchUid,
 					record.uid,
 					action,
 					Object.keys(parsed.data).length ? parsed.data : undefined
 				);
+				if (action === 'start_encounter') {
+					const item = response.data.data as Partial<EncounterItem> | undefined;
+					if (
+						item?.uid &&
+						item.tenant_uid === tenant &&
+						item.branch_uid === branchUid &&
+						item.patient_uid === latest.patient_uid &&
+						allowed(latest)
+					)
+						this.startedEncounterUid = item.uid;
+				}
+			}
 			if (!allowed(latest)) return false;
 			toast.success('Appointment updated.');
 			return true;

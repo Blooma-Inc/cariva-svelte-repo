@@ -52,7 +52,7 @@
 			<Button
 				variant="outline"
 				size="sm"
-				href={resolve('/(protected)/patients/[id]/encounters', { id: data.patient_uid })}
+				href={`${resolve('/(protected)/patients/[id]', { id: data.patient_uid })}?tab=encounters`}
 				onclick={() => onNavigate?.()}><ClipboardListIcon class="size-3" />View encounters</Button
 			>
 		{/if}

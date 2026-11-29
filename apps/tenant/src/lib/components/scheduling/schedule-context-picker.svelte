@@ -1,16 +1,14 @@
 <script lang="ts">
-	import { EmptyState } from '@cariva/ui/components/empty-state/index.js';
 	import { untrack } from 'svelte';
 	import { superForm } from 'sveltekit-superforms';
 	import { FormField } from '@cariva/ui/components/ui/form/index.js';
 	import { SelectField } from '@cariva/ui/components/form-inputs/select-field/index.js';
-	import { DataTableSearch } from '@cariva/ui/components/data-table/index.js';
-	import { Button } from '@cariva/ui/components/ui/button/index.js';
-	import { Skeleton } from '@cariva/ui/components/ui/skeleton/index.js';
+	import { SearchableSelectField } from '@cariva/ui/components/form-inputs/searchable-select-field/index.js';
 	import { stores } from '$lib/store/index.svelte';
 	import { PERMISSIONS } from '$lib/configs/permissions';
 	import { canAccessBranch } from '$lib/utils/branch-service-access';
-	import { useFetchBranchHealthcareServices } from '$lib/hooks/branch-healthcare-services/use-fetch-branch-healthcare-services';
+	import { useSelectPages } from '$lib/hooks/app/use-select-pages';
+	import { branchHealthcareServices } from '$lib/hooks/branch-healthcare-services/fetch-key-factory';
 	import { useDebounce } from '$lib/hooks/app/use-debounce.svelte';
 	import { parseError } from '$lib/utils/errorHandler';
 
@@ -29,16 +27,26 @@
 	);
 	let search = $state('');
 	const debounced = useDebounce(() => search.trim());
-	const params = $state<HealthcareServiceQueryParams>({ limit: 10, offset: 0, is_active: true });
-	const query = useFetchBranchHealthcareServices(
-		() => branchUid,
-		params,
-		() => $data.kind === 'service' && canReadServices
+	const query = useSelectPages<BranchHealthcareServiceItem>(
+		() =>
+			branchHealthcareServices.list(stores.AppStore.currentTenant.uid ?? '', branchUid, {
+				limit: 10,
+				offset: 0,
+				is_active: true,
+				q: debounced.value || undefined
+			}),
+		() => $data.kind === 'service' && canReadServices,
+		(item) => item.branch_uid === branchUid
 	);
-	$effect(() => {
-		params.q = debounced.value || undefined;
-		params.offset = 0;
-	});
+	const options = $derived(
+		query.data?.pages
+			.flatMap((page) => page.data)
+			.map((item) => ({
+				value: item.uid,
+				label: item.name,
+				disabled: !item.is_active || !item.catalog_is_active
+			})) ?? []
+	);
 	$effect(() => {
 		value = $data.kind === 'general' ? null : canReadServices ? $data.offering : '';
 	});
@@ -59,73 +67,35 @@
 		/></FormField
 	>
 	{#if $data.kind === 'service' && canReadServices}
-		<DataTableSearch
-			aria-label="Search branch services"
-			placeholder="Search branch services"
-			{disabled}
-			value={search}
-			oninput={(event) => {
-				search = event.currentTarget.value;
-				$data.offering = '';
-			}}
-		/>
-		{#if query.isPending}<Skeleton class="h-12 w-full" />
-		{:else if query.isError}<EmptyState
-				compact
-				kind="error"
-				title="Couldn’t load services"
-				description={parseError(query.error)}
-				onAction={() => {
-					void query.refetch();
+		<FormField form={filters} name="offering"
+			><SearchableSelectField
+				label="Branch service"
+				placeholder="Select a service"
+				bind:value={$data.offering}
+				{options}
+				{disabled}
+				filterMode="remote"
+				{search}
+				onSearchChange={(next) => (search = next)}
+				isLoading={query.isPending && !search.trim()}
+				isSearching={search.trim() !== debounced.value ||
+					(query.isFetching && !query.isFetchingNextPage)}
+				isLoadingMore={query.isFetchingNextPage}
+				hasMore={!!query.hasNextPage}
+				onLoadMore={() => {
+					void query.fetchNextPage();
 				}}
-				actionDisabled={disabled}
-			/>
-		{:else}
-			<FormField form={filters} name="offering"
-				><SelectField
-					type="single"
-					label="Branch service"
-					placeholder="Select a service"
-					{disabled}
-					bind:value={$data.offering}
-					selectables={(query.data?.data ?? []).map((item) => ({
-						value: item.uid,
-						label: item.name,
-						enable: item.is_active && item.catalog_is_active
-					}))}
-				/></FormField
-			>
-			{#if !query.data?.data.length}<EmptyState
-					compact
-					kind={search ? 'no-results' : 'empty'}
-					title={search ? 'No matching services' : 'No services available'}
-					description="Choose another search or configure services for this branch."
-				/>{/if}
-			<div class="flex justify-between gap-2">
-				<Button
-					type="button"
-					variant="outline"
-					size="sm"
-					disabled={disabled || query.isFetching || params.offset === 0}
-					onclick={() => {
-						params.offset = Math.max(0, params.offset - params.limit);
-						$data.offering = '';
-					}}>Previous</Button
-				>
-				<Button
-					type="button"
-					variant="outline"
-					size="sm"
-					disabled={disabled ||
-						query.isFetching ||
-						params.offset + params.limit >= (query.data?.meta.total ?? 0)}
-					onclick={() => {
-						params.offset += params.limit;
-						$data.offering = '';
-					}}>Next</Button
-				>
-			</div>
-		{/if}
+				error={query.isError ? parseError(query.error) : ''}
+				onRetry={() => {
+					if (query.isFetchNextPageError) void query.fetchNextPage();
+					else void query.refetch();
+				}}
+				labels={{
+					empty: 'No services available at this branch.',
+					noResults: 'No matching branch services.'
+				}}
+			/></FormField
+		>
 	{/if}
 	<p class="text-sm text-muted-foreground">
 		General working hours are required for booking. A service-specific schedule narrows those hours.

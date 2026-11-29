@@ -95,3 +95,5 @@ export const PRACTITIONER_AVAILABILITY = {
 export const APPOINTMENTS = {
 	BRANCH: '/appointments/branch/:branch_uid'
 } as const;
+
+export const ADMISSIONS = { BRANCH: '/admissions/branch/:branch_uid' } as const;

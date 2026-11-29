@@ -75,6 +75,25 @@ describe('appointment workspace reads', () => {
 		state.permissions = [PERMISSIONS.APPOINTMENTS_READ];
 		state.queries = [];
 	});
+	it('keeps patient appointment reads scoped to the requested patient', async () => {
+		useAppointmentList(
+			() => 'branch-a',
+			() => ({ ...params, patient_uid: 'patient-a' }),
+			() => true
+		);
+		const query = state.queries[0]();
+		vi.mocked(server.get).mockResolvedValue({
+			data: {
+				data: [{ tenant_uid: 'tenant-a', branch_uid: 'branch-a', patient_uid: 'patient-b' }],
+				meta: { total: 1 }
+			}
+		});
+		await expect(query.queryFn(signal())).rejects.toThrow('Appointment data does not match');
+		expect(server.get).toHaveBeenCalledWith(
+			expect.any(String),
+			expect.objectContaining({ params: expect.objectContaining({ patient_uid: 'patient-a' }) })
+		);
+	});
 	it('allows the daily list without booking, patient, staff or branch administration permissions', async () => {
 		useAppointmentList(
 			() => 'branch-a',

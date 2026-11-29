@@ -186,7 +186,8 @@ class Routes {
 			this.NOTIFICATION,
 			this.SETTINGS,
 			this.WARDS,
-			this.HEALTHCARE_SERVICES
+			this.HEALTHCARE_SERVICES,
+			this.APPOINTMENTS
 		];
 	}
 }

@@ -24,6 +24,7 @@ const ALL_MENU_ITEMS: MenuItem[] = [
 		requiredPermission: ROUTES.APPOINTMENTS.requiredPermission,
 		icon: CalendarDaysIcon
 	},
+
 	{
 		title: ROUTES.BRANCHES.title,
 		url: ROUTES.BRANCHES.resolve(),

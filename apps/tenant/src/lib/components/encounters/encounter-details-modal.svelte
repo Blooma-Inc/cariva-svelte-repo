@@ -1,0 +1,209 @@
+<script lang="ts">
+	import { untrack } from 'svelte';
+	import { useQueryClient } from '@tanstack/svelte-query';
+	import SheetModal from '$lib/atoms/parent-modals/sheetModal.svelte';
+	import {
+		SheetContent,
+		SheetHeader,
+		SheetTitle,
+		SheetDescription
+	} from '@cariva/ui/components/ui/sheet/index.js';
+	import { Tabs, TabsList, TabsTrigger, TabsContent } from '@cariva/ui/components/ui/tabs/index.js';
+	import { Button } from '@cariva/ui/components/ui/button/index.js';
+	import { EmptyState } from '@cariva/ui/components/empty-state/index.js';
+	import { Skeleton } from '@cariva/ui/components/ui/skeleton/index.js';
+	import { stores } from '$lib/store/index.svelte';
+	import { AppModals } from '$lib/store/app/modal-types';
+	import { PERMISSIONS } from '$lib/configs/permissions';
+	import { useEncounterRead } from '$lib/hooks/encounters/use-encounter-workspace';
+	import { encounters } from '$lib/hooks/encounters/fetch-key-factory';
+	import { appointments } from '$lib/hooks/appointments/fetch-key-factory';
+	import {
+		canReadEncounters,
+		canPerformEncounter,
+		encounterDate,
+		encounterActionLabels
+	} from '$lib/utils/encounter-workspace';
+	import { parseError } from '$lib/utils/errorHandler';
+	import Status from './encounter-status.svelte';
+	import ActionForm from './encounter-action-form.svelte';
+	import History from './encounter-history.svelte';
+	const { AppStore, EncounterStore } = stores;
+	const context = untrack(() => $state.snapshot(AppStore.encounterDetailsModal));
+	const tenant = untrack(() => AppStore.currentTenant.uid ?? '');
+	const client = useQueryClient();
+	const branch = useEncounterRead<EncounterBranchContext>(() => context.branch_uid, 'context');
+	const detail = useEncounterRead<EncounterDetailItem>(
+		() => context.branch_uid,
+		'detail',
+		() => ({}),
+		() => context.encounter_uid
+	);
+	const record = $derived(detail.data?.data);
+	const timezone = $derived(branch.data?.data.timezone ?? '');
+	const allowed = $derived(canReadEncounters(stores, context.branch_uid));
+	let action = $state<EncounterAction | null>(null);
+	let tab = $state('overview');
+	EncounterStore.actionError = '';
+	const saving = $derived(EncounterStore.actionLoading);
+	const permitted = $derived(
+		record
+			? (record.allowed_actions ?? []).filter((a) =>
+					canPerformEncounter(stores, context.branch_uid, record, a)
+				)
+			: []
+	);
+	$effect(() => {
+		if (action && !saving && !permitted.includes(action)) action = null;
+	});
+	function close() {
+		if (!saving) AppStore.toggleModals({ name: AppModals.ENCOUNTER_DETAILS_MODAL, open: false });
+	}
+	async function submit(practitioner: string | undefined = undefined) {
+		if (!record || !action) return;
+		const success = await EncounterStore.perform(context.branch_uid, record, action, practitioner);
+		if (success) action = null;
+		await Promise.all([
+			client.invalidateQueries({ queryKey: encounters.all(tenant, context.branch_uid) }),
+			client.invalidateQueries({ queryKey: appointments.all(tenant, context.branch_uid) })
+		]);
+	}
+	function appointment(uid: string) {
+		if (stores.PermissionStore.can(PERMISSIONS.APPOINTMENTS_READ)) {
+			close();
+			AppStore.toggleModals({
+				name: AppModals.APPOINTMENT_DETAILS_MODAL,
+				open: true,
+				branch_uid: context.branch_uid,
+				appointment_uid: uid
+			});
+		}
+	}
+</script>
+
+<SheetModal isOpen={AppStore.isOpen.ENCOUNTER_DETAILS_MODAL} closeModal={close}>
+	<SheetContent
+		class="gap-5 overflow-hidden p-4 data-[side=right]:h-dvh data-[side=right]:w-full sm:p-6 data-[side=right]:sm:max-w-xl"
+		onInteractOutside={(e) => {
+			if (saving) e.preventDefault();
+		}}
+		onEscapeKeydown={(e) => {
+			if (saving) e.preventDefault();
+		}}
+	>
+		<SheetHeader class="shrink-0 p-0 pr-6"
+			><SheetTitle>Encounter details</SheetTitle><SheetDescription
+				>{record?.encounter_no ?? 'Visit details'} · {branch.data?.data.name ??
+					'Current branch'}</SheetDescription
+			></SheetHeader
+		>
+		{#if !allowed}<p role="alert">Your branch session or encounter access changed.</p>
+		{:else if detail.isPending}<div class="space-y-4" aria-label="Loading encounter">
+				<Skeleton class="h-8 w-2/3" /><Skeleton class="h-5 w-32" /><Skeleton class="h-56 w-full" />
+			</div>
+		{:else if detail.isError}<EmptyState
+				compact
+				kind="error"
+				title="Couldn’t load encounter"
+				description={parseError(detail.error)}
+				onAction={() => {
+					void detail.refetch();
+				}}
+			/>
+		{:else if record}
+			{#if EncounterStore.actionError}<p role="alert" class="text-sm text-destructive">
+					{EncounterStore.actionError}
+				</p>{/if}
+			{#if action}{#key action}<ActionForm
+						branchUid={context.branch_uid}
+						{action}
+						onSubmit={submit}
+						onCancel={() => (action = null)}
+					/>{/key}
+			{:else}
+				<div class="min-h-0 flex-1 space-y-5 overflow-y-auto">
+					<div class="space-y-2">
+						<h3 class="text-xl font-semibold">
+							{record.patient?.display_name ?? 'Patient details unavailable'}
+						</h3>
+						<p class="text-sm text-muted-foreground">
+							{record.patient?.patient_no ?? 'Patient number unavailable'}
+						</p>
+						<Status status={record.status} />
+					</div>
+					{#if branch.isError}<EmptyState
+							compact
+							kind="error"
+							title="Couldn’t load timezone"
+							description={parseError(branch.error)}
+							onAction={() => {
+								void branch.refetch();
+							}}
+						/>{/if}
+					<Tabs bind:value={tab}
+						><TabsList
+							><TabsTrigger value="overview">Overview</TabsTrigger><TabsTrigger value="history"
+								>History</TabsTrigger
+							><TabsTrigger value="practitioners">Practitioners</TabsTrigger></TabsList
+						>
+						<TabsContent value="overview"
+							><dl class="mt-4 space-y-4 rounded-xl border p-4 text-sm">
+								{#each [{ label: 'Care setting', value: record.encounter_class }, { label: 'Visit type', value: record.encounter_types.join(', ') || 'Not specified' }, { label: 'Practitioner', value: record.primary_practitioner?.display_name ?? (record.primary_practitioner_uid ? 'Practitioner unavailable' : 'Unassigned') }, { label: 'Reason for visit', value: record.reason_for_visit || 'No reason recorded' }, { label: 'Started', value: encounterDate(record.started_at, timezone) }, { label: 'Ended', value: record.ended_at ? encounterDate(record.ended_at, timezone) : 'Not ended' }, { label: 'Created by', value: record.created_by?.display_name ?? 'Staff details unavailable' }, { label: 'Timezone', value: timezone || 'Unavailable' }] as item (item.label)}<div
+									>
+										<dt class="text-muted-foreground">{item.label}</dt>
+										<dd class="mt-1 break-words whitespace-pre-wrap">{item.value}</dd>
+									</div>{/each}
+							</dl>
+							{#if stores.PermissionStore.can(PERMISSIONS.PATIENTS_READ)}<Button
+									class="mt-3"
+									variant="secondary"
+									href={`/patients/${record.patient_uid}`}>View patient</Button
+								>{/if}
+							{#if stores.PermissionStore.can(PERMISSIONS.APPOINTMENTS_READ) && record.appointment_uids?.length}<div
+									class="mt-4 space-y-2"
+								>
+									<h4 class="text-sm font-medium">Linked appointments</h4>
+									{#each record.appointment_uids as uid, i (uid)}<Button
+											variant="secondary"
+											onclick={() => appointment(uid)}
+											>View appointment{record.appointment_uids.length > 1
+												? ` ${i + 1}`
+												: ''}</Button
+										>{/each}
+								</div>{/if}
+						</TabsContent>
+						<TabsContent value="history"
+							>{#if tab === 'history'}<History
+									branchUid={context.branch_uid}
+									encounterUid={record.uid}
+									{timezone}
+									kind="history"
+								/>{/if}</TabsContent
+						>
+						<TabsContent value="practitioners"
+							>{#if tab === 'practitioners'}<History
+									branchUid={context.branch_uid}
+									encounterUid={record.uid}
+									{timezone}
+									kind="practitioner-history"
+								/>{/if}</TabsContent
+						>
+					</Tabs>
+				</div>
+				<div class="flex shrink-0 flex-wrap justify-end gap-2">
+					{#each permitted as a (a)}<Button
+							variant={a === 'discontinue'
+								? 'destructive'
+								: a === 'assign_practitioner'
+									? 'secondary'
+									: 'default'}
+							disabled={saving || detail.isFetching}
+							onclick={() => {
+								EncounterStore.actionError = '';
+								action = a;
+							}}>{encounterActionLabels[a]}</Button
+						>{/each}<Button variant="secondary" onclick={close}>Close</Button>
+				</div>
+			{/if}{/if}
+	</SheetContent>
+</SheetModal>

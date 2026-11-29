@@ -62,6 +62,7 @@ export const PERMISSIONS = {
 	ENCOUNTERS_READ: 'encounters.read',
 	ENCOUNTERS_CREATE: 'encounters.create',
 	ENCOUNTERS_UPDATE: 'encounters.update',
+	ENCOUNTERS_CLOSE: 'encounters.close',
 	ENCOUNTERS_MANAGE: 'encounters.manage',
 
 	ADMISSIONS_CREATE: 'admissions.create',

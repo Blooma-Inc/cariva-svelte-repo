@@ -1,0 +1,49 @@
+import { getLocalTimeZone, parseDate, today } from '@internationalized/date';
+export const patientTabs = [
+	'demographics',
+	'appointments',
+	'encounters',
+	'consents',
+	'insurance',
+	'timeline'
+] as const;
+export type PatientTab = (typeof patientTabs)[number];
+export function patientTab(
+	value: string | null,
+	encountersAllowed: boolean,
+	appointmentsAllowed = false
+): PatientTab {
+	return patientTabs.includes(value as PatientTab) &&
+		(value !== 'encounters' || encountersAllowed) &&
+		(value !== 'appointments' || appointmentsAllowed)
+		? (value as PatientTab)
+		: 'demographics';
+}
+export function patientName(patient: PatientItem) {
+	return [patient.first_name, patient.other_name, patient.last_name].filter(Boolean).join(' ');
+}
+export function patientAge(value: string, asOf = today(getLocalTimeZone()).toString()) {
+	try {
+		const born = parseDate(value),
+			date = parseDate(asOf);
+		if (born.compare(date) > 0) return 'Not recorded';
+		let years = date.year - born.year;
+		if (date.month < born.month || (date.month === born.month && date.day < born.day)) years--;
+		return `${years} ${years === 1 ? 'year' : 'years'}`;
+	} catch {
+		return 'Not recorded';
+	}
+}
+export function patientDate(value: string) {
+	try {
+		const date = parseDate(value.slice(0, 10));
+		return new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(
+			date.toDate('UTC')
+		);
+	} catch {
+		return 'Not recorded';
+	}
+}
+export function primaryInsurance(patient: PatientProfileItem) {
+	return patient.insurances.find((item) => item.is_primary) ?? patient.insurances[0];
+}

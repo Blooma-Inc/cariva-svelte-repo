@@ -49,7 +49,12 @@ export function useAppointmentList(
 		(tenant, branchUid) => appointments.list(tenant, branchUid, params()),
 		enabled,
 		(response, tenant, branchUid) =>
-			response.data.every((row) => row.tenant_uid === tenant && row.branch_uid === branchUid)
+			response.data.every(
+				(row) =>
+					row.tenant_uid === tenant &&
+					row.branch_uid === branchUid &&
+					(!params().patient_uid || row.patient_uid === params().patient_uid)
+			)
 	);
 }
 export function useAppointmentDetail(branch: () => string, uid: () => string) {

@@ -1,4 +1,5 @@
 export enum AppModals {
+	ENCOUNTER_DETAILS_MODAL = 'ENCOUNTER_DETAILS_MODAL',
 	APPOINTMENT_DETAILS_MODAL = 'APPOINTMENT_DETAILS_MODAL',
 	APPOINTMENT_FORM_MODAL = 'APPOINTMENT_FORM_MODAL',
 	PRACTITIONER_SCHEDULE_MODAL = 'PRACTITIONER_SCHEDULE_MODAL',
@@ -28,6 +29,10 @@ export enum AppModals {
 }
 
 export type TAppModalsAction =
+	| ({ name: AppModals.ENCOUNTER_DETAILS_MODAL } & (
+			| { open: true; branch_uid: string; encounter_uid: string }
+			| { open?: false }
+	  ))
 	| ({ name: AppModals.APPOINTMENT_DETAILS_MODAL } & (
 			| { open: true; branch_uid: string; appointment_uid: string }
 			| { open?: false }

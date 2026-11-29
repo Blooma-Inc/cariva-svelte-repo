@@ -20,35 +20,45 @@
 	import { superForm } from 'sveltekit-superforms';
 	import { zod4Client } from 'sveltekit-superforms/adapters';
 	import { FormField } from '@cariva/ui/components/ui/form/index.js';
+	import { SearchableSelectField } from '@cariva/ui/components/form-inputs/searchable-select-field/index.js';
 	import { SelectField } from '@cariva/ui/components/form-inputs/select-field/index.js';
 	import { CheckField } from '@cariva/ui/components/form-inputs/check-field/index.js';
 	import { TextareaField } from '@cariva/ui/components/form-inputs/textarea-field/index.js';
-	import { useFetchTenantBranchPages } from '$lib/hooks/tenant/use-fetch-tenant-branch-pages';
+	import { useSelectPages } from '$lib/hooks/app/use-select-pages';
+	import { tenant } from '$lib/hooks/tenant/fetch-key-factory';
+	import { useDebounce } from '$lib/hooks/app/use-debounce.svelte';
 	import { useFetchEncounterTypes } from '$lib/hooks/encounters/use-fetch-encounter-types';
 	import { encounters } from '$lib/hooks/encounters/fetch-key-factory';
 	import { AppModals } from '$lib/store/app/modal-types';
 	import DialogModal from '$lib/atoms/parent-modals/dialogModal.svelte';
+	import { encounterBranch, canReadEncounters } from '$lib/utils/encounter-workspace';
 	import { PERMISSIONS } from '$lib/configs/permissions';
 	import { stores } from '$lib/store/index.svelte';
 	import { parseError } from '$lib/utils/errorHandler';
 
 	const { AppStore, EncounterStore, PermissionStore } = stores;
 	const context = $state.snapshot(AppStore.encounterModal);
-	const assignment = stores.AuthStore.user.branch_assignments?.find((item) => !item.revoked_at);
+	const assignment = stores.AuthStore.user.branch_assignments?.find(
+		(item) => !item.revoked_at && item.branch.uid === encounterBranch(stores)?.branch_uid
+	);
 	const initialBranchUid = context.branch_uid || assignment?.branch.uid || '';
 	const branchName = context.branch_name || assignment?.branch.name || '';
-	const branchesQuery = useFetchTenantBranchPages(
-		() => !initialBranchUid && PermissionStore.can(PERMISSIONS.BRANCHES_READ)
+	let branchSearch = $state('');
+	const debouncedBranch = useDebounce(() => branchSearch.trim());
+	const branchesQuery = useSelectPages<TenantBranchItem>(
+		() => tenant.getTenantBranches({ q: debouncedBranch.value || undefined, limit: 10, offset: 0 }),
+		() =>
+			!initialBranchUid &&
+			PermissionStore.can(PERMISSIONS.BRANCHES_READ) &&
+			PermissionStore.can(PERMISSIONS.ENCOUNTERS_CREATE)
 	);
 	const branchOptions = $derived(
-		branchesQuery.data?.pages.flatMap((result) =>
-			result.data.map((branch) => ({
-				value: branch.uid,
-				label: branch.name,
-				enable: branch.is_active
-			}))
-		) ?? []
+		branchesQuery.data?.pages
+			.flatMap((page) => page.data)
+			.map((branch) => ({ value: branch.uid, label: branch.name, disabled: !branch.is_active })) ??
+			[]
 	);
+
 	const saving = $derived(EncounterStore.loaders.isEncounterLoading);
 	const canWrite = $derived(PermissionStore.can(PERMISSIONS.ENCOUNTERS_CREATE));
 	const client = useQueryClient();
@@ -91,11 +101,18 @@
 							: [],
 						reason_for_visit: updated.data.reason_for_visit.trim() || null
 					},
-					() => {
+					(item) => {
 						void client.invalidateQueries({
-							queryKey: encounters.getPatientEncounters(tenantUid, branch, patient).keys()
+							queryKey: encounters.all(tenantUid, branch)
 						});
 						AppStore.toggleModals({ name: AppModals.ENCOUNTER_FORM_MODAL, open: false });
+						if (canReadEncounters(stores, branch))
+							AppStore.toggleModals({
+								name: AppModals.ENCOUNTER_DETAILS_MODAL,
+								open: true,
+								branch_uid: branch,
+								encounter_uid: item.uid
+							});
 					}
 				);
 			}
@@ -126,45 +143,31 @@
 			<fieldset disabled={saving || !canWrite} class="flex flex-col gap-5">
 				{#if !initialBranchUid}
 					{#if PermissionStore.can(PERMISSIONS.BRANCHES_READ)}
-						<FormField {form} name="branch_uid">
-							<SelectField
+						<FormField {form} name="branch_uid"
+							><SearchableSelectField
 								label="Branch"
 								placeholder="Select branch"
-								type="single"
-								selectables={branchOptions}
+								options={branchOptions}
 								bind:value={$formData.branch_uid}
-								disabled={branchesQuery.status !== 'success'}
 								required
-							/>
-						</FormField>
-						{#if branchesQuery.status === 'pending'}
-							<Paragraph size="sm" muted>Loading branches…</Paragraph>
-						{:else if branchesQuery.status === 'error'}
-							<EmptyState
-								compact
-								kind="error"
-								title="Couldn’t load branches"
-								description={parseError(branchesQuery.error)}
-								onAction={() => {
-									void branchesQuery.refetch();
+								filterMode="remote"
+								search={branchSearch}
+								onSearchChange={(next) => (branchSearch = next)}
+								isLoading={branchesQuery.isPending && !branchSearch.trim()}
+								isSearching={branchSearch.trim() !== debouncedBranch.value ||
+									(branchesQuery.isFetching && !branchesQuery.isFetchingNextPage)}
+								isLoadingMore={branchesQuery.isFetchingNextPage}
+								hasMore={!!branchesQuery.hasNextPage}
+								onLoadMore={() => {
+									void branchesQuery.fetchNextPage();
 								}}
-							/>
-						{:else if !branchOptions.length}
-							<EmptyState
-								compact
-								title="No branches available"
-								description="No branches are available for encounter creation with your current access."
-							/>
-						{/if}
-						{#if branchesQuery.hasNextPage}
-							<Button
-								type="button"
-								variant="outline"
-								size="sm"
-								disabled={branchesQuery.isFetching}
-								onclick={() => branchesQuery.fetchNextPage()}>Load more branches</Button
-							>
-						{/if}
+								error={branchesQuery.isError ? parseError(branchesQuery.error) : ''}
+								onRetry={() => {
+									if (branchesQuery.isFetchNextPageError) void branchesQuery.fetchNextPage();
+									else void branchesQuery.refetch();
+								}}
+							/></FormField
+						>
 					{:else}
 						<Paragraph size="sm"
 							>Ask your administrator to assign you to a branch to create encounters.</Paragraph

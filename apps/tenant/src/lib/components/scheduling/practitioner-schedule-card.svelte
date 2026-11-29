@@ -9,7 +9,7 @@
 		CardContent
 	} from '@cariva/ui/components/ui/card/index.js';
 	import { FormField } from '@cariva/ui/components/ui/form/index.js';
-	import { SelectField } from '@cariva/ui/components/form-inputs/select-field/index.js';
+	import { SearchableSelectField } from '@cariva/ui/components/form-inputs/searchable-select-field/index.js';
 	import { Button } from '@cariva/ui/components/ui/button/index.js';
 	import { Badge } from '@cariva/ui/components/ui/badge/index.js';
 	import { Skeleton } from '@cariva/ui/components/ui/skeleton/index.js';
@@ -135,15 +135,14 @@
 				</p>
 			{:else}
 				<FormField form={filters} name="branch_uid"
-					><SelectField
-						type="single"
+					><SearchableSelectField
 						label="Branch"
 						placeholder="Select a branch"
 						bind:value={$filterData.branch_uid}
-						selectables={branches.map((item) => ({
+						options={branches.map((item) => ({
 							value: item.branch_uid,
 							label: item.branch.name,
-							enable: true
+							disabled: false
 						}))}
 					/></FormField
 				>

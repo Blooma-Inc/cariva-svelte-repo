@@ -47,6 +47,7 @@ class AppStore {
 		timezone: ''
 	});
 
+	encounterDetailsModal = $state({ branch_uid: '', encounter_uid: '' });
 	appointmentDetailsModal = $state({ branch_uid: '', appointment_uid: '' });
 	appointmentModal = $state<{
 		patient: { uid: string; label: string } | null;
@@ -115,6 +116,13 @@ class AppStore {
 	 */
 	toggleModals(modal: TAppModalsAction = {}) {
 		switch (modal.name) {
+			case AppModals.ENCOUNTER_DETAILS_MODAL:
+				if (modal.open)
+					this.encounterDetailsModal = {
+						branch_uid: modal.branch_uid,
+						encounter_uid: modal.encounter_uid
+					};
+				break;
 			case AppModals.APPOINTMENT_DETAILS_MODAL:
 				if (modal.open)
 					this.appointmentDetailsModal = {

@@ -26,6 +26,8 @@
 	import { isTimezone } from '$lib/validators/branch-hours';
 	import { parseError } from '$lib/utils/errorHandler';
 	import Status from './appointment-status.svelte';
+	import EncounterLinks from '$lib/components/encounters/appointment-encounters.svelte';
+	import { canReadEncounters } from '$lib/utils/encounter-workspace';
 	import ActionForm from './appointment-action-form.svelte';
 	import Reschedule from './reschedule-appointment.svelte';
 	const { AppStore, AppointmentStore } = stores;
@@ -62,6 +64,20 @@
 			payload
 		);
 		if (success) action = null;
+		if (
+			success &&
+			submittedAction === 'start_encounter' &&
+			AppointmentStore.startedEncounterUid &&
+			canReadEncounters(stores, context.branch_uid)
+		) {
+			close();
+			AppStore.toggleModals({
+				name: AppModals.ENCOUNTER_DETAILS_MODAL,
+				open: true,
+				branch_uid: context.branch_uid,
+				encounter_uid: AppointmentStore.startedEncounterUid
+			});
+		}
 		if (success || AppointmentStore.actionConflict)
 			await refreshAppointmentViews(
 				client,
@@ -141,6 +157,10 @@
 						</p>
 						<Status status={record.status} />
 					</div>
+					{#if record.status === 'fulfilled' && canReadEncounters(stores, context.branch_uid)}<EncounterLinks
+							branchUid={context.branch_uid}
+							appointmentUid={record.uid}
+						/>{/if}
 					<dl class="space-y-4 rounded-xl border p-4 text-sm">
 						{#each [{ label: 'Service', value: record.service?.name ?? 'Service unavailable' }, { label: 'Practitioner', value: record.practitioner?.display_name ?? 'Practitioner unavailable' }, { label: 'Starts', value: format(record.starts_at) }, { label: 'Ends', value: format(record.ends_at) }, { label: 'Timezone', value: timezone || 'Branch timezone unavailable' }, { label: 'Reason for visit', value: record.reason_for_visit || 'No reason recorded' }, { label: 'Scheduled by', value: record.created_by?.display_name ?? 'Staff details unavailable' }] as item (item.label)}<div
 							>

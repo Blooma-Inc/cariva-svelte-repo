@@ -290,6 +290,34 @@ describe('attendance and encounter submission contracts', () => {
 		vi.resetAllMocks();
 		vi.mocked(postAppointmentAction).mockResolvedValue({ data: {} } as never);
 	});
+	it.each(['branch-a', 'branch-b'])(
+		'retains only a matching created encounter for navigation (%s)',
+		async (branch) => {
+			const { store } = setup();
+			const latest = {
+				...record(),
+				status: 'checked-in' as const,
+				allowed_actions: ['start_encounter' as const]
+			};
+			vi.mocked(getAppointmentDetail).mockResolvedValue({ data: { data: latest } } as never);
+			vi.mocked(postAppointmentAction).mockResolvedValue({
+				data: {
+					data: {
+						uid: 'encounter-a',
+						tenant_uid: 'tenant-a',
+						branch_uid: branch,
+						patient_uid: latest.patient_uid
+					}
+				}
+			} as never);
+			expect(
+				await store.perform('branch-a', latest, 'start_encounter', {
+					encounter_class: 'outpatient'
+				})
+			).toBe(true);
+			expect(store.startedEncounterUid).toBe(branch === 'branch-a' ? 'encounter-a' : '');
+		}
+	);
 	it.each([
 		{ action: 'check_in' as const, status: 'arrived' as const, payload: {} },
 		{
