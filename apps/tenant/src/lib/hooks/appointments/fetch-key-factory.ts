@@ -10,12 +10,28 @@ export const appointments = {
 			keys: () => [...appointments.all(tenantUid, branchUid), 'list', snapshot] as const
 		};
 	},
+	day(tenantUid: string, branchUid: string, params: AppointmentCalendarParams) {
+		const snapshot = { ...params };
+		return {
+			path: appointmentPath(branchUid),
+			params: snapshot,
+			keys: () => [...appointments.all(tenantUid, branchUid), 'day', snapshot] as const
+		};
+	},
 	week(tenantUid: string, branchUid: string, params: AppointmentWeekParams) {
 		const snapshot = { ...params };
 		return {
 			path: appointmentPath(branchUid),
 			params: snapshot,
 			keys: () => [...appointments.all(tenantUid, branchUid), 'week', snapshot] as const
+		};
+	},
+	month(tenantUid: string, branchUid: string, params: AppointmentCalendarParams) {
+		const snapshot = { ...params };
+		return {
+			path: appointmentPath(branchUid),
+			params: snapshot,
+			keys: () => [...appointments.all(tenantUid, branchUid), 'month', snapshot] as const
 		};
 	},
 	detail(tenantUid: string, branchUid: string, uid: string) {

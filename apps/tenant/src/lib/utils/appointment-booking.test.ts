@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi, afterEach } from 'vitest';
 import {
 	appointmentDay,
 	appointmentSlots,
 	containsAppointment,
-	bookingPractitioners
+	bookingPractitioners,
+	appointmentBookingDate
 } from './appointment-booking';
 import { appointments } from '$lib/hooks/appointments/fetch-key-factory';
 const interval = (start: string, end: string) => ({ starts_at: start, ends_at: end });
@@ -86,5 +87,27 @@ describe('bookable practitioners', () => {
 		expect(bookingPractitioners([general, override], 'service-a')).toEqual([]);
 		expect(bookingPractitioners([general, override], 'service-b')).toEqual([general]);
 		expect(bookingPractitioners([{ ...general, availability: null }], 'service-a')).toEqual([]);
+	});
+});
+
+describe('booking dates from appointment views', () => {
+	afterEach(() => vi.useRealTimers());
+	it('preserves an explicitly selected future calendar date', () => {
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date('2030-01-01T12:00:00Z'));
+		expect(appointmentBookingDate('2030-02-14', 'Africa/Lagos')?.toString()).toBe('2030-02-14');
+	});
+	it('defaults to today in the branch timezone and clamps historical dates', () => {
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date('2030-01-01T23:30:00Z'));
+		expect(appointmentBookingDate(undefined, 'Africa/Lagos')?.toString()).toBe('2030-01-02');
+		expect(appointmentBookingDate('2030-01-01', 'Africa/Lagos')?.toString()).toBe('2030-01-02');
+		expect(appointmentBookingDate(undefined, 'America/New_York')?.toString()).toBe('2030-01-01');
+	});
+	it('falls back from malformed dates and waits for a valid branch timezone', () => {
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date('2030-01-01T12:00:00Z'));
+		expect(appointmentBookingDate('2030-02-31', 'Africa/Lagos')?.toString()).toBe('2030-01-01');
+		expect(appointmentBookingDate('2030-02-14', '')?.toString()).toBeUndefined();
 	});
 });

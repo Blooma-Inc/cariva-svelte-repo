@@ -48,7 +48,10 @@ class AppStore {
 	});
 
 	appointmentDetailsModal = $state({ branch_uid: '', appointment_uid: '' });
-	appointmentModal = $state<{ patient: { uid: string; label: string } | null }>({ patient: null });
+	appointmentModal = $state<{
+		patient: { uid: string; label: string } | null;
+		date: string | null;
+	}>({ patient: null, date: null });
 
 	encounterModal = $state({ patient_uid: '', branch_uid: '', branch_name: '' });
 
@@ -120,7 +123,8 @@ class AppStore {
 					};
 				break;
 			case AppModals.APPOINTMENT_FORM_MODAL:
-				if (modal.open) this.appointmentModal = { patient: modal.patient ?? null };
+				if (modal.open)
+					this.appointmentModal = { patient: modal.patient ?? null, date: modal.date ?? null };
 				break;
 			case AppModals.PRACTITIONER_SCHEDULE_MODAL:
 				if (modal.open)

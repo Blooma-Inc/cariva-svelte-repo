@@ -32,8 +32,11 @@ export default class AppointmentStore {
 		this.error = '';
 		this.slotConflict = false;
 		const tenant = this.root.AppStore.currentTenant.uid;
+		const viewer = JSON.stringify(appointmentViewer(this.root));
 		const allowed = () =>
-			tenant === this.root.AppStore.currentTenant.uid && canBookAppointments(this.root, branchUid);
+			tenant === this.root.AppStore.currentTenant.uid &&
+			viewer === JSON.stringify(appointmentViewer(this.root)) &&
+			canBookAppointments(this.root, branchUid);
 		const parsed = appointmentPayloadSchema.safeParse(payload);
 		if (!allowed() || !parsed.success || Date.parse(payload.starts_at) <= Date.now()) {
 			this.error =

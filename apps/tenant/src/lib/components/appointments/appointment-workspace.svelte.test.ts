@@ -76,6 +76,48 @@ vi.mock('$lib/hooks/appointments/use-appointment-workspace', () => ({
 			}
 		};
 	},
+	useAppointmentMonth: (_branch: unknown, params: () => AppointmentWeekParams) => ({
+		isPending: false,
+		isFetching: false,
+		isError: false,
+		get data() {
+			return [
+				{
+					uid: 'appointment-month',
+					branch_uid: 'branch-a',
+					tenant_uid: 'tenant-a',
+					status: 'booked',
+					starts_at: new Date(Date.parse(params().period_start) + 10 * 3600000).toISOString(),
+					ends_at: new Date(Date.parse(params().period_start) + 10.5 * 3600000).toISOString(),
+					allowed_actions: [],
+					patient: { display_name: 'Ada Test', patient_no: 'TEST-001' },
+					practitioner: null,
+					service: { name: 'Therapy' }
+				}
+			];
+		}
+	}),
+	useAppointmentDay: (_branch: unknown, params: () => AppointmentWeekParams) => ({
+		isPending: false,
+		isFetching: false,
+		isError: false,
+		get data() {
+			return [
+				{
+					uid: 'appointment-day',
+					branch_uid: 'branch-a',
+					tenant_uid: 'tenant-a',
+					status: 'booked',
+					starts_at: new Date(Date.parse(params().period_start) + 10 * 3600000).toISOString(),
+					ends_at: new Date(Date.parse(params().period_start) + 10.5 * 3600000).toISOString(),
+					allowed_actions: [],
+					patient: { display_name: 'Ada Test', patient_no: 'TEST-001' },
+					practitioner: null,
+					service: { name: 'Therapy' }
+				}
+			];
+		}
+	}),
 	useAppointmentWeek: (_branch: unknown, params: () => AppointmentWeekParams) => ({
 		isPending: false,
 		isFetching: false,
@@ -159,4 +201,48 @@ it('opens the full-width week calendar and reuses the central appointment detail
 		branch_uid: 'branch-a',
 		appointment_uid: 'appointment-week'
 	});
+});
+
+it('opens the day timeline with appointment details and switches its date heading back to List', async () => {
+	render(Workspace, {
+		context: { branch_uid: 'branch-a', branch_name: 'Main', timezone: 'Africa/Lagos' }
+	});
+	await page.getByRole('tab', { name: 'Day', exact: true }).click();
+	await expect
+		.element(page.getByRole('region', { name: 'Scrollable day calendar', exact: true }))
+		.toBeVisible();
+	await expect.element(page.getByRole('button', { name: 'Next day', exact: true })).toBeVisible();
+	await page.getByRole('button', { name: /Ada Test.*Therapy/ }).click();
+	expect(stores.AppStore.toggleModals).toHaveBeenCalledWith({
+		name: AppModals.APPOINTMENT_DETAILS_MODAL,
+		open: true,
+		branch_uid: 'branch-a',
+		appointment_uid: 'appointment-day'
+	});
+	await page.getByRole('button', { name: /View appointments for/ }).click();
+	await expect
+		.element(page.getByRole('tab', { name: 'List', exact: true }))
+		.toHaveAttribute('aria-selected', 'true');
+});
+
+it('opens month appointment details and drills into the selected date in Day view', async () => {
+	render(Workspace, {
+		context: { branch_uid: 'branch-a', branch_name: 'Main', timezone: 'Africa/Lagos' }
+	});
+	await page.getByRole('tab', { name: 'Month', exact: true }).click();
+	await expect
+		.element(page.getByRole('region', { name: 'Scrollable month calendar', exact: true }))
+		.toBeVisible();
+	await expect.element(page.getByRole('button', { name: 'Next month', exact: true })).toBeVisible();
+	await page.getByRole('button', { name: /Ada Test.*Therapy/ }).click();
+	expect(stores.AppStore.toggleModals).toHaveBeenCalledWith({
+		name: AppModals.APPOINTMENT_DETAILS_MODAL,
+		open: true,
+		branch_uid: 'branch-a',
+		appointment_uid: 'appointment-month'
+	});
+	await page.getByRole('button', { name: /View .*, 1 appointment$/ }).click();
+	await expect
+		.element(page.getByRole('tab', { name: 'Day', exact: true }))
+		.toHaveAttribute('aria-selected', 'true');
 });

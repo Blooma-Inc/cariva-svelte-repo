@@ -9,9 +9,11 @@
 	import {
 		appointmentWeek,
 		appointmentDaySegments,
-		appointmentCalendarTime
+		appointmentCalendarTime,
+		appointmentCalendarTone
 	} from '$lib/utils/appointment-calendar';
 	import { appointmentStatuses } from '$lib/utils/appointment-workspace';
+	import CalendarLegend from './appointment-calendar-legend.svelte';
 	import BookAppointment from './book-appointment.svelte';
 	let {
 		date,
@@ -23,7 +25,8 @@
 		onretry,
 		onView,
 		onDay,
-		onClear
+		onClear,
+		view = 'week'
 	}: {
 		date: CalendarDate;
 		timezone: string;
@@ -35,10 +38,18 @@
 		onView: (uid: string) => void;
 		onDay: (date: CalendarDate) => void;
 		onClear: () => void;
+		view?: 'day' | 'week';
 	} = $props();
 	const week = $derived(appointmentWeek(date, timezone));
+	const days = $derived(view === 'day' ? [date] : week.days);
+	const hourHeight = $derived(view === 'day' ? 96 : 72);
+	const pixelsPerMinute = $derived(hourHeight / 60);
+	const timelineHeight = $derived(hourHeight * 24 + 36);
+	const grid = $derived(
+		view === 'day' ? 'grid-cols-[64px_minmax(0,1fr)]' : 'grid-cols-[64px_repeat(7,minmax(0,1fr))]'
+	);
 	const columns = $derived(
-		week.days.map((day) => ({
+		days.map((day) => ({
 			date: day,
 			segments: appointmentDaySegments(records, day, timezone),
 			clockChange:
@@ -49,7 +60,7 @@
 	let scroller = $state<HTMLDivElement>();
 	let positionedWeek = $state('');
 	$effect(() => {
-		const key = week.start.toString();
+		const key = `${view}:${view === 'day' ? date.toString() : week.start.toString()}`;
 		if (loading || error || !records.length) {
 			positionedWeek = '';
 			return;
@@ -60,7 +71,7 @@
 		const first = Math.min(
 			...(starting.length ? starting : segments).map((segment) => segment.start)
 		);
-		const top = Math.max(0, Math.floor(first / 60) - 1) * 72;
+		const top = Math.max(0, Math.floor(first / 60) - 1) * hourHeight;
 		let cancelled = false;
 		void tick().then(() => {
 			if (!cancelled && scroller) {
@@ -75,13 +86,6 @@
 	const dayLabel = $derived(
 		new Intl.DateTimeFormat('en-GB', { timeZone: timezone, dateStyle: 'full' })
 	);
-	function appointmentCalendarTone(status: AppointmentStatus) {
-		if (status === 'cancelled' || status === 'noshow' || status === 'entered-in-error')
-			return 'border-destructive bg-destructive/10';
-		if (status === 'fulfilled') return 'border-success bg-success/10';
-		if (status === 'arrived' || status === 'checked-in') return 'border-primary bg-primary/15';
-		return 'border-info bg-info/10';
-	}
 
 	function label(record: AppointmentListItem) {
 		return `${dayLabel.format(new Date(record.starts_at))}. ${record.patient?.display_name ?? 'Patient details unavailable'}. ${appointmentCalendarTime(record.starts_at, timezone, true)} – ${appointmentCalendarTime(record.ends_at, timezone, true)}. ${record.practitioner?.display_name ?? 'Practitioner unavailable'}. ${record.service?.name ?? 'Service unavailable'}. ${appointmentStatuses[record.status]}.`;
@@ -90,23 +94,23 @@
 
 <div
 	class="overflow-hidden rounded-xl border bg-card text-card-foreground"
-	aria-label="Weekly appointment calendar"
+	aria-label={view === 'day' ? 'Daily appointment calendar' : 'Weekly appointment calendar'}
 	aria-busy={loading}
 >
 	<div
 		bind:this={scroller}
 		class="max-h-[70vh] min-h-72 overflow-auto overscroll-contain"
 		role="region"
-		aria-label="Scrollable week calendar"
+		aria-label={view === 'day' ? 'Scrollable day calendar' : 'Scrollable week calendar'}
 	>
-		<div class="min-w-[1120px]">
-			<div class="sticky top-0 z-20 grid grid-cols-[64px_repeat(7,minmax(0,1fr))] border-b bg-card">
+		<div class={view === 'day' ? 'min-w-[360px]' : 'min-w-[1120px]'}>
+			<div class={cn('sticky top-0 z-20 grid border-b bg-card', grid)}>
 				<div
 					class="flex items-center justify-center border-r px-1 text-[10px] text-muted-foreground"
 				>
 					Time
 				</div>
-				{#each week.days as day (day.toString())}<Button
+				{#each days as day (day.toString())}<Button
 						type="button"
 						variant="ghost"
 						class={cn(
@@ -123,13 +127,13 @@
 					>{/each}
 			</div>
 			{#if loading}<div
-					class="grid h-[576px] grid-cols-[64px_repeat(7,minmax(0,1fr))]"
-					aria-label="Loading weekly appointments"
+					class={cn('grid h-[576px]', grid)}
+					aria-label={view === 'day' ? 'Loading daily appointments' : 'Loading weekly appointments'}
 				>
 					<div class="space-y-12 border-r p-2">
 						{#each [0, 1, 2, 3, 4, 5, 6] as hour (hour)}<Skeleton class="h-4 w-10" />{/each}
 					</div>
-					{#each [0, 1, 2, 3, 4, 5, 6] as column (column)}<div
+					{#each days as column (column.toString())}<div
 							class="space-y-12 border-r p-2 last:border-r-0"
 						>
 							<Skeleton class="mt-6 h-16 w-full" /><Skeleton class="h-24 w-full" /><Skeleton
@@ -137,11 +141,14 @@
 							/>
 						</div>{/each}
 				</div>
-			{:else if !error && records.length}<div class="grid grid-cols-[64px_repeat(7,minmax(0,1fr))]">
-					<div class="relative border-r text-[10px] text-muted-foreground" style="height:1764px">
+			{:else if !error && records.length}<div class={cn('grid', grid)}>
+					<div
+						class="relative border-r text-[10px] text-muted-foreground"
+						style:height={`${timelineHeight}px`}
+					>
 						{#each Array.from({ length: 24 }, (_, hour) => hour) as hour (hour)}<div
 								class="absolute right-2"
-								style:top={`${hour * 72 + 4}px`}
+								style:top={`${hour * hourHeight + 4}px`}
 							>
 								{hour === 0
 									? '12 AM'
@@ -156,7 +163,7 @@
 							class="relative border-r last:border-r-0"
 							role="group"
 							aria-label={`Appointments for ${dayLabel.format(column.date.toDate(timezone))}`}
-							style="height:1764px;background-image:repeating-linear-gradient(to bottom,var(--border) 0,var(--border) 1px,transparent 1px,transparent 72px)"
+							style={`height:${timelineHeight}px;background-image:repeating-linear-gradient(to bottom,var(--border) 0,var(--border) 1px,transparent 1px,transparent ${hourHeight}px)`}
 						>
 							{#each column.segments as segment (segment.record.uid)}<Button
 									type="button"
@@ -165,56 +172,93 @@
 										'absolute block h-auto min-w-0 overflow-hidden rounded-md border-y-0 border-r-0 border-l-[3px] px-1 py-0.5 text-left font-normal whitespace-normal text-foreground shadow-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring',
 										appointmentCalendarTone(segment.record.status)
 									)}
-									style={`top:${segment.start * 1.2}px;height:${Math.max(32, (segment.displayEnd - segment.start) * 1.2 - 2)}px;left:calc(${(segment.lane / segment.lanes) * 100}% + 2px);width:calc(${100 / segment.lanes}% - 4px)`}
+									style={`top:${segment.start * pixelsPerMinute}px;height:${Math.max(view === 'day' ? 40 : 32, (segment.displayEnd - segment.start) * pixelsPerMinute - 2)}px;left:calc(${(segment.lane / segment.lanes) * 100}% + 2px);width:calc(${100 / segment.lanes}% - 4px)`}
 									title={label(segment.record)}
 									aria-label={label(segment.record)}
 									onclick={() => onView(segment.record.uid)}
 								>
-									<span class="block truncate text-[12px] leading-[14px] font-semibold"
-										>{segment.record.patient?.display_name ?? 'Patient unavailable'}</span
-									>
-									<span class="block truncate text-[11px] leading-[12px]"
-										>{segment.continuesBefore ? '← ' : ''}{appointmentCalendarTime(
-											segment.record.starts_at,
-											timezone,
-											column.clockChange
-										)} – {appointmentCalendarTime(
-											segment.record.ends_at,
-											timezone,
-											column.clockChange
-										)}{segment.continuesAfter ? ' →' : ''}</span
-									>
-									{#if segment.displayEnd - segment.start >= 48}<span
-											class="mt-1 block truncate text-[11px] leading-[12px]"
-											>{segment.record.practitioner?.display_name ??
-												'Practitioner unavailable'}</span
-										>{/if}
-									{#if segment.displayEnd - segment.start >= 70}<span
-											class="mt-1 block truncate text-[11px] leading-[12px]"
-											>{segment.record.service?.name ?? 'Service unavailable'}</span
-										>{/if}
+									{#if view === 'day'}
+										<div class="flex min-w-0 items-center justify-between gap-2">
+											<span class="min-w-0 truncate text-sm leading-[16px] font-semibold"
+												>{segment.record.patient?.display_name ?? 'Patient unavailable'}</span
+											><span class="shrink-0 text-xs leading-[14px]"
+												>{appointmentStatuses[segment.record.status]}</span
+											>
+										</div>
+										<div
+											class="mt-0.5 flex min-w-0 items-center gap-2 overflow-hidden text-xs leading-[14px]"
+										>
+											<span class="shrink-0"
+												>{segment.continuesBefore ? '← ' : ''}{appointmentCalendarTime(
+													segment.record.starts_at,
+													timezone,
+													column.clockChange
+												)} – {appointmentCalendarTime(
+													segment.record.ends_at,
+													timezone,
+													column.clockChange
+												)}{segment.continuesAfter ? ' →' : ''}</span
+											><span class="truncate"
+												>{segment.record.practitioner?.display_name ??
+													'Practitioner unavailable'}</span
+											><span class="truncate"
+												>{segment.record.service?.name ?? 'Service unavailable'}</span
+											>
+										</div>
+									{:else}
+										<span class="block truncate text-[12px] leading-[14px] font-semibold"
+											>{segment.record.patient?.display_name ?? 'Patient unavailable'}</span
+										>
+										<span class="block truncate text-[11px] leading-[12px]"
+											>{segment.continuesBefore ? '← ' : ''}{appointmentCalendarTime(
+												segment.record.starts_at,
+												timezone,
+												column.clockChange
+											)} – {appointmentCalendarTime(
+												segment.record.ends_at,
+												timezone,
+												column.clockChange
+											)}{segment.continuesAfter ? ' →' : ''}</span
+										>
+										{#if segment.displayEnd - segment.start >= 48}<span
+												class="mt-1 block truncate text-[11px] leading-[12px]"
+												>{segment.record.practitioner?.display_name ??
+													'Practitioner unavailable'}</span
+											>{/if}
+										{#if segment.displayEnd - segment.start >= 70}<span
+												class="mt-1 block truncate text-[11px] leading-[12px]"
+												>{segment.record.service?.name ?? 'Service unavailable'}</span
+											>{/if}{/if}
 								</Button>{/each}
 						</div>{/each}
 				</div>{/if}
 		</div>
 		{#if !loading && error}<EmptyState
 				kind="error"
-				title="Couldn’t load this week’s appointments"
+				title={view === 'day'
+					? 'Couldn’t load this day’s appointments'
+					: 'Couldn’t load this week’s appointments'}
 				description={error}
 				onAction={onretry}
 			/>
 		{:else if !loading && !records.length}<EmptyState
 				kind={filtered ? 'no-results' : 'empty'}
-				title={filtered ? 'No matching appointments' : 'No appointments this week'}
+				title={filtered
+					? 'No matching appointments'
+					: view === 'day'
+						? 'No appointments this day'
+						: 'No appointments this week'}
 				description={filtered
 					? 'Try another search or clear your filters.'
-					: 'Choose another week or book a patient visit.'}
+					: view === 'day'
+						? 'Choose another date or book a patient visit.'
+						: 'Choose another week or book a patient visit.'}
 				icon={filtered ? undefined : CalendarClock}
 				>{#snippet actions()}{#if filtered}<Button
 							type="button"
 							variant="secondary"
 							onclick={onClear}>Clear filters</Button
-						>{:else}<BookAppointment />{/if}{/snippet}</EmptyState
+						>{:else}<BookAppointment date={date?.toString()} />{/if}{/snippet}</EmptyState
 			>{/if}
 	</div>
 </div>
@@ -224,18 +268,11 @@
 		<p>
 			{records.length}
 			{records.length === 1 ? 'appointment' : 'appointments'}
-			{filtered ? 'matching the filters' : 'this week'}. Select an appointment to view details.
+			{filtered
+				? 'matching the filters'
+				: view === 'day'
+					? 'this day'
+					: 'this week'}{#if records.length}. Select an appointment to view details.{:else}.{/if}
 		</p>
-		<div class="flex flex-wrap gap-3" aria-label="Appointment status colours">
-			{#each [{ label: 'Booked', status: 'booked' }, { label: 'Arrived / checked in', status: 'arrived' }, { label: 'Encounter started', status: 'fulfilled' }, { label: 'Cancelled / no-show', status: 'cancelled' }] as item (item.status)}<span
-					class="flex items-center gap-1.5"
-					><span
-						aria-hidden="true"
-						class={cn(
-							'size-2 rounded-full border-2',
-							appointmentCalendarTone(item.status as AppointmentStatus)
-						)}
-					></span>{item.label}</span
-				>{/each}
-		</div>
+		<CalendarLegend />
 	</div>{/if}

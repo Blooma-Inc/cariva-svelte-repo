@@ -76,16 +76,17 @@ export function useAppointmentSummary(
 	);
 }
 
-export function useAppointmentWeek(
+function useAppointmentCalendar(
 	branch: () => string,
-	params: () => AppointmentWeekParams,
-	enabled: () => boolean
+	params: () => AppointmentCalendarParams,
+	enabled: () => boolean,
+	range: 'day' | 'week' | 'month'
 ) {
 	return createQuery(() => {
 		const tenant = stores.AppStore.currentTenant.uid ?? '';
 		const branchUid = branch();
 		const viewer = JSON.stringify(appointmentViewer(stores));
-		const meta = appointments.week(tenant, branchUid, params());
+		const meta = appointments[range](tenant, branchUid, params());
 		const allowed = () =>
 			enabled() &&
 			tenant === stores.AppStore.currentTenant.uid &&
@@ -123,11 +124,15 @@ export function useAppointmentWeek(
 						(!response.data.length && records.length < response.meta.total) ||
 						response.data.some((record) => seen.has(record.uid))
 					)
-						throw new Error('Appointments changed while the week was loading. Please try again.');
+						throw new Error(
+							`Appointments changed while the ${range} was loading. Please try again.`
+						);
 					total = response.meta.total;
 					for (const record of response.data) {
 						if (seen.has(record.uid))
-							throw new Error('Appointments changed while the week was loading. Please try again.');
+							throw new Error(
+								`Appointments changed while the ${range} was loading. Please try again.`
+							);
 						seen.add(record.uid);
 						records.push(record);
 					}
@@ -136,4 +141,27 @@ export function useAppointmentWeek(
 			}
 		};
 	});
+}
+
+export function useAppointmentWeek(
+	branch: () => string,
+	params: () => AppointmentCalendarParams,
+	enabled: () => boolean
+) {
+	return useAppointmentCalendar(branch, params, enabled, 'week');
+}
+export function useAppointmentDay(
+	branch: () => string,
+	params: () => AppointmentCalendarParams,
+	enabled: () => boolean
+) {
+	return useAppointmentCalendar(branch, params, enabled, 'day');
+}
+
+export function useAppointmentMonth(
+	branch: () => string,
+	params: () => AppointmentCalendarParams,
+	enabled: () => boolean
+) {
+	return useAppointmentCalendar(branch, params, enabled, 'month');
 }

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AppointmentStore from './index.svelte';
 import { appointmentBranch } from '$lib/utils/appointment-booking';
+import { canPerformAppointment } from '$lib/utils/appointment-workspace';
 import { PERMISSIONS } from '$lib/configs/permissions';
 import type { RootStore } from '../index.svelte';
 import {
@@ -26,8 +27,8 @@ const payload: CreateAppointmentPayload = {
 	ends_at: '2030-01-02T09:30:00Z',
 	reason_for_visit: 'Review'
 };
-const token = (branch_uid = 'branch-a') =>
-	`eyJhbGciOiJub25lIn0.${Buffer.from(JSON.stringify({ user: { tenant_uid: 'tenant-a', branch_uid } })).toString('base64url')}.signature`;
+const token = (branch_uid = 'branch-a', uid = 'actor-a') =>
+	`eyJhbGciOiJub25lIn0.${Buffer.from(JSON.stringify({ user: { uid, tenant_uid: 'tenant-a', branch_uid } })).toString('base64url')}.signature`;
 function setup() {
 	const permissions: string[] = Object.values(PERMISSIONS);
 	const root = {
@@ -123,6 +124,15 @@ describe('appointment creation', () => {
 		await store.create('branch-a', payload);
 		expect(postAppointment).not.toHaveBeenCalled();
 	});
+	it('does not create under another user if the session changes while checking availability', async () => {
+		const { root, store } = setup();
+		vi.mocked(getAppointmentAvailability).mockImplementation(async () => {
+			root.AuthStore.accessToken = token('branch-a', 'actor-b');
+			return available();
+		});
+		expect(await store.create('branch-a', payload)).toBeNull();
+		expect(postAppointment).not.toHaveBeenCalled();
+	});
 	it('treats a server conflict as a slot refresh and never retries the creation', async () => {
 		const { store } = setup();
 		vi.mocked(postAppointment).mockRejectedValue({ isAxiosError: true, response: { status: 409 } });
@@ -181,6 +191,32 @@ describe('appointment worklist actions', () => {
 		permissions.splice(permissions.indexOf(PERMISSIONS.APPOINTMENTS_UPDATE), 1);
 		await store.perform('branch-a', record(), 'arrive');
 		expect(getAppointmentDetail).not.toHaveBeenCalled();
+		expect(postAppointmentAction).not.toHaveBeenCalled();
+	});
+	it.each(['2029-12-31T09:00:00Z', '2030-01-01T09:00:00Z', '2030-01-02T09:00:00Z'])(
+		'withholds arrival when the server omits it for %s',
+		async (starts_at) => {
+			const { store, root } = setup();
+			const item = {
+				...record(),
+				starts_at,
+				allowed_actions: ['reschedule', 'cancel'] as AppointmentAction[]
+			};
+			expect(canPerformAppointment(root as unknown as RootStore, 'branch-a', item, 'arrive')).toBe(
+				false
+			);
+			expect(await store.perform('branch-a', item, 'arrive')).toBe(false);
+			expect(getAppointmentDetail).not.toHaveBeenCalled();
+			expect(postAppointmentAction).not.toHaveBeenCalled();
+		}
+	);
+	it('stops a stale arrival click when the refreshed booked appointment omits arrive', async () => {
+		const { store } = setup();
+		vi.mocked(getAppointmentDetail).mockResolvedValue({
+			data: { data: { ...record(), allowed_actions: ['reschedule', 'cancel'] } }
+		} as never);
+		expect(await store.perform('branch-a', record(), 'arrive')).toBe(false);
+		expect(store.actionConflict).toBe(true);
 		expect(postAppointmentAction).not.toHaveBeenCalled();
 	});
 	it('refuses an action removed by the server since the list was loaded', async () => {
@@ -247,4 +283,38 @@ describe('appointment worklist actions', () => {
 		expect(store.actionLoading).toBe(false);
 		expect(postAppointmentAction).toHaveBeenCalledTimes(1);
 	});
+});
+
+describe('attendance and encounter submission contracts', () => {
+	beforeEach(() => {
+		vi.resetAllMocks();
+		vi.mocked(postAppointmentAction).mockResolvedValue({ data: {} } as never);
+	});
+	it.each([
+		{ action: 'check_in' as const, status: 'arrived' as const, payload: {} },
+		{
+			action: 'start_encounter' as const,
+			status: 'checked-in' as const,
+			payload: { encounter_class: 'outpatient', encounter_types: [] }
+		},
+		{
+			action: 'mark_no_show' as const,
+			status: 'booked' as const,
+			payload: { no_show_reason: null }
+		}
+	])(
+		'submits $action with the required payload and fresh eligibility',
+		async ({ action, status, payload: body }) => {
+			const { store } = setup();
+			const latest = { ...record(), status, allowed_actions: [action] };
+			vi.mocked(getAppointmentDetail).mockResolvedValue({ data: { data: latest } } as never);
+			expect(await store.perform('branch-a', latest, action, body)).toBe(true);
+			expect(postAppointmentAction).toHaveBeenCalledWith(
+				'branch-a',
+				latest.uid,
+				action,
+				Object.keys(body).length ? body : undefined
+			);
+		}
+	);
 });

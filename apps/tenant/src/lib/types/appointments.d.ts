@@ -122,7 +122,9 @@ interface AppointmentDailySummary {
 	> | null;
 }
 
-type AppointmentWeekParams = Omit<
+type AppointmentCalendarParams = Omit<
 	AppointmentListParams,
 	'limit' | 'offset' | 'period_start' | 'period_end'
 > & { period_start: string; period_end: string };
+
+type AppointmentWeekParams = AppointmentCalendarParams;

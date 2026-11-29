@@ -35,7 +35,8 @@
 		appointmentSlots,
 		appointmentTime,
 		bookingPractitioners,
-		canBookAppointments
+		canBookAppointments,
+		appointmentBookingDate
 	} from '$lib/utils/appointment-booking';
 	import {
 		useAppointmentAvailability,
@@ -48,6 +49,7 @@
 	const { AppStore, AppointmentStore } = stores;
 	const context = untrack(() => appointmentBranch(stores));
 	const preset = untrack(() => $state.snapshot(AppStore.appointmentModal.patient));
+	const requestedDate = untrack(() => AppStore.appointmentModal.date);
 	const branchUid = context?.branch_uid ?? '';
 	const tenantUid = untrack(() => AppStore.currentTenant.uid ?? '');
 	const client = useQueryClient();
@@ -55,11 +57,11 @@
 	let selected = $state<(AppointmentInterval & { scope: string }) | null>(null);
 	let patientLoading = $state(false);
 	let patientLabel = $state(preset?.label ?? '');
-	const initialDate = untrack(() =>
-		context && isTimezone(context.timezone) ? today(context.timezone) : undefined
-	);
+	const initialDate = untrack(() => appointmentBookingDate(requestedDate, context?.timezone ?? ''));
 	let dateValue = $state<CalendarDate | undefined>(initialDate);
 	let dateIncomplete = $state(false);
+	let dateEdited = $state(false);
+	let initializedDate = $state(false);
 	const allowed = $derived(canBookAppointments(stores, branchUid));
 	AppointmentStore.error = '';
 	AppointmentStore.slotConflict = false;
@@ -129,6 +131,12 @@
 	const timezone = $derived(
 		bookingContext.data ? (bookingContext.data.branch.timezone ?? '') : (context?.timezone ?? '')
 	);
+	$effect(() => {
+		if (!initializedDate && bookingContext.isSuccess && isTimezone(timezone)) {
+			if (!dateEdited) dateValue = appointmentBookingDate(requestedDate, timezone);
+			initializedDate = true;
+		}
+	});
 	const practitioners = $derived(
 		bookingPractitioners(practitionersQuery.data ?? [], service?.uid ?? '')
 	);
@@ -344,6 +352,11 @@
 								{/if}
 								{#if isTimezone(timezone)}
 									<p class="text-sm text-muted-foreground">All times use {timezone}.</p>
+									{#if requestedDate && !dateEdited && dateValue && requestedDate < today(timezone).toString()}<p
+											class="text-sm text-muted-foreground"
+										>
+											The selected date is in the past. Booking starts from today.
+										</p>{/if}
 									<div class="grid items-start gap-3 sm:grid-cols-2">
 										<FormField {form} name="date"
 											><FormControl
@@ -352,6 +365,7 @@
 														label="Appointment date"
 														value={dateValue}
 														onValueChange={(next) => {
+															dateEdited = true;
 															dateValue = next ? parseDate(next.toString()) : undefined;
 														}}
 														onEditStateChange={(state) => {

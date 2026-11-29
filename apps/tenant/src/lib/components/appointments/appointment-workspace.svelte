@@ -2,8 +2,9 @@
 	import { EmptyState } from '@cariva/ui/components/empty-state/index.js';
 	import CalendarClock from '@lucide/svelte/icons/calendar-clock';
 	import { Tabs, TabsList, TabsTrigger, TabsContent } from '@cariva/ui/components/ui/tabs/index.js';
-	import { appointmentWeek } from '$lib/utils/appointment-calendar';
-	import WeekView from './appointment-week-view.svelte';
+	import { appointmentWeek, appointmentMonth } from '$lib/utils/appointment-calendar';
+	import CalendarView from './appointment-calendar-view.svelte';
+	import MonthView from './appointment-month-view.svelte';
 	import { today, type CalendarDate } from '@internationalized/date';
 	import { superForm } from 'sveltekit-superforms';
 	import { zod4Client } from 'sveltekit-superforms/adapters';
@@ -25,6 +26,8 @@
 	import {
 		useAppointmentList,
 		useAppointmentWeek,
+		useAppointmentDay,
+		useAppointmentMonth,
 		useAppointmentSummary
 	} from '$lib/hooks/appointments/use-appointment-workspace';
 	import { appointments } from '$lib/hooks/appointments/fetch-key-factory';
@@ -63,6 +66,7 @@
 	);
 	const filterKey = $derived(JSON.stringify([date?.toString(), search.value, $data.status]));
 	const week = $derived(date && isTimezone(timezone) ? appointmentWeek(date, timezone) : null);
+	const month = $derived(date && isTimezone(timezone) ? appointmentMonth(date, timezone) : null);
 	let previousKey = $state('');
 	$effect(() => {
 		if (previousKey !== filterKey) {
@@ -93,6 +97,26 @@
 		}),
 		() => !!week && mode === 'week'
 	);
+	const daily = useAppointmentDay(
+		() => context.branch_uid,
+		() => ({
+			period_start: day?.starts_at ?? '',
+			period_end: day?.ends_at ?? '',
+			q: search.value || undefined,
+			status: $data.status === 'all' ? undefined : ($data.status as AppointmentStatus)
+		}),
+		() => !!day && mode === 'day'
+	);
+	const monthly = useAppointmentMonth(
+		() => context.branch_uid,
+		() => ({
+			period_start: month?.period_start ?? '',
+			period_end: month?.period_end ?? '',
+			q: search.value || undefined,
+			status: $data.status === 'all' ? undefined : ($data.status as AppointmentStatus)
+		}),
+		() => !!month && mode === 'month'
+	);
 	const summary = useAppointmentSummary(
 		() => context.branch_uid,
 		() => ({ date: date?.toString() ?? '', q: search.value || undefined }),
@@ -111,6 +135,13 @@
 			branch_uid: context.branch_uid,
 			appointment_uid: uid
 		});
+	}
+	function moveDate(direction: 1 | -1) {
+		if (!date) return;
+		date =
+			mode === 'month'
+				? date.set({ day: 1 }).add({ months: direction })
+				: date.add({ days: direction * (mode === 'week' ? 7 : 1) });
 	}
 	async function perform(record: AppointmentListItem, action: AppointmentAction) {
 		const success = await AppointmentStore.perform(context.branch_uid, record, action);
@@ -135,6 +166,8 @@
 				disabled={booking.isFetching ||
 					list.isFetching ||
 					weekly.isFetching ||
+					daily.isFetching ||
+					monthly.isFetching ||
 					summary.isFetching ||
 					AppointmentStore.actionLoading}
 				onclick={() => {
@@ -142,7 +175,7 @@
 						queryKey: appointments.all(AppStore.currentTenant.uid ?? '', context.branch_uid)
 					});
 				}}><RefreshCw class="size-3" />Refresh</Button
-			><BookAppointment />
+			><BookAppointment date={date?.toString()} />
 		</div>
 	</div>
 	{#if booking.isPending}<div class="grid gap-5 lg:grid-cols-[340px_minmax(0,1fr)]">
@@ -188,46 +221,68 @@
 				/>{/if}
 			<section
 				class="flex min-w-0 flex-col gap-4"
-				aria-label={mode === 'week' ? 'Weekly appointment calendar' : 'Daily appointment worklist'}
+				aria-label={mode === 'month'
+					? 'Monthly appointment calendar'
+					: mode === 'week'
+						? 'Weekly appointment calendar'
+						: mode === 'day'
+							? 'Daily appointment calendar'
+							: 'Daily appointment worklist'}
 			>
 				<Tabs bind:value={mode} class="flex min-w-0 flex-col gap-4">
 					<div class="flex flex-wrap items-center justify-between gap-3">
 						<div>
 							<h2 class="font-semibold">
-								{mode === 'week'
-									? 'Weekly appointments'
-									: date.compare(today(timezone)) === 0
-										? "Today's appointments"
-										: 'Daily appointments'}
+								{mode === 'month'
+									? 'Monthly appointments'
+									: mode === 'week'
+										? 'Weekly appointments'
+										: date.compare(today(timezone)) === 0
+											? "Today's appointments"
+											: 'Daily appointments'}
 							</h2>
 							<p class="text-sm text-muted-foreground">
-								{mode === 'week' && week
-									? `${new Intl.DateTimeFormat('en-GB', { timeZone: timezone, dateStyle: 'medium' }).format(week.start.toDate(timezone))} – ${new Intl.DateTimeFormat('en-GB', { timeZone: timezone, dateStyle: 'medium' }).format(week.start.add({ days: 6 }).toDate(timezone))}`
-									: new Intl.DateTimeFormat('en-GB', {
+								{mode === 'month'
+									? new Intl.DateTimeFormat('en-GB', {
 											timeZone: timezone,
-											dateStyle: 'full'
-										}).format(date.toDate(timezone))}
+											month: 'long',
+											year: 'numeric'
+										}).format(date.toDate(timezone))
+									: mode === 'week' && week
+										? `${new Intl.DateTimeFormat('en-GB', { timeZone: timezone, dateStyle: 'medium' }).format(week.start.toDate(timezone))} – ${new Intl.DateTimeFormat('en-GB', { timeZone: timezone, dateStyle: 'medium' }).format(week.start.add({ days: 6 }).toDate(timezone))}`
+										: new Intl.DateTimeFormat('en-GB', {
+												timeZone: timezone,
+												dateStyle: 'full'
+											}).format(date.toDate(timezone))}
 							</p>
 						</div>
 						<div class="flex flex-wrap items-center gap-2">
 							<TabsList aria-label="Appointment view"
-								><TabsTrigger value="list">List</TabsTrigger><TabsTrigger value="week"
-									>Week</TabsTrigger
+								><TabsTrigger value="list">List</TabsTrigger><TabsTrigger value="day"
+									>Day</TabsTrigger
+								><TabsTrigger value="week">Week</TabsTrigger><TabsTrigger value="month"
+									>Month</TabsTrigger
 								></TabsList
 							>
 							<Button
 								variant="outline"
 								size="icon"
-								aria-label={mode === 'week' ? 'Previous week' : 'Previous day'}
-								onclick={() => (date = date?.subtract({ days: mode === 'week' ? 7 : 1 }))}
-								><ChevronLeft class="size-3" /></Button
+								aria-label={mode === 'month'
+									? 'Previous month'
+									: mode === 'week'
+										? 'Previous week'
+										: 'Previous day'}
+								onclick={() => moveDate(-1)}><ChevronLeft class="size-3" /></Button
 							><Button variant="outline" onclick={() => (date = today(timezone))}>Today</Button
 							><Button
 								variant="outline"
 								size="icon"
-								aria-label={mode === 'week' ? 'Next week' : 'Next day'}
-								onclick={() => (date = date?.add({ days: mode === 'week' ? 7 : 1 }))}
-								><ChevronRight class="size-3" /></Button
+								aria-label={mode === 'month'
+									? 'Next month'
+									: mode === 'week'
+										? 'Next week'
+										: 'Next day'}
+								onclick={() => moveDate(1)}><ChevronRight class="size-3" /></Button
 							>
 						</div>
 					</div>
@@ -270,7 +325,11 @@
 					<p class="text-xs text-muted-foreground">
 						All times use {timezone}. {mode === 'list'
 							? 'Summary counts follow the search and include every status.'
-							: 'Monday–Sunday. Select a day heading to open its daily list.'}
+							: mode === 'day'
+								? 'Select an appointment to view its details.'
+								: mode === 'month'
+									? 'Select a date to open its Day timeline.'
+									: 'Monday–Sunday. Select a day heading to open its daily list.'}
 					</p>
 					{#if AppointmentStore.actionError}<p role="alert" class="text-sm text-destructive">
 							{AppointmentStore.actionError}
@@ -308,7 +367,7 @@
 													$data.search = '';
 													$data.status = 'all';
 												}}>Clear filters</Button
-											>{:else}<BookAppointment />{/if}{/snippet}
+											>{:else}<BookAppointment date={date?.toString()} />{/if}{/snippet}
 								</EmptyState>
 							{:else}{#each result.data as record (record.uid)}<ListCard
 										appointment={record}
@@ -337,8 +396,31 @@
 								/>
 							</div>{/if}
 					</TabsContent>
+					<TabsContent value="day" class="mt-0 flex min-w-0 flex-col gap-3"
+						><CalendarView
+							view="day"
+							{date}
+							{timezone}
+							records={daily.data ?? []}
+							loading={daily.isPending || daily.isFetching}
+							error={daily.isError ? parseError(daily.error) : ''}
+							{filtered}
+							onretry={() => {
+								void daily.refetch();
+							}}
+							onView={view}
+							onDay={(next) => {
+								date = next;
+								mode = 'list';
+							}}
+							onClear={() => {
+								$data.search = '';
+								$data.status = 'all';
+							}}
+						/></TabsContent
+					>
 					<TabsContent value="week" class="mt-0 flex min-w-0 flex-col gap-3"
-						><WeekView
+						><CalendarView
 							{date}
 							{timezone}
 							records={weekly.data ?? []}
@@ -352,6 +434,28 @@
 							onDay={(next) => {
 								date = next;
 								mode = 'list';
+							}}
+							onClear={() => {
+								$data.search = '';
+								$data.status = 'all';
+							}}
+						/></TabsContent
+					>
+					<TabsContent value="month" class="mt-0 min-w-0"
+						><MonthView
+							{date}
+							{timezone}
+							records={monthly.data ?? []}
+							loading={monthly.isPending || monthly.isFetching}
+							error={monthly.isError ? parseError(monthly.error) : ''}
+							{filtered}
+							onretry={() => {
+								void monthly.refetch();
+							}}
+							onView={view}
+							onDay={(next) => {
+								date = next;
+								mode = 'day';
 							}}
 							onClear={() => {
 								$data.search = '';

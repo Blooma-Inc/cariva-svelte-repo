@@ -1,6 +1,8 @@
 import { ENCOUNTERS } from '$lib/constants/api';
 
 export const encounters = {
+	all: (tenantUid: string | undefined, branchUid: string) =>
+		[ENCOUNTERS.ALL, tenantUid, branchUid] as const,
 	getTypes(tenant_uid: string | undefined) {
 		return {
 			path: ENCOUNTERS.TYPES,
@@ -17,7 +19,7 @@ export const encounters = {
 		return {
 			path: ENCOUNTERS.ALL.replace(':branch_uid', branch_uid),
 			params: queryParams,
-			keys: () => [ENCOUNTERS.ALL, tenant_uid, branch_uid, queryParams] as const
+			keys: () => [...encounters.all(tenant_uid, branch_uid), queryParams] as const
 		};
 	}
 };

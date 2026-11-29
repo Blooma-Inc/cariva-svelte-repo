@@ -15,7 +15,7 @@
 	import { AppModals } from '$lib/store/app/modal-types';
 	import { useAppointmentDetail } from '$lib/hooks/appointments/use-appointment-workspace';
 	import { useAppointmentBookingContext } from '$lib/hooks/appointments/use-appointment-booking';
-	import { appointments } from '$lib/hooks/appointments/fetch-key-factory';
+	import { refreshAppointmentViews } from '$lib/hooks/appointments/refresh-appointment-views';
 	import { canReadAppointments } from '$lib/utils/appointment-booking';
 	import {
 		canPerformAppointment,
@@ -54,10 +54,21 @@
 	}
 	async function submit(payload: object) {
 		if (!record || !action) return;
-		const success = await AppointmentStore.perform(context.branch_uid, record, action, payload);
+		const submittedAction = action;
+		const success = await AppointmentStore.perform(
+			context.branch_uid,
+			record,
+			submittedAction,
+			payload
+		);
 		if (success) action = null;
 		if (success || AppointmentStore.actionConflict)
-			await client.invalidateQueries({ queryKey: appointments.all(tenant, context.branch_uid) });
+			await refreshAppointmentViews(
+				client,
+				tenant,
+				context.branch_uid,
+				success && submittedAction === 'start_encounter'
+			);
 	}
 	const permitted = $derived(
 		record

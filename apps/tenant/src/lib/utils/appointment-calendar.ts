@@ -94,3 +94,52 @@ export function appointmentCalendarTime(value: string, timezone: string, offset 
 		...(offset ? { timeZoneName: 'shortOffset' } : {})
 	}).format(new Date(value));
 }
+
+export function appointmentMonth(date: CalendarDate, timezone: string) {
+	const start = date.set({ day: 1 });
+	const gridStart = startOfWeek(start, 'en-GB');
+	const last = start.add({ months: 1 }).subtract({ days: 1 });
+	const gridEnd = startOfWeek(last, 'en-GB').add({ days: 7 });
+	const days: CalendarDate[] = [];
+	for (let day = gridStart; day.compare(gridEnd) < 0; day = day.add({ days: 1 })) days.push(day);
+	return {
+		start,
+		days,
+		period_start: gridStart.toDate(timezone).toISOString(),
+		period_end: gridEnd.toDate(timezone).toISOString()
+	};
+}
+export function appointmentsOnCalendarDays(
+	records: AppointmentListItem[],
+	days: CalendarDate[],
+	timezone: string
+) {
+	const intervals = records
+		.map((record) => ({
+			record,
+			start: Date.parse(record.starts_at),
+			end: Date.parse(record.ends_at)
+		}))
+		.filter(
+			(item) => Number.isFinite(item.start) && Number.isFinite(item.end) && item.end > item.start
+		)
+		.sort((a, b) => a.start - b.start || a.record.uid.localeCompare(b.record.uid));
+	return days.map((date) => {
+		const start = date.toDate(timezone).getTime(),
+			end = date.add({ days: 1 }).toDate(timezone).getTime();
+		return {
+			date,
+			records: intervals
+				.filter((item) => item.start < end && item.end > start)
+				.map((item) => item.record)
+		};
+	});
+}
+
+export function appointmentCalendarTone(status: AppointmentStatus) {
+	if (status === 'cancelled' || status === 'noshow' || status === 'entered-in-error')
+		return 'border-destructive bg-destructive/10';
+	if (status === 'fulfilled') return 'border-success bg-success/10';
+	if (status === 'arrived' || status === 'checked-in') return 'border-primary bg-primary/15';
+	return 'border-info bg-info/10';
+}

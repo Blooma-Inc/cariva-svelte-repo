@@ -3,7 +3,9 @@ import {
 	useAppointmentList,
 	useAppointmentDetail,
 	useAppointmentSummary,
-	useAppointmentWeek
+	useAppointmentWeek,
+	useAppointmentDay,
+	useAppointmentMonth
 } from './use-appointment-workspace';
 import server from '$lib/requests';
 import { PERMISSIONS } from '$lib/configs/permissions';
@@ -246,5 +248,124 @@ describe('complete appointment week reads', () => {
 		expect(key).not.toEqual(
 			appointments.week('tenant-a', 'branch-a', { ...weekParams, status: 'booked' }).keys()
 		);
+	});
+});
+
+describe('complete day calendar reads', () => {
+	beforeEach(() => {
+		vi.resetAllMocks();
+		state.tenant = 'tenant-a';
+		state.branch = 'branch-a';
+		state.permissions = [PERMISSIONS.APPOINTMENTS_READ];
+		state.queries = [];
+	});
+	const dayParams = {
+		period_start: '2030-01-06T23:00:00Z',
+		period_end: '2030-01-07T23:00:00Z',
+		q: 'Ada',
+		status: 'booked' as const
+	};
+	it('uses the selected day bounds and filters while reading every page', async () => {
+		useAppointmentDay(
+			() => 'branch-a',
+			() => dayParams,
+			() => true
+		);
+		const query = state.queries[0]();
+		expect(query.enabled).toBe(true);
+		vi.mocked(server.get)
+			.mockResolvedValueOnce({ data: { data: weekRows(100), meta: { total: 102 } } })
+			.mockResolvedValueOnce({ data: { data: weekRows(2, 100), meta: { total: 102 } } });
+		expect(await query.queryFn(signal())).toHaveLength(102);
+		expect(server.get).toHaveBeenNthCalledWith(2, '/appointments/branch/branch-a', {
+			signal: expect.any(AbortSignal),
+			params: { ...dayParams, limit: 100, offset: 100 }
+		});
+	});
+	it('isolates day calendars from list and week caches', () => {
+		const key = appointments.day('tenant-a', 'branch-a', dayParams).keys();
+		expect(key).not.toEqual(appointments.week('tenant-a', 'branch-a', dayParams).keys());
+		expect(key).not.toEqual(
+			appointments.list('tenant-a', 'branch-a', { ...dayParams, limit: 100, offset: 0 }).keys()
+		);
+	});
+	it('blocks day reads without appointment access', async () => {
+		state.permissions = [];
+		useAppointmentDay(
+			() => 'branch-a',
+			() => dayParams,
+			() => true
+		);
+		const query = state.queries[0]();
+		expect(query.enabled).toBe(false);
+		await expect(query.queryFn(signal())).rejects.toThrow('access or branch session changed');
+		expect(server.get).not.toHaveBeenCalled();
+	});
+	it('returns an empty day after one successful request', async () => {
+		useAppointmentDay(
+			() => 'branch-a',
+			() => dayParams,
+			() => true
+		);
+		vi.mocked(server.get).mockResolvedValueOnce({ data: { data: [], meta: { total: 0 } } });
+		expect(await state.queries[0]().queryFn(signal())).toEqual([]);
+		expect(server.get).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('complete month calendar reads', () => {
+	beforeEach(() => {
+		vi.resetAllMocks();
+		state.tenant = 'tenant-a';
+		state.branch = 'branch-a';
+		state.permissions = [PERMISSIONS.APPOINTMENTS_READ];
+		state.queries = [];
+	});
+	const monthParams = {
+		period_start: '2026-10-25T23:00:00Z',
+		period_end: '2026-12-06T23:00:00Z',
+		q: 'Ada',
+		status: 'booked' as const
+	};
+	it('loads all pages for the visible grid with the current filters', async () => {
+		useAppointmentMonth(
+			() => 'branch-a',
+			() => monthParams,
+			() => true
+		);
+		const query = state.queries[0]();
+		expect(query.enabled).toBe(true);
+		vi.mocked(server.get)
+			.mockResolvedValueOnce({ data: { data: weekRows(100), meta: { total: 201 } } })
+			.mockResolvedValueOnce({ data: { data: weekRows(100, 100), meta: { total: 201 } } })
+			.mockResolvedValueOnce({ data: { data: weekRows(1, 200), meta: { total: 201 } } });
+		expect(await query.queryFn(signal())).toHaveLength(201);
+		expect(server.get).toHaveBeenNthCalledWith(3, '/appointments/branch/branch-a', {
+			signal: expect.any(AbortSignal),
+			params: { ...monthParams, limit: 100, offset: 200 }
+		});
+	});
+	it('isolates month caches and keeps the branch invalidation prefix', () => {
+		const key = appointments.month('tenant-a', 'branch-a', monthParams).keys();
+		expect(key.slice(0, 3)).toEqual(appointments.all('tenant-a', 'branch-a'));
+		expect(key).not.toEqual(appointments.week('tenant-a', 'branch-a', monthParams).keys());
+		expect(key).not.toEqual(appointments.day('tenant-a', 'branch-a', monthParams).keys());
+	});
+	it('does not fetch a month for a different branch or an inactive view', async () => {
+		useAppointmentMonth(
+			() => 'branch-b',
+			() => monthParams,
+			() => true
+		);
+		const query = state.queries[0]();
+		expect(query.enabled).toBe(false);
+		await expect(query.queryFn(signal())).rejects.toThrow('access or branch session changed');
+		useAppointmentMonth(
+			() => 'branch-a',
+			() => monthParams,
+			() => false
+		);
+		expect(state.queries[1]().enabled).toBe(false);
+		expect(server.get).not.toHaveBeenCalled();
 	});
 });

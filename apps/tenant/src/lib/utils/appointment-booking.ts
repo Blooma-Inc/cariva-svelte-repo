@@ -1,4 +1,5 @@
-import { parseDate } from '@internationalized/date';
+import { isTimezone } from '$lib/validators/branch-hours';
+import { parseDate, today } from '@internationalized/date';
 import { decodeJwt } from 'jose';
 import { PERMISSIONS } from '$lib/configs/permissions';
 import type { RootStore } from '$lib/store/index.svelte';
@@ -124,4 +125,15 @@ export function bookingPractitioners(records: PractitionerAvailabilityItem[], se
 		);
 		return !specific || (specific.is_effectively_active && !!specific.availability);
 	});
+}
+
+export function appointmentBookingDate(value: string | null | undefined, timezone: string) {
+	if (!isTimezone(timezone)) return undefined;
+	const current = today(timezone);
+	try {
+		const requested = value ? parseDate(value) : current;
+		return requested.compare(current) < 0 ? current : requested;
+	} catch {
+		return current;
+	}
 }

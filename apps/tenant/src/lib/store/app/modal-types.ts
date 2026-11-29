@@ -33,7 +33,7 @@ export type TAppModalsAction =
 			| { open?: false }
 	  ))
 	| ({ name: AppModals.APPOINTMENT_FORM_MODAL } & (
-			| { open: true; patient?: { uid: string; label: string } }
+			| { open: true; patient?: { uid: string; label: string }; date?: string }
 			| { open?: false }
 	  ))
 	| ({ name: AppModals.PRACTITIONER_SCHEDULE_MODAL } & (
