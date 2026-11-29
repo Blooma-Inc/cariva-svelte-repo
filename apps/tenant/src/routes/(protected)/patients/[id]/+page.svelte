@@ -1,36 +1,109 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { getLocalTimeZone } from '@internationalized/date';
 	import { Button } from '@cariva/ui/components/ui/button/index.js';
-	import { Card } from '@cariva/ui/components/ui/card/index.js';
-	import { Skeleton } from '@cariva/ui/components/ui/skeleton/index.js';
-	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
-	import ROUTES from '$lib/configs/routes.svelte';
+	import { EmptyState } from '@cariva/ui/components/empty-state/index.js';
+	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import { stores } from '$lib/store/index.svelte';
+	import { PERMISSIONS } from '$lib/configs/permissions';
 	import { useFetchPatient } from '$lib/hooks/patients/use-fetch-patient';
+	import { patientName, patientTab, type PatientTab } from '$lib/utils/patient-profile';
+	import { encounterBranch } from '$lib/utils/encounter-workspace';
+	import { canBookAppointments } from '$lib/utils/appointment-booking';
+	import { isTimezone } from '$lib/validators/branch-hours';
 	import { parseError } from '$lib/utils/errorHandler';
-	import ErrorState from '$lib/components/error-state.svelte';
-	import PatientProfile from '../components/patient-profile.svelte';
-
+	import Appointments from './components/patient-appointments.svelte';
+	import Encounters from './components/patient-encounter-workspace.svelte';
+	import PatientRecord from './components/patient-record.svelte';
+	import Overview from './components/patient-overview.svelte';
+	import Loading from './components/patient-record-skeleton.svelte';
 	const patientUid = $derived(page.params.id ?? '');
 	const query = useFetchPatient(() => patientUid);
+	const branch = $derived(encounterBranch(stores));
+	const timezone = $derived(
+		branch && isTimezone(branch.timezone) ? branch.timezone : getLocalTimeZone()
+	);
+	const canRead = $derived(stores.PermissionStore.can(PERMISSIONS.PATIENTS_READ));
+	const canSeeEncounters = $derived(
+		stores.PermissionStore.can(PERMISSIONS.ENCOUNTERS_READ) ||
+			stores.PermissionStore.can(PERMISSIONS.ENCOUNTERS_CREATE)
+	);
+	const canSeeAppointments = $derived(stores.PermissionStore.can(PERMISSIONS.APPOINTMENTS_READ));
+	const tab = $derived(
+		patientTab(page.url.searchParams.get('tab'), canSeeEncounters, canSeeAppointments)
+	);
+	const canCreate = $derived(!!branch && stores.PermissionStore.can(PERMISSIONS.ENCOUNTERS_CREATE));
+	const canBook = $derived(canBookAppointments(stores, branch?.branch_uid ?? ''));
+	const readOnly = $derived(
+		!canCreate &&
+			!canBook &&
+			![
+				PERMISSIONS.PATIENTS_UPDATE,
+				PERMISSIONS.APPOINTMENTS_UPDATE,
+				PERMISSIONS.ENCOUNTERS_UPDATE,
+				PERMISSIONS.ENCOUNTERS_CLOSE
+			].some((permission) => stores.PermissionStore.can(permission))
+	);
+	function changeTab(value: PatientTab) {
+		const url = new URL(page.url);
+		url.searchParams.set('tab', patientTab(value, canSeeEncounters, canSeeAppointments));
+		void goto(
+			resolve(`/(protected)/patients/[id]?${url.searchParams.toString()}`, { id: patientUid }),
+			{
+				keepFocus: true,
+				noScroll: true
+			}
+		);
+	}
 </script>
 
+<svelte:head
+	><title
+		>{query.data
+			? `${patientName(query.data.patient)} · Cariva`
+			: 'Patient details · Cariva'}</title
+	></svelte:head
+>
 <div class="flex min-w-0 flex-col gap-4">
 	<div>
-		<Button variant="ghost" href={ROUTES.PATIENTS.resolve()}
-			><ChevronLeftIcon class="size-4" />Patients</Button
+		<Button variant="ghost" href={resolve('/(protected)/patients')}
+			><ArrowLeft class="size-3" />Back to patient list</Button
 		>
 	</div>
-	{#if query.status === 'pending'}
-		<div role="status" aria-label="Loading patient"><Skeleton class="h-48 w-full" /></div>
-	{:else if query.status === 'error'}
-		<ErrorState
+	{#if !canRead}<EmptyState
+			title="Patient access restricted"
+			description="You do not have permission to view this patient record."
+		/>
+	{:else if query.isPending}<Loading />
+	{:else if query.isError}<EmptyState
+			kind="error"
 			title="Unable to load patient"
 			description={parseError(query.error)}
-			onretry={query.refetch}
+			onAction={() => {
+				void query.refetch();
+			}}
 		/>
-	{:else if query.data}
-		<Card class="mx-auto w-full max-w-3xl p-5 sm:p-6">
-			{#key patientUid}<PatientProfile data={query.data} />{/key}
-		</Card>
-	{/if}
+	{:else if query.data}{#key `${stores.AppStore.currentTenant.uid}:${patientUid}`}
+			{#snippet overview()}<Overview
+					data={query.data!}
+					onAppointments={canSeeAppointments ? () => changeTab('appointments') : undefined}
+					onEncounters={stores.PermissionStore.can(PERMISSIONS.ENCOUNTERS_READ)
+						? () => changeTab('encounters')
+						: undefined}
+				/>{/snippet}
+			{#snippet appointmentContent()}<Appointments data={query.data!} />{/snippet}
+			{#snippet encounterContent()}<Encounters {patientUid} />{/snippet}
+			<PatientRecord
+				data={query.data}
+				{tab}
+				onTabChange={changeTab}
+				{overview}
+				appointments={canSeeAppointments ? appointmentContent : undefined}
+				encounters={canSeeEncounters ? encounterContent : undefined}
+				{readOnly}
+				{timezone}
+			/>
+		{/key}{/if}
 </div>

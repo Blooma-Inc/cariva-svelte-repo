@@ -25,6 +25,7 @@
 	import { Card, CardContent, CardHeader, CardTitle } from '@cariva/ui/components/ui/card/index.js';
 	import { FormField } from '@cariva/ui/components/ui/form/index.js';
 	import { InputField } from '@cariva/ui/components/form-inputs/input-field/index.js';
+	import { SearchableSelectField } from '@cariva/ui/components/form-inputs/searchable-select-field/index.js';
 	import { SelectField } from '@cariva/ui/components/form-inputs/select-field/index.js';
 	import { DateField } from '@cariva/ui/components/form-inputs/date-field/index.js';
 	import { TelField } from '@cariva/ui/components/form-inputs/tel-field/index.js';
@@ -39,7 +40,11 @@
 	import { TENANT } from '$lib/constants/api';
 	import { AppModals } from '$lib/store/app/modal-types';
 	import { designationItem, genderItem } from '$lib/constants/shared';
-	import { useFetchTenantBranches } from '$lib/hooks/tenant/use-fetch-branches';
+	import { useSelectPages } from '$lib/hooks/app/use-select-pages';
+	import { tenant } from '$lib/hooks/tenant/fetch-key-factory';
+	import { useDebounce } from '$lib/hooks/app/use-debounce.svelte';
+	import { PERMISSIONS } from '$lib/configs/permissions';
+	import { parseError } from '$lib/utils/errorHandler';
 
 	const { AppStore, StaffStore } = stores;
 	let editableStaff = $state<Partial<TCreateStaffSchema>>({});
@@ -58,18 +63,18 @@
 
 		return [];
 	});
-	const branchQuery = useFetchTenantBranches({ q: '', limit: 10, offset: 0 });
-	const branchItem = $derived.by(() => {
-		if (branchQuery.status === 'success' && branchQuery.data) {
-			return branchQuery.data?.data.map((branch) => ({
-				label: branch.name,
-				value: branch.uid,
-				enable: true
-			}));
-		}
-
-		return [];
-	});
+	let branchSearch = $state('');
+	const debouncedBranch = useDebounce(() => branchSearch.trim());
+	const branchQuery = useSelectPages<TenantBranchItem>(
+		() => tenant.getTenantBranches({ q: debouncedBranch.value || undefined, limit: 10, offset: 0 }),
+		() => stores.PermissionStore.can(PERMISSIONS.BRANCHES_READ)
+	);
+	const branchItem = $derived(
+		branchQuery.data?.pages
+			.flatMap((page) => page.data)
+			.map((branch) => ({ value: branch.uid, label: branch.name, disabled: !branch.is_active })) ??
+			[]
+	);
 
 	const blankStaff: TCreateStaffSchema = {
 		first_name: '',
@@ -110,6 +115,14 @@
 	});
 
 	const { form: formData, enhance, reset } = form;
+	const selectedBranch = $derived.by(() => {
+		if (!AppStore.userModal.user_uid) return null;
+		const staff = JSON.parse(AppStore.userModal.user_uid) as StaffItem;
+		const assignment = staff.branch_assignments.find(
+			(item) => item.branch_uid === $formData.branch_uid
+		);
+		return assignment ? { value: assignment.branch_uid, label: assignment.branch.name } : null;
+	});
 
 	const changedFields = $derived.by(() => {
 		if (!AppStore.userModal.user_uid) return $formData;
@@ -280,13 +293,21 @@
 						<CardContent>
 							<fieldset class="flex flex-col gap-3">
 								<FormField {form} name="role_uid">
-									<SelectField
+									<SearchableSelectField
 										label="Role"
-										type="single"
 										placeholder="Select role"
-										selectables={rolesItem}
+										options={rolesItem.map((item) => ({
+											value: item.value,
+											label: item.label,
+											disabled: !item.enable
+										}))}
 										bind:value={$formData.role_uid}
 										required
+										isLoading={rolesQuery.status === 'pending'}
+										error={rolesQuery.status === 'error' ? parseError(rolesQuery.error) : ''}
+										onRetry={() => {
+											void rolesQuery.refetch();
+										}}
 									/>
 								</FormField>
 							</fieldset>
@@ -301,13 +322,30 @@
 						<CardContent>
 							<fieldset class="flex flex-col gap-3">
 								<FormField {form} name="branch_uid">
-									<SelectField
+									<SearchableSelectField
 										label="Primary Branch"
-										type="single"
 										placeholder="Select branch"
-										selectables={branchItem}
+										options={branchItem}
+										selectedOption={selectedBranch}
+										disabled={!stores.PermissionStore.can(PERMISSIONS.BRANCHES_READ)}
 										bind:value={$formData.branch_uid}
 										required
+										filterMode="remote"
+										search={branchSearch}
+										onSearchChange={(next) => (branchSearch = next)}
+										isLoading={branchQuery.isPending && !branchSearch.trim()}
+										isSearching={branchSearch.trim() !== debouncedBranch.value ||
+											(branchQuery.isFetching && !branchQuery.isFetchingNextPage)}
+										isLoadingMore={branchQuery.isFetchingNextPage}
+										hasMore={!!branchQuery.hasNextPage}
+										onLoadMore={() => {
+											void branchQuery.fetchNextPage();
+										}}
+										error={branchQuery.isError ? parseError(branchQuery.error) : ''}
+										onRetry={() => {
+											if (branchQuery.isFetchNextPageError) void branchQuery.fetchNextPage();
+											else void branchQuery.refetch();
+										}}
 									/>
 								</FormField>
 							</fieldset>

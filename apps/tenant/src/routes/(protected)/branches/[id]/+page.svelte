@@ -1,4 +1,6 @@
 <script lang="ts">
+	import ErrorState from '$lib/components/error-state.svelte';
+	import { parseError } from '$lib/utils/errorHandler';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
@@ -56,7 +58,7 @@
 	{#if branchQuery.status === 'success' && branchQuery.data}
 		<div class="flex flex-col">
 			<button class="flex w-fit items-center justify-start gap-2" onclick={() => history.back()}>
-				<ArrowLeftIcon />
+				<ArrowLeftIcon class="size-3" />
 				<Heading level="h3">{branchQuery.data.branch.name}</Heading>
 				<Badge>{branchQuery.data.branch.is_active ? 'Active' : 'Inactive'}</Badge>
 			</button>
@@ -108,6 +110,12 @@
 	{/if}
 
 	{#if branchQuery.status === 'error'}
-		<div>Error...</div>
+		<ErrorState
+			title="Couldn’t load branch details"
+			description={parseError(branchQuery.error)}
+			onretry={() => {
+				void branchQuery.refetch();
+			}}
+		/>
 	{/if}
 </div>

@@ -4,6 +4,14 @@
 	import { stores } from '$lib/store/index.svelte';
 
 	const ModalsMap = {
+		[AppModals.ENCOUNTER_DETAILS_MODAL]: () =>
+			import('$lib/components/encounters/encounter-details-modal.svelte'),
+		[AppModals.APPOINTMENT_DETAILS_MODAL]: () =>
+			import('$lib/components/appointments/appointment-details-modal.svelte'),
+		[AppModals.APPOINTMENT_FORM_MODAL]: () =>
+			import('$lib/components/appointments/appointment-form-modal.svelte'),
+		[AppModals.PRACTITIONER_SCHEDULE_MODAL]: () =>
+			import('$lib/components/scheduling/practitioner-schedule-modal.svelte'),
 		[AppModals.BRANCH_HEALTHCARE_SERVICE_MODAL]: () =>
 			import('$routes/(protected)/branches/[id]/modals/branch-healthcare-service-modal.svelte'),
 		[AppModals.HEALTHCARE_SERVICE_MODAL]: () =>

@@ -47,7 +47,20 @@ class AppStore {
 		timezone: ''
 	});
 
+	encounterDetailsModal = $state({ branch_uid: '', encounter_uid: '' });
+	appointmentDetailsModal = $state({ branch_uid: '', appointment_uid: '' });
+	appointmentModal = $state<{
+		patient: { uid: string; label: string } | null;
+		date: string | null;
+	}>({ patient: null, date: null });
+
 	encounterModal = $state({ patient_uid: '', branch_uid: '', branch_name: '' });
+
+	practitionerScheduleModal = $state<{
+		context: PractitionerScheduleContext | null;
+		record_uid: string;
+		mode: 'view' | 'form';
+	}>({ context: null, record_uid: '', mode: 'form' });
 
 	branchHealthcareServiceModal = $state<{
 		branch_uid: string;
@@ -103,6 +116,32 @@ class AppStore {
 	 */
 	toggleModals(modal: TAppModalsAction = {}) {
 		switch (modal.name) {
+			case AppModals.ENCOUNTER_DETAILS_MODAL:
+				if (modal.open)
+					this.encounterDetailsModal = {
+						branch_uid: modal.branch_uid,
+						encounter_uid: modal.encounter_uid
+					};
+				break;
+			case AppModals.APPOINTMENT_DETAILS_MODAL:
+				if (modal.open)
+					this.appointmentDetailsModal = {
+						branch_uid: modal.branch_uid,
+						appointment_uid: modal.appointment_uid
+					};
+				break;
+			case AppModals.APPOINTMENT_FORM_MODAL:
+				if (modal.open)
+					this.appointmentModal = { patient: modal.patient ?? null, date: modal.date ?? null };
+				break;
+			case AppModals.PRACTITIONER_SCHEDULE_MODAL:
+				if (modal.open)
+					this.practitionerScheduleModal = {
+						context: modal.context,
+						record_uid: modal.record_uid ?? '',
+						mode: modal.mode
+					};
+				break;
 			case AppModals.BRANCH_HEALTHCARE_SERVICE_MODAL:
 				if (modal.open)
 					this.branchHealthcareServiceModal = {

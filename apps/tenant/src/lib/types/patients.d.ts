@@ -88,3 +88,14 @@ interface PatientProfileItem extends PatientItem {
 interface LinkedTenantPatientDetails extends LinkedTenantPatientItem {
 	patient: PatientProfileItem;
 }
+
+interface PatientAdmissionSummary {
+	uid: string;
+	tenant_uid: string;
+	branch_uid: string;
+	patient_uid: string;
+	encounter_uid: string;
+	admission_no: string;
+	status: string;
+	admitted_at: string;
+}

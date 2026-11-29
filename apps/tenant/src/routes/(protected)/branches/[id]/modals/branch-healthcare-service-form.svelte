@@ -3,12 +3,9 @@
 	import { superForm } from 'sveltekit-superforms';
 	import { zod4Client } from 'sveltekit-superforms/adapters';
 	import { FormField } from '@cariva/ui/components/ui/form/index.js';
-	import { DataTableSearch } from '@cariva/ui/components/data-table/index.js';
-	import { SelectField } from '@cariva/ui/components/form-inputs/select-field/index.js';
+	import { SearchableSelectField } from '@cariva/ui/components/form-inputs/searchable-select-field/index.js';
 	import { CheckField } from '@cariva/ui/components/form-inputs/check-field/index.js';
 	import { Button } from '@cariva/ui/components/ui/button/index.js';
-	import { Paragraph } from '@cariva/ui/components/ui/typography/index.js';
-	import { Skeleton } from '@cariva/ui/components/ui/skeleton/index.js';
 	import { stores } from '$lib/store/index.svelte';
 	import { PERMISSIONS } from '$lib/configs/permissions';
 	import { canAccessBranchServices } from '$lib/utils/branch-service-access';
@@ -18,7 +15,8 @@
 		branchServiceFormSchema,
 		branchServicePayload
 	} from '$lib/validators/service-availability';
-	import { useFetchHealthcareServices } from '$lib/hooks/healthcare-services/use-fetch-healthcare-services';
+	import { useSelectPages } from '$lib/hooks/app/use-select-pages';
+	import { healthcareServices } from '$lib/hooks/healthcare-services/fetch-key-factory';
 	import { useDebounce } from '$lib/hooks/app/use-debounce.svelte';
 	import AvailabilityFields from '$lib/components/scheduling/availability-fields.svelte';
 	import { parseError } from '$lib/utils/errorHandler';
@@ -75,78 +73,55 @@
 	const changed = $derived(JSON.stringify($data) !== JSON.stringify(initial));
 	let search = $state('');
 	const debounced = useDebounce(() => search.trim());
-	const params = $state<HealthcareServiceQueryParams>({ limit: 10, offset: 0, is_active: true });
-	const catalog = useFetchHealthcareServices(params, () => !service && canWrite);
-	$effect(() => {
-		params.q = debounced.value || undefined;
-		params.offset = 0;
-	});
+	const catalog = useSelectPages<HealthcareServiceItem>(
+		() =>
+			healthcareServices.list(stores.AppStore.currentTenant.uid ?? '', {
+				limit: 10,
+				offset: 0,
+				is_active: true,
+				q: debounced.value || undefined
+			}),
+		() => !service && canWrite
+	);
+	const options = $derived(
+		catalog.data?.pages
+			.flatMap((page) => page.data)
+			.map((item) => ({ value: item.uid, label: item.name, disabled: !item.is_active })) ?? []
+	);
 </script>
 
 <form use:enhance class="flex flex-col gap-4">
 	<fieldset disabled={serviceStore.loading || !canWrite} class="flex min-w-0 flex-col gap-4">
 		{#if !service}
-			<DataTableSearch
-				aria-label="Search catalogue"
-				placeholder="Search catalogue"
-				value={search}
-				oninput={(event) => {
-					search = event.currentTarget.value;
-					$data.service_uid = '';
-				}}
-			/>
-			{#if catalog.isPending}<Skeleton class="h-12 w-full" />
-			{:else if catalog.isError}<p role="alert">{parseError(catalog.error)}</p>
-				<Button type="button" variant="outline" onclick={() => catalog.refetch()}
-					>Retry catalogue</Button
-				>
-			{:else}
-				<FormField {form} name="service_uid"
-					><SelectField
-						type="single"
-						label="Service"
-						placeholder="Select a catalogue service"
-						bind:value={$data.service_uid}
-						selectables={(catalog.data?.data ?? []).map((item) => ({
-							value: item.uid,
-							label: item.name,
-							enable: item.is_active
-						}))}
-					/></FormField
-				>
-				{#if !catalog.data?.data.length}<Paragraph size="sm" muted
-						>No active services match this search.</Paragraph
-					>{/if}
-				<div class="flex items-center justify-between gap-2">
-					<Button
-						type="button"
-						size="sm"
-						variant="outline"
-						disabled={params.offset === 0 || catalog.isFetching}
-						onclick={() => {
-							params.offset = Math.max(0, params.offset - params.limit);
-							$data.service_uid = '';
-						}}>Previous</Button
-					>
-					<Paragraph size="sm" muted
-						>Page {catalog.data?.meta.page ?? 1} of {catalog.data?.meta.total_pages ?? 1}</Paragraph
-					>
-					<Button
-						type="button"
-						size="sm"
-						variant="outline"
-						disabled={catalog.isFetching ||
-							params.offset + params.limit >= (catalog.data?.meta.total ?? 0)}
-						onclick={() => {
-							params.offset += params.limit;
-							$data.service_uid = '';
-						}}>Next</Button
-					>
-				</div>
-				<Paragraph size="sm" muted
-					>Choose an active tenant service. A service can only be assigned once to this branch.</Paragraph
-				>
-			{/if}
+			<FormField {form} name="service_uid"
+				><SearchableSelectField
+					label="Service"
+					placeholder="Select a catalogue service"
+					bind:value={$data.service_uid}
+					{options}
+					filterMode="remote"
+					{search}
+					onSearchChange={(next) => (search = next)}
+					isLoading={catalog.isPending && !search.trim()}
+					isSearching={search.trim() !== debounced.value ||
+						(catalog.isFetching && !catalog.isFetchingNextPage)}
+					isLoadingMore={catalog.isFetchingNextPage}
+					hasMore={!!catalog.hasNextPage}
+					onLoadMore={() => {
+						void catalog.fetchNextPage();
+					}}
+					error={catalog.isError ? parseError(catalog.error) : ''}
+					onRetry={() => {
+						if (catalog.isFetchNextPageError) void catalog.fetchNextPage();
+						else void catalog.refetch();
+					}}
+					labels={{
+						empty: 'No active catalogue services available.',
+						noResults: 'No matching catalogue services.'
+					}}
+					description="Choose an active tenant service. A service can only be assigned once to this branch."
+				/></FormField
+			>
 		{/if}
 		<FormField {form} name="is_active"
 			><CheckField

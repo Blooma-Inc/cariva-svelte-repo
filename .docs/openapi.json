@@ -2862,11 +2862,144 @@
         }
       }
     },
+    "/api/v1/encounters/branch/{branch_uid}/context": {
+      "get": {
+        "tags": ["encounters"],
+        "summary": "Encounter Context",
+        "description": "Requires `encounters.read`. Returns only the selected branch UID, name and configured timezone. Requires `branches.manage` when the selected branch differs from the branch in the access token. Missing or invalid branch timezone configuration returns 400.",
+        "operationId": "encounter_context_api_v1_encounters_branch__branch_uid__context_get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_EncounterBranchContext_NoneType_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/encounters/branch/{branch_uid}/practitioners": {
+      "get": {
+        "tags": ["encounters"],
+        "summary": "Encounter Practitioners",
+        "description": "Requires `encounters.update`. Lists minimal active practitioner options assigned to the selected branch, with name search and offset pagination. Requires `branches.manage` when the selected branch differs from the branch in the access token. Assignment revalidates eligibility; no availability schedule is required.",
+        "operationId": "encounter_practitioners_api_v1_encounters_branch__branch_uid__practitioners_get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 10,
+              "default": 10,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_list_EncounterPersonSummary__OffsetPaginationModel_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/encounters/branch/{branch_uid}": {
       "post": {
         "tags": ["encounters"],
         "summary": "Create Encounter",
-        "description": "Requires `encounters.create`. Creates an encounter in the selected branch. Access is limited to the assigned branch unless the caller has the tenant_admin role.",
+        "description": "Requires `encounters.create`. Creates an encounter in the selected branch. Requires `branches.manage` when the selected branch differs from the branch in the access token.",
         "operationId": "create_encounter_api_v1_encounters_branch__branch_uid__post",
         "security": [
           {
@@ -2921,7 +3054,7 @@
       "get": {
         "tags": ["encounters"],
         "summary": "Encounters",
-        "description": "Requires `encounters.read`. Lists encounters in the selected branch. Access is limited to the assigned branch unless the caller has the tenant_admin role.",
+        "description": "Requires `encounters.read`. Lists encounters in the selected branch. Requires `branches.manage` when the selected branch differs from the branch in the access token. Search matches encounter number, reason, visible patient name or tenant patient number. Start bounds are inclusive instants. Results are ordered by started_at descending then UID descending. Includes minimal summaries and caller-specific allowed_actions.",
         "operationId": "encounters_api_v1_encounters_branch__branch_uid__get",
         "security": [
           {
@@ -3141,7 +3274,7 @@
       "get": {
         "tags": ["encounters"],
         "summary": "Get Encounter",
-        "description": "Requires `encounters.read`. Returns an encounter in the selected branch. Access is limited to the assigned branch unless the caller has the tenant_admin role.",
+        "description": "Requires `encounters.read`. Returns an encounter in the selected branch. Requires `branches.manage` when the selected branch differs from the branch in the access token.",
         "operationId": "get_encounter_api_v1_encounters_branch__branch_uid___encounter_uid__get",
         "security": [
           {
@@ -3176,7 +3309,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ServerRespModel_EncounterItem_NoneType_"
+                  "$ref": "#/components/schemas/ServerRespModel_EncounterDetailItem_NoneType_"
                 }
               }
             }
@@ -3198,7 +3331,7 @@
       "patch": {
         "tags": ["encounters"],
         "summary": "Close Encounter",
-        "description": "Requires `encounters.update`. Closes an encounter using the requested status. Access is limited to the assigned branch unless the caller has the tenant_admin role.",
+        "description": "Requires `encounters.close`. Closes an encounter using the requested status. Requires `branches.manage` when the selected branch differs from the branch in the access token. In-progress encounters can complete or discontinue; discharged encounters can only complete, preserving the clinical end time. Active admissions block closure. Invalid states and domain restrictions return 400; permission failures return 403.",
         "operationId": "close_encounter_api_v1_encounters_branch__branch_uid___encounter_uid__status_patch",
         "security": [
           {
@@ -3265,7 +3398,7 @@
       "patch": {
         "tags": ["encounters"],
         "summary": "Update Practitioner",
-        "description": "Requires `encounters.update`. Updates the encounter primary practitioner. Access is limited to the assigned branch unless the caller has the tenant_admin role.",
+        "description": "Requires `encounters.update`. Updates the encounter primary practitioner. Requires `branches.manage` when the selected branch differs from the branch in the access token. Only in-progress encounters can be assigned; the practitioner must be active and assigned to this branch. Invalid state or assignment returns 400.",
         "operationId": "update_practitioner_api_v1_encounters_branch__branch_uid___encounter_uid__practitioner_patch",
         "security": [
           {
@@ -3332,7 +3465,7 @@
       "get": {
         "tags": ["encounters"],
         "summary": "Encounter History",
-        "description": "Requires `encounters.read`. Lists the encounter status history. Access is limited to the assigned branch unless the caller has the tenant_admin role.",
+        "description": "Requires `encounters.read`. Lists the encounter status history. Requires `branches.manage` when the selected branch differs from the branch in the access token.",
         "operationId": "encounter_history_api_v1_encounters_branch__branch_uid___encounter_uid__history_get",
         "security": [
           {
@@ -3412,7 +3545,7 @@
       "get": {
         "tags": ["encounters"],
         "summary": "Encounter Practitioner History",
-        "description": "Requires `encounters.read`. Lists the encounter primary practitioner history. Access is limited to the assigned branch unless the caller has the tenant_admin role.",
+        "description": "Requires `encounters.read`. Lists the encounter primary practitioner history. Requires `branches.manage` when the selected branch differs from the branch in the access token.",
         "operationId": "encounter_practitioner_history_api_v1_encounters_branch__branch_uid___encounter_uid__practitioner_history_get",
         "security": [
           {
@@ -3937,7 +4070,7 @@
       "get": {
         "tags": ["appointments"],
         "summary": "Appointments",
-        "description": "Requires `appointments.read`. Lists appointments in the selected branch. Requires `branches.manage` when the selected branch differs from the branch in the access token.",
+        "description": "Requires `appointments.read`. Lists appointments in the selected branch. Requires `branches.manage` when the selected branch differs from the branch in the access token. Includes minimal patient, practitioner and service summaries and caller-specific allowed actions. Search matches patient name, tenant patient number or reason. Period bounds use half-open overlap; one-sided bounds are supported. Results are ordered by start time then UID, with complete filtered pagination totals. Arrival is offered only for booked appointments on their scheduled date in the branch timezone.",
         "operationId": "appointments_api_v1_appointments_branch__branch_uid__get",
         "security": [
           {
@@ -4102,7 +4235,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ServerRespModel_list_AppointmentItem__OffsetPaginationModel_"
+                  "$ref": "#/components/schemas/ServerRespModel_list_AppointmentListItem__OffsetPaginationModel_"
                 }
               }
             }
@@ -4241,11 +4374,182 @@
         }
       }
     },
+    "/api/v1/appointments/branch/{branch_uid}/booking-context": {
+      "get": {
+        "tags": ["appointments"],
+        "summary": "Appointment Booking Context",
+        "description": "Requires `appointments.read`. Returns minimal appointment-booking context for the selected branch. Requires `branches.manage` when the selected branch differs from the branch in the access token. Does not grant branch-directory or branch-administration access.",
+        "operationId": "appointment_booking_context_api_v1_appointments_branch__branch_uid__booking_context_get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_AppointmentBookingContext_NoneType_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/appointments/branch/{branch_uid}/summary": {
+      "get": {
+        "tags": ["appointments"],
+        "summary": "Appointment Summary",
+        "description": "Requires `appointments.read`. Returns branch-local daily status counts and next expected arrival, using patient, practitioner, service and search filters across all matching appointments. Requires `branches.manage` when the selected branch differs from the branch in the access token. Does not accept status filters or pagination. Requires a configured branch timezone.",
+        "operationId": "appointment_summary_api_v1_appointments_branch__branch_uid__summary_get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "patient_uid",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Patient Uid"
+            }
+          },
+          {
+            "name": "practitioner_uid",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Practitioner Uid"
+            }
+          },
+          {
+            "name": "branch_healthcare_service_uid",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Branch Healthcare Service Uid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_AppointmentDailySummary_NoneType_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/appointments/branch/{branch_uid}/{appointment_uid}": {
       "get": {
         "tags": ["appointments"],
         "summary": "Get Appointment",
-        "description": "Requires `appointments.read`. Returns an appointment in the selected branch. Requires `branches.manage` when the selected branch differs from the branch in the access token.",
+        "description": "Requires `appointments.read`. Returns an appointment in the selected branch. Requires `branches.manage` when the selected branch differs from the branch in the access token. Arrival is offered only for booked appointments on their scheduled date in the branch timezone.",
         "operationId": "get_appointment_api_v1_appointments_branch__branch_uid___appointment_uid__get",
         "security": [
           {
@@ -4280,7 +4584,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ServerRespModel_AppointmentItem_NoneType_"
+                  "$ref": "#/components/schemas/ServerRespModel_AppointmentDetailItem_NoneType_"
                 }
               }
             }
@@ -4510,7 +4814,7 @@
       "post": {
         "tags": ["appointments"],
         "summary": "Arrive For Appointment",
-        "description": "Requires `appointments.update`. Records arrival for an appointment. Requires `branches.manage` when the selected branch differs from the branch in the access token.",
+        "description": "Requires `appointments.update`. Records arrival for an appointment. Requires `branches.manage` when the selected branch differs from the branch in the access token. A booked appointment can only be marked arrived on the calendar date of starts_at in the configured branch timezone, including before the scheduled time. Past-day and future-day requests return 409 without changing the appointment. Repeating arrival for an already arrived appointment returns the original record unchanged.",
         "operationId": "arrive_for_appointment_api_v1_appointments_branch__branch_uid___appointment_uid__arrive_post",
         "security": [
           {
@@ -6851,6 +7155,11 @@
         "enum": ["admitted", "discharged"],
         "title": "AdmissionStatusEnum"
       },
+      "AppointmentAction": {
+        "type": "string",
+        "enum": ["arrive", "check_in", "reschedule", "cancel", "mark_no_show", "start_encounter"],
+        "title": "AppointmentAction"
+      },
       "AppointmentAvailabilityResult": {
         "properties": {
           "practitioner_uid": {
@@ -6895,6 +7204,478 @@
           "intervals"
         ],
         "title": "AppointmentAvailabilityResult"
+      },
+      "AppointmentBookingBranch": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
+          },
+          "operating_hours": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BranchOperatingHours"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": ["uid", "name", "is_active", "timezone", "operating_hours"],
+        "title": "AppointmentBookingBranch"
+      },
+      "AppointmentBookingContext": {
+        "properties": {
+          "branch": {
+            "$ref": "#/components/schemas/AppointmentBookingBranch"
+          }
+        },
+        "type": "object",
+        "required": ["branch"],
+        "title": "AppointmentBookingContext"
+      },
+      "AppointmentDailySummary": {
+        "properties": {
+          "branch_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Branch Uid"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "period_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Period Start"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Period End"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "As Of"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "counts_by_status": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/AppointmentStatusEnum"
+            },
+            "type": "object",
+            "title": "Counts By Status"
+          },
+          "next_expected": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AppointmentExpectedItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "branch_uid",
+          "date",
+          "timezone",
+          "period_start",
+          "period_end",
+          "as_of",
+          "total",
+          "counts_by_status",
+          "next_expected"
+        ],
+        "title": "AppointmentDailySummary"
+      },
+      "AppointmentDetailItem": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "branch_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Branch Uid"
+          },
+          "tenant_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Uid"
+          },
+          "patient_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Uid"
+          },
+          "patient_tenant_link_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Tenant Link Uid"
+          },
+          "practitioner_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Practitioner Uid"
+          },
+          "branch_healthcare_service_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branch Healthcare Service Uid"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AppointmentStatusEnum"
+          },
+          "reason_for_visit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason For Visit"
+          },
+          "created_by_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Created By Uid"
+          },
+          "rescheduled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rescheduled At"
+          },
+          "rescheduled_by_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rescheduled By Uid"
+          },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
+          },
+          "cancelled_by_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled By Uid"
+          },
+          "cancellation_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancellation Reason"
+          },
+          "arrived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrived At"
+          },
+          "arrived_by_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrived By Uid"
+          },
+          "checked_in_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked In At"
+          },
+          "checked_in_by_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked In By Uid"
+          },
+          "no_show_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "No Show At"
+          },
+          "no_show_by_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "No Show By Uid"
+          },
+          "no_show_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "No Show Reason"
+          },
+          "patient": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AppointmentPatientSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "practitioner": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AppointmentPersonSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "service": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AppointmentServiceSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "allowed_actions": {
+            "items": {
+              "$ref": "#/components/schemas/AppointmentAction"
+            },
+            "type": "array",
+            "title": "Allowed Actions"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AppointmentPersonSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "uid",
+          "created_at",
+          "updated_at",
+          "branch_uid",
+          "tenant_uid",
+          "patient_uid",
+          "patient_tenant_link_uid",
+          "practitioner_uid",
+          "starts_at",
+          "ends_at",
+          "status",
+          "reason_for_visit",
+          "created_by_uid",
+          "patient",
+          "practitioner",
+          "service",
+          "allowed_actions",
+          "created_by"
+        ],
+        "title": "AppointmentDetailItem"
+      },
+      "AppointmentExpectedItem": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AppointmentStatusEnum"
+          },
+          "patient": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AppointmentPatientSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "practitioner": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AppointmentPersonSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "service": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AppointmentServiceSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": ["uid", "starts_at", "ends_at", "status", "patient", "practitioner", "service"],
+        "title": "AppointmentExpectedItem"
       },
       "AppointmentItem": {
         "properties": {
@@ -7139,6 +7920,348 @@
           "created_by_uid"
         ],
         "title": "AppointmentItem"
+      },
+      "AppointmentListItem": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "branch_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Branch Uid"
+          },
+          "tenant_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Uid"
+          },
+          "patient_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Uid"
+          },
+          "patient_tenant_link_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Tenant Link Uid"
+          },
+          "practitioner_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Practitioner Uid"
+          },
+          "branch_healthcare_service_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branch Healthcare Service Uid"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AppointmentStatusEnum"
+          },
+          "reason_for_visit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason For Visit"
+          },
+          "created_by_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Created By Uid"
+          },
+          "rescheduled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rescheduled At"
+          },
+          "rescheduled_by_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rescheduled By Uid"
+          },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
+          },
+          "cancelled_by_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled By Uid"
+          },
+          "cancellation_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancellation Reason"
+          },
+          "arrived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrived At"
+          },
+          "arrived_by_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrived By Uid"
+          },
+          "checked_in_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked In At"
+          },
+          "checked_in_by_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked In By Uid"
+          },
+          "no_show_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "No Show At"
+          },
+          "no_show_by_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "No Show By Uid"
+          },
+          "no_show_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "No Show Reason"
+          },
+          "patient": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AppointmentPatientSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "practitioner": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AppointmentPersonSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "service": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AppointmentServiceSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "allowed_actions": {
+            "items": {
+              "$ref": "#/components/schemas/AppointmentAction"
+            },
+            "type": "array",
+            "title": "Allowed Actions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "uid",
+          "created_at",
+          "updated_at",
+          "branch_uid",
+          "tenant_uid",
+          "patient_uid",
+          "patient_tenant_link_uid",
+          "practitioner_uid",
+          "starts_at",
+          "ends_at",
+          "status",
+          "reason_for_visit",
+          "created_by_uid",
+          "patient",
+          "practitioner",
+          "service",
+          "allowed_actions"
+        ],
+        "title": "AppointmentListItem"
+      },
+      "AppointmentPatientSummary": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "patient_no": {
+            "type": "string",
+            "title": "Patient No"
+          }
+        },
+        "type": "object",
+        "required": ["uid", "display_name", "patient_no"],
+        "title": "AppointmentPatientSummary"
+      },
+      "AppointmentPersonSummary": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          }
+        },
+        "type": "object",
+        "required": ["uid", "display_name"],
+        "title": "AppointmentPersonSummary"
+      },
+      "AppointmentServiceSummary": {
+        "properties": {
+          "branch_healthcare_service_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Branch Healthcare Service Uid"
+          },
+          "healthcare_service_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Healthcare Service Uid"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": ["branch_healthcare_service_uid", "healthcare_service_uid", "name"],
+        "title": "AppointmentServiceSummary"
       },
       "AppointmentStatusEnum": {
         "type": "string",
@@ -8812,6 +9935,31 @@
         "required": ["email"],
         "title": "EmailModel"
       },
+      "EncounterAction": {
+        "type": "string",
+        "enum": ["assign_practitioner", "complete", "discontinue"],
+        "title": "EncounterAction"
+      },
+      "EncounterBranchContext": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          }
+        },
+        "type": "object",
+        "required": ["uid", "name", "timezone"],
+        "title": "EncounterBranchContext"
+      },
       "EncounterClassEnum": {
         "type": "string",
         "enum": ["outpatient", "emergency", "inpatient"],
@@ -8847,6 +9995,183 @@
         "type": "object",
         "required": ["encounter_class"],
         "title": "EncounterClassificationPayload"
+      },
+      "EncounterDetailItem": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "branch_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Branch Uid"
+          },
+          "tenant_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Uid"
+          },
+          "patient_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Uid"
+          },
+          "patient_tenant_link_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Tenant Link Uid"
+          },
+          "part_of_encounter_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Part Of Encounter Uid"
+          },
+          "encounter_no": {
+            "type": "string",
+            "title": "Encounter No"
+          },
+          "encounter_class": {
+            "$ref": "#/components/schemas/EncounterClassEnum"
+          },
+          "status": {
+            "$ref": "#/components/schemas/EncounterStatusEnum"
+          },
+          "encounter_types": {
+            "items": {
+              "$ref": "#/components/schemas/EncounterTypeEnum"
+            },
+            "type": "array",
+            "title": "Encounter Types"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "created_by_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Created By Uid"
+          },
+          "primary_practitioner_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primary Practitioner Uid"
+          },
+          "reason_for_visit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason For Visit"
+          },
+          "patient": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EncounterPatientSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "primary_practitioner": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EncounterPersonSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "allowed_actions": {
+            "items": {
+              "$ref": "#/components/schemas/EncounterAction"
+            },
+            "type": "array",
+            "title": "Allowed Actions"
+          },
+          "appointment_uids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Appointment Uids"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EncounterPersonSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "uid",
+          "created_at",
+          "updated_at",
+          "branch_uid",
+          "tenant_uid",
+          "patient_uid",
+          "patient_tenant_link_uid",
+          "encounter_no",
+          "encounter_class",
+          "status",
+          "started_at",
+          "ended_at",
+          "created_by_uid",
+          "primary_practitioner_uid",
+          "reason_for_visit"
+        ],
+        "title": "EncounterDetailItem"
       },
       "EncounterHistoryItem": {
         "properties": {
@@ -8947,6 +10272,16 @@
             "type": "string",
             "format": "uuid",
             "title": "Changed By Uid"
+          },
+          "changed_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EncounterPersonSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -9078,6 +10413,41 @@
               }
             ],
             "title": "Reason For Visit"
+          },
+          "patient": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EncounterPatientSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "primary_practitioner": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EncounterPersonSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "allowed_actions": {
+            "items": {
+              "$ref": "#/components/schemas/EncounterAction"
+            },
+            "type": "array",
+            "title": "Allowed Actions"
+          },
+          "appointment_uids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Appointment Uids"
           }
         },
         "type": "object",
@@ -9099,6 +10469,42 @@
           "reason_for_visit"
         ],
         "title": "EncounterItem"
+      },
+      "EncounterPatientSummary": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "patient_no": {
+            "type": "string",
+            "title": "Patient No"
+          }
+        },
+        "type": "object",
+        "required": ["uid", "display_name", "patient_no"],
+        "title": "EncounterPatientSummary"
+      },
+      "EncounterPersonSummary": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          }
+        },
+        "type": "object",
+        "required": ["uid", "display_name"],
+        "title": "EncounterPersonSummary"
       },
       "EncounterPractitionerHistoryItem": {
         "properties": {
@@ -9158,6 +10564,36 @@
             "type": "string",
             "format": "uuid",
             "title": "Changed By Uid"
+          },
+          "changed_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EncounterPersonSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "previous_practitioner": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EncounterPersonSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "primary_practitioner": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EncounterPersonSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -11656,6 +13092,75 @@
         "required": ["data", "message", "status"],
         "title": "ServerRespModel[AppointmentAvailabilityResult, NoneType]"
       },
+      "ServerRespModel_AppointmentBookingContext_NoneType_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AppointmentBookingContext"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "type": "null",
+            "title": "Meta"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[AppointmentBookingContext, NoneType]"
+      },
+      "ServerRespModel_AppointmentDailySummary_NoneType_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AppointmentDailySummary"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "type": "null",
+            "title": "Meta"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[AppointmentDailySummary, NoneType]"
+      },
+      "ServerRespModel_AppointmentDetailItem_NoneType_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AppointmentDetailItem"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "type": "null",
+            "title": "Meta"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[AppointmentDetailItem, NoneType]"
+      },
       "ServerRespModel_AppointmentItem_NoneType_": {
         "properties": {
           "data": {
@@ -11838,6 +13343,52 @@
         "type": "object",
         "required": ["data", "message", "status"],
         "title": "ServerRespModel[CurrentUserItem, NoneType]"
+      },
+      "ServerRespModel_EncounterBranchContext_NoneType_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/EncounterBranchContext"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "type": "null",
+            "title": "Meta"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[EncounterBranchContext, NoneType]"
+      },
+      "ServerRespModel_EncounterDetailItem_NoneType_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/EncounterDetailItem"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "type": "null",
+            "title": "Meta"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[EncounterDetailItem, NoneType]"
       },
       "ServerRespModel_EncounterItem_NoneType_": {
         "properties": {
@@ -12370,11 +13921,11 @@
         "required": ["data", "message", "status"],
         "title": "ServerRespModel[list[AdmissionItem], OffsetPaginationModel]"
       },
-      "ServerRespModel_list_AppointmentItem__OffsetPaginationModel_": {
+      "ServerRespModel_list_AppointmentListItem__OffsetPaginationModel_": {
         "properties": {
           "data": {
             "items": {
-              "$ref": "#/components/schemas/AppointmentItem"
+              "$ref": "#/components/schemas/AppointmentListItem"
             },
             "type": "array",
             "title": "Data"
@@ -12401,7 +13952,7 @@
         },
         "type": "object",
         "required": ["data", "message", "status"],
-        "title": "ServerRespModel[list[AppointmentItem], OffsetPaginationModel]"
+        "title": "ServerRespModel[list[AppointmentListItem], OffsetPaginationModel]"
       },
       "ServerRespModel_list_BedItem__OffsetPaginationModel_": {
         "properties": {
@@ -12534,6 +14085,39 @@
         "type": "object",
         "required": ["data", "message", "status"],
         "title": "ServerRespModel[list[EncounterItem], OffsetPaginationModel]"
+      },
+      "ServerRespModel_list_EncounterPersonSummary__OffsetPaginationModel_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/EncounterPersonSummary"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OffsetPaginationModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[list[EncounterPersonSummary], OffsetPaginationModel]"
       },
       "ServerRespModel_list_EncounterPractitionerHistoryItem__OffsetPaginationModel_": {
         "properties": {

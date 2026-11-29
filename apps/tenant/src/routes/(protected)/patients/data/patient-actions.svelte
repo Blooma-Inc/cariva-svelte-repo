@@ -10,7 +10,9 @@
 	import { Button } from '@cariva/ui/components/ui/button/index.js';
 	import * as DropdownMenu from '@cariva/ui/components/ui/dropdown-menu/index.js';
 	import { stores } from '$lib/store/index.svelte';
-	import { AppModals } from '$lib/store/app/modal-types';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { PERMISSIONS } from '$lib/configs/permissions';
 
 	let { linkedTenantPatient }: PatientActionsProps = $props();
 </script>
@@ -26,16 +28,13 @@
 	</DropdownMenu.Trigger>
 
 	<DropdownMenu.Content align="end" class="w-fit">
-		<DropdownMenu.Item
-			onSelect={() =>
-				stores.AppStore.toggleModals({
-					name: AppModals.PATIENT_PROFILE_MODAL,
-					open: true,
-					patient_uid: linkedTenantPatient.patient_uid
-				})}
-		>
-			<EyeIcon class="size-3" />
-			View Details
-		</DropdownMenu.Item>
+		{#if stores.PermissionStore.can(PERMISSIONS.PATIENTS_READ)}<DropdownMenu.Item
+				onSelect={() => {
+					void goto(resolve('/(protected)/patients/[id]', { id: linkedTenantPatient.patient_uid }));
+				}}
+			>
+				<EyeIcon class="size-3" />
+				View Details
+			</DropdownMenu.Item>{/if}
 	</DropdownMenu.Content>
 </DropdownMenu.Root>

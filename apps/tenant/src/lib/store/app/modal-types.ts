@@ -1,4 +1,8 @@
 export enum AppModals {
+	ENCOUNTER_DETAILS_MODAL = 'ENCOUNTER_DETAILS_MODAL',
+	APPOINTMENT_DETAILS_MODAL = 'APPOINTMENT_DETAILS_MODAL',
+	APPOINTMENT_FORM_MODAL = 'APPOINTMENT_FORM_MODAL',
+	PRACTITIONER_SCHEDULE_MODAL = 'PRACTITIONER_SCHEDULE_MODAL',
 	BRANCH_HEALTHCARE_SERVICE_MODAL = 'BRANCH_HEALTHCARE_SERVICE_MODAL',
 	HEALTHCARE_SERVICE_MODAL = 'HEALTHCARE_SERVICE_MODAL',
 	ENCOUNTER_FORM_MODAL = 'ENCOUNTER_FORM_MODAL',
@@ -25,6 +29,27 @@ export enum AppModals {
 }
 
 export type TAppModalsAction =
+	| ({ name: AppModals.ENCOUNTER_DETAILS_MODAL } & (
+			| { open: true; branch_uid: string; encounter_uid: string }
+			| { open?: false }
+	  ))
+	| ({ name: AppModals.APPOINTMENT_DETAILS_MODAL } & (
+			| { open: true; branch_uid: string; appointment_uid: string }
+			| { open?: false }
+	  ))
+	| ({ name: AppModals.APPOINTMENT_FORM_MODAL } & (
+			| { open: true; patient?: { uid: string; label: string }; date?: string }
+			| { open?: false }
+	  ))
+	| ({ name: AppModals.PRACTITIONER_SCHEDULE_MODAL } & (
+			| {
+					open: true;
+					context: PractitionerScheduleContext;
+					record_uid?: string;
+					mode: 'view' | 'form';
+			  }
+			| { open?: false }
+	  ))
 	| ({ name: AppModals.BRANCH_HEALTHCARE_SERVICE_MODAL } & (
 			| {
 					open: true;

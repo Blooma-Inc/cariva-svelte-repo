@@ -3,7 +3,7 @@ import { renderComponent } from '@cariva/ui/components/ui/data-table/render-help
 
 import { Checkbox } from '@cariva/ui/components/ui/checkbox/index.js';
 import PatientActions from './patient-actions.svelte';
-import UserAvatar from '$lib/components/user-avatar.svelte';
+import PatientName from './patient-name.svelte';
 
 export const columns: ColumnDef<LinkedTenantPatientItem, unknown>[] = [
 	{
@@ -32,19 +32,7 @@ export const columns: ColumnDef<LinkedTenantPatientItem, unknown>[] = [
 	{
 		accessorKey: 'first_name',
 		header: 'Patient',
-		cell: (info) => {
-			const uid = info.row.original.patient_uid;
-			const firstName = info.row.original.patient.first_name;
-			const lastName = info.row.original.patient.last_name;
-
-			return renderComponent(UserAvatar, {
-				uid: uid,
-				photoUrl: '',
-				firstName: firstName,
-				lastName: lastName,
-				email: ''
-			});
-		},
+		cell: (info) => renderComponent(PatientName, { patient: info.row.original }),
 		enableSorting: false,
 		enableHiding: false
 	},
