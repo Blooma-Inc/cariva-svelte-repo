@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { onMount, onDestroy, untrack } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
+	import { createQuery, useQueryClient } from '@tanstack/svelte-query';
+	import { parseError } from '$lib/utils/errorHandler';
 	import { stores } from '$lib/store/index.svelte';
 	import PermissionEditorStore from '$lib/store/permission-editor/index.svelte';
 	import { canEditPermissions } from '$lib/utils/permission-editor';
@@ -15,14 +17,44 @@
 	const editor = new PermissionEditorStore(
 		stores,
 		untrack(() => stores.AuthStore.sessionKey),
-		untrack(() => userUid)
+		untrack(() => userUid),
+		useQueryClient()
 	);
-	onMount(() => {
-		void editor.load();
+	const person = createQuery(() => ({ ...editor.queries.person, enabled: editor.allowed }));
+	const catalog = createQuery(() => ({ ...editor.queries.catalog, enabled: editor.allowed }));
+	const access = createQuery(() => ({ ...editor.queries.access, enabled: editor.allowed }));
+	const roles = createQuery(() => ({ ...editor.queries.roles, enabled: editor.allowed }));
+	const queryStates = $derived(
+		[person, catalog, access, roles].map((query) => ({
+			pending: query.isPending,
+			fetching: query.isFetching,
+			error: query.error
+		}))
+	);
+	const loading = $derived(
+		queryStates.some((query) => query.pending) ||
+			(!editor.data && queryStates.some((query) => query.fetching))
+	);
+	const queryError = $derived(queryStates.find((query) => query.error)?.error);
+	$effect(() => {
+		if (
+			editor.allowed &&
+			!loading &&
+			!queryError &&
+			!editor.data &&
+			!editor.error &&
+			person.data &&
+			catalog.data &&
+			access.data &&
+			roles.data
+		) {
+			editor.initialize(person.data.data, catalog.data.data, access.data.data, roles.data.data);
+		}
 	});
 	onDestroy(() => editor.dispose());
 	$effect(() => {
-		if (busy !== (editor.loading || editor.saving)) busy = editor.loading || editor.saving;
+		if (busy !== (loading || editor.loading || editor.saving))
+			busy = loading || editor.loading || editor.saving;
 	});
 	$effect(() => {
 		if (!canEditPermissions(stores) || !editor.allowed || userUid !== editor.userUid)
@@ -37,7 +69,7 @@
 	/>
 {:else if editor.data}
 	<Editor {editor} {onClose} bind:dirty />
-{:else if editor.loading}
+{:else if loading && !queryError}
 	<div
 		class="flex min-h-0 flex-1 flex-col gap-4"
 		aria-label="Loading permission editor"
@@ -45,7 +77,7 @@
 	>
 		<Skeleton class="h-24 w-full" />
 		<div class="flex flex-1 gap-4">
-			<Skeleton class="hidden w-52 shrink-0 md:block" />
+			<Skeleton class="hidden w-64 shrink-0 md:block" />
 			<div class="flex-1 space-y-3">
 				<Skeleton class="h-12 w-full" />{#each [0, 1, 2, 3, 4, 5] as index (index)}<Skeleton
 						class="h-16 w-full"
@@ -58,7 +90,9 @@
 	<EmptyState
 		kind="error"
 		title="Unable to load permissions"
-		description={editor.error || 'Please retry loading this staff member’s access.'}
+		description={editor.error ||
+			(queryError && parseError(queryError)) ||
+			'Please retry loading this staff member’s access.'}
 		actionLabel="Retry"
 		onAction={() => {
 			void editor.load();

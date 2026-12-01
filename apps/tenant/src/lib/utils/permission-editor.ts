@@ -75,7 +75,7 @@ export function accessRows(
 	canManageBranches: boolean
 ): PermissionEditorRow[] {
 	const roleDefaults = access.permissions
-		.filter((item) => item.role_uids.length > 0)
+		.filter((item) => item.role_uid !== null)
 		.map((item) => item.permission);
 	return permissionRows(catalog, roleDefaults, access.overrides).map((row) => ({
 		...row,
@@ -84,7 +84,6 @@ export function accessRows(
 	}));
 }
 export const roleAssignmentSchema = z.object({
-	role_uids: z.array(z.uuid()).max(50),
-	confirmEmpty: z.boolean(),
-	search: z.string()
+	role_uid: z.uuid().nullable(),
+	confirmEmpty: z.boolean()
 });

@@ -148,7 +148,7 @@
 			return;
 		} else {
 			const staffDetails = JSON.parse(uid) as StaffItem;
-			const staff_role_uid = staffDetails.user_roles.length ? staffDetails.user_roles[0].uid : '';
+			const staff_role_uid = staffDetails.role?.uid ?? '';
 			const staff_branch_uid = staffDetails.branch_assignments.length
 				? staffDetails.branch_assignments[0].branch_uid
 				: '';

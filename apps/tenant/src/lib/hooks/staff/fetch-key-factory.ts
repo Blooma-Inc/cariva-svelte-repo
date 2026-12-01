@@ -12,7 +12,10 @@ export const staff = {
 	getStaff(staff_uid: string) {
 		return {
 			path: STAFF.SINGLE.replace(':uid', staff_uid),
-			keys: () => [STAFF.ALL, STAFF.SINGLE, staff_uid]
+			keys: (session?: string) =>
+				session
+					? [STAFF.ALL, STAFF.SINGLE, staff_uid, session]
+					: [STAFF.ALL, STAFF.SINGLE, staff_uid]
 		};
 	},
 

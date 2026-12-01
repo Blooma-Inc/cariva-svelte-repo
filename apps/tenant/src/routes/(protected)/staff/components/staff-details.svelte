@@ -5,6 +5,7 @@
 </script>
 
 <script lang="ts">
+	import { staffRoleLabel } from '$lib/utils/staff-role';
 	import { canEditPermissions } from '$lib/utils/permission-editor';
 	import { Card, CardContent } from '@cariva/ui/components/ui/card/index.js';
 	import { Heading, Paragraph } from '@cariva/ui/components/ui/typography/index.js';
@@ -46,7 +47,7 @@
 				<Heading>{data.first_name} {data.last_name}</Heading>
 				<Paragraph size="sm">Account created: {formatDate(data.created_at)}</Paragraph>
 			</div>
-			<Badge>{data.user_roles[0].role.name}</Badge>
+			<Badge>{staffRoleLabel(data.role)}</Badge>
 			<Paragraph size="sm">Last Login: {formatRelativeTime(data.last_login_at)}</Paragraph>
 		</div>
 
@@ -124,7 +125,7 @@
 				</ItemHeader>
 
 				<ItemContent class="flex flex-col gap-2">
-					<Paragraph size="sm" muted>Role: {data.user_roles[0].role.name}</Paragraph>
+					<Paragraph size="sm" muted>Role: {staffRoleLabel(data.role)}</Paragraph>
 					<Paragraph size="sm" muted>Designation: {data?.designation ?? '-'}</Paragraph>
 					<Paragraph size="sm" muted>License Number: {data?.license_no ?? '-'}</Paragraph>
 				</ItemContent>

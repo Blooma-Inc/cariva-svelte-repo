@@ -16,6 +16,6 @@ interface StaffItem extends BaseItem {
 	is_active: boolean;
 	last_login_at: string;
 	designation?: string;
-	user_roles: Array<UserRoleItem>;
+	role: RoleItem | null;
 	branch_assignments: Array<BranchAssignmentItem>;
 }

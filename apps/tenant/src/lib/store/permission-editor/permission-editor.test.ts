@@ -1,4 +1,5 @@
-import { beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { QueryClient, QueryObserver } from '@tanstack/svelte-query';
 import { AxiosError } from 'axios';
 vi.mock('$lib/requests', () => ({ default: { get: vi.fn(), patch: vi.fn(), put: vi.fn() } }));
 import server from '$lib/requests';
@@ -22,27 +23,28 @@ const role = {
 let revision: string;
 let overrides: UserPermissionOverrideItem[];
 let catalog: PermissionItem[];
-let roles: RoleItem[];
+let assignedRole: RoleItem | null;
 let permitted: boolean;
 let manageBranches: boolean;
 let session: string;
+let client: QueryClient;
 function summary(): UserAccessSummary {
 	return {
 		user_uid: 'person',
 		revision,
-		roles,
+		role: assignedRole,
 		overrides,
 		permissions: catalog.map((item) => ({
 			permission: item,
 			is_granted:
-				overrides.find((o) => o.permission_uid === item.uid)?.is_granted ?? !!roles.length,
-			role_uids: roles.map((r) => r.uid),
+				overrides.find((o) => o.permission_uid === item.uid)?.is_granted ?? !!assignedRole,
+			role_uid: assignedRole?.uid ?? null,
 			override_uid: overrides.find((o) => o.permission_uid === item.uid)?.uid ?? null,
 			source: overrides.some((o) => o.permission_uid === item.uid) ? 'override_deny' : 'role'
 		})),
 		effective_permissions: catalog
 			.filter(
-				(item) => overrides.find((o) => o.permission_uid === item.uid)?.is_granted ?? !!roles.length
+				(item) => overrides.find((o) => o.permission_uid === item.uid)?.is_granted ?? !!assignedRole
 			)
 			.map((item) => item.code),
 		branch_uids: []
@@ -59,21 +61,24 @@ function setup() {
 			PermissionStore: { canAll: () => permitted, can: () => manageBranches }
 		} as unknown as RootStore,
 		session,
-		'person'
+		'person',
+		client
 	);
 }
 beforeEach(() => {
 	vi.resetAllMocks();
+	client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
 	revision = 'a'.repeat(64);
 	overrides = [];
 	catalog = [permission];
-	roles = [role];
+	assignedRole = role;
 	permitted = true;
 	manageBranches = false;
 	session = 'actor-tenant';
 	vi.mocked(server.get).mockImplementation(async (path) => {
 		let data: unknown;
-		if (path === '/staff/person') data = { uid: 'person', user_roles: [], branch_assignments: [] };
+		if (path === '/staff/person')
+			data = { uid: 'person', role: assignedRole, branch_assignments: [] };
 		else if (path === '/permissions/catalog') data = catalog;
 		else if (path === '/permissions/users/person/access') data = summary();
 		else if (path === '/role') data = [role, { ...role, uid: 'role-b' }];
@@ -82,10 +87,9 @@ beforeEach(() => {
 	});
 });
 it('loads authoritative defaults and provenance without per-role requests', async () => {
-	roles = [role, { ...role, uid: 'role-b' }];
 	const editor = setup();
 	await editor.load();
-	expect(editor.data?.access.roles).toHaveLength(2);
+	expect(editor.data?.access.role?.uid).toBe(role.uid);
 	expect(editor.data?.rows[0].roleDefault).toBe(true);
 	expect(editor.data?.rows[0].savedAccess).toBe(true);
 	expect(server.get).toHaveBeenCalledTimes(4);
@@ -172,7 +176,7 @@ it('does not populate state from a late response after a session change', async 
 	expect(editor.data).toBeNull();
 	expect(editor.error).toContain('access changed');
 });
-it('replaces roles against the revision and preserves explicit overrides in returned state', async () => {
+it('replaces the role against the revision and preserves explicit overrides in returned state', async () => {
 	overrides = [
 		{
 			uid: 'old',
@@ -184,30 +188,48 @@ it('replaces roles against the revision and preserves explicit overrides in retu
 	const editor = setup();
 	await editor.load();
 	vi.mocked(server.put).mockImplementation(async () => {
-		roles = [{ ...role, uid: 'role-b' }];
+		assignedRole = { ...role, uid: 'role-b' };
 		revision = 'b'.repeat(64);
 		return { data: { data: summary() } };
 	});
-	expect(await editor.saveRoles(['role-b'], false)).toBe(true);
+	expect(await editor.saveRole('role-b', false)).toBe(true);
 	expect(server.put).toHaveBeenCalledWith(
-		'/staff/person/roles',
-		{ revision: 'a'.repeat(64), role_uids: ['role-b'] },
+		'/staff/person/role',
+		{ revision: 'a'.repeat(64), role_uid: 'role-b' },
 		expect.anything()
 	);
 	expect(editor.data?.rows[0].choice).toBe('block');
-	expect(editor.data?.access.roles[0].uid).toBe('role-b');
+	expect(editor.data?.access.role?.uid).toBe('role-b');
 });
-it('requires explicit confirmation before removing all roles', async () => {
+it('requires explicit confirmation before removing the assigned role', async () => {
+	overrides = [
+		{
+			uid: 'kept',
+			user_uid: 'person',
+			permission_uid: 'p',
+			is_granted: true
+		} as UserPermissionOverrideItem
+	];
 	const editor = setup();
 	await editor.load();
-	expect(await editor.saveRoles([], false)).toBe(false);
+	expect(await editor.saveRole(null, false)).toBe(false);
 	expect(server.put).not.toHaveBeenCalled();
 	vi.mocked(server.put).mockImplementation(async () => {
-		roles = [];
+		assignedRole = null;
 		return { data: { data: summary() } };
 	});
-	expect(await editor.saveRoles([], true)).toBe(true);
-	expect(editor.data?.access.roles).toEqual([]);
+	expect(await editor.saveRole(null, true)).toBe(true);
+	expect(editor.data?.access.role).toBeNull();
+	expect(server.put).toHaveBeenLastCalledWith(
+		'/staff/person/role',
+		{ revision: 'a'.repeat(64), role_uid: null },
+		expect.anything()
+	);
+	await editor.load();
+	expect(editor.data?.access.role).toBeNull();
+	expect(editor.data?.access.overrides[0].uid).toBe('kept');
+	expect(editor.data?.rows[0].roleDefault).toBe(false);
+	expect(editor.data?.rows[0].savedAccess).toBe(true);
 });
 it('refreshes a role conflict without replaying the replacement', async () => {
 	const editor = setup();
@@ -215,7 +237,7 @@ it('refreshes a role conflict without replaying the replacement', async () => {
 	vi.mocked(server.put).mockRejectedValue(
 		new AxiosError('Conflict', '409', undefined, undefined, { status: 409 } as never)
 	);
-	expect(await editor.saveRoles(['role-b'], false)).toBe(false);
+	expect(await editor.saveRole('role-b', false)).toBe(false);
 	expect(server.put).toHaveBeenCalledTimes(1);
 	expect(editor.saveError).toContain('Access changed');
 });
@@ -230,4 +252,124 @@ it('rejects a successful write response scoped to another staff member', async (
 	expect(result?.success).toBe(false);
 	expect(editor.data?.access.user_uid).toBe('person');
 	expect(editor.data?.rows[0].choice).toBe('default');
+});
+
+it('refuses a role outside the assignable catalog', async () => {
+	const editor = setup();
+	await editor.load();
+	expect(await editor.saveRole('unknown-role', false)).toBe(false);
+	expect(server.put).not.toHaveBeenCalled();
+});
+it('does not report success if a role removal returns the old role', async () => {
+	const editor = setup();
+	await editor.load();
+	vi.mocked(server.put).mockResolvedValue({ data: { data: summary() } });
+	expect(await editor.saveRole(null, true)).toBe(false);
+	expect(editor.saveError).toContain('different role assignment');
+});
+
+afterEach(() => client.clear());
+
+async function openCachedEditor() {
+	const editor = setup();
+	const queries = editor.queries;
+	const observers = [
+		new QueryObserver(client, queries.person),
+		new QueryObserver(client, queries.catalog),
+		new QueryObserver(client, queries.access),
+		new QueryObserver(client, queries.roles)
+	];
+	const unsubscribe = observers.map((observer) => observer.subscribe(() => {}));
+	const [person, catalog, access, roles] = await Promise.all([
+		client.fetchQuery(queries.person),
+		client.fetchQuery(queries.catalog),
+		client.fetchQuery(queries.access),
+		client.fetchQuery(queries.roles)
+	]);
+	editor.initialize(person.data, catalog.data, access.data, roles.data);
+	return {
+		editor,
+		close: () => {
+			unsubscribe.forEach((stop) => stop());
+			editor.dispose();
+		}
+	};
+}
+it('reuses the four cached reads across five modal open and close cycles', async () => {
+	for (let count = 0; count < 5; count++) {
+		const modal = await openCachedEditor();
+		expect(modal.editor.data?.access.role?.uid).toBe('role-a');
+		modal.close();
+	}
+	expect(server.get).toHaveBeenCalledTimes(4);
+});
+it('keeps a saved role removal and explicit overrides cached on reopening', async () => {
+	overrides = [
+		{
+			uid: 'kept',
+			user_uid: 'person',
+			permission_uid: 'p',
+			is_granted: true
+		} as UserPermissionOverrideItem
+	];
+	const modal = await openCachedEditor();
+	vi.mocked(server.put).mockImplementation(async () => {
+		assignedRole = null;
+		revision = 'b'.repeat(64);
+		return { data: { data: summary() } };
+	});
+	expect(await modal.editor.saveRole(null, true)).toBe(true);
+	modal.close();
+	const reopened = await openCachedEditor();
+	expect(reopened.editor.data?.access.role).toBeNull();
+	expect(reopened.editor.data?.staff.role).toBeNull();
+	expect(reopened.editor.data?.rows[0].savedAccess).toBe(true);
+	expect(reopened.editor.data?.access.revision).toBe('b'.repeat(64));
+	expect(server.get).toHaveBeenCalledTimes(4);
+	reopened.close();
+});
+it('keeps saved permission overrides cached on reopening', async () => {
+	const modal = await openCachedEditor();
+	vi.mocked(server.patch).mockImplementation(async () => {
+		overrides = [
+			{
+				uid: 'saved',
+				user_uid: 'person',
+				permission_uid: 'p',
+				is_granted: false
+			} as UserPermissionOverrideItem
+		];
+		revision = 'b'.repeat(64);
+		return { data: { data: summary() } };
+	});
+	expect((await modal.editor.save([{ uid: 'p', choice: 'block' }]))?.success).toBe(true);
+	modal.close();
+	const reopened = await openCachedEditor();
+	expect(reopened.editor.data?.rows[0].choice).toBe('block');
+	expect(reopened.editor.data?.rows[0].savedAccess).toBe(false);
+	expect(server.get).toHaveBeenCalledTimes(4);
+	reopened.close();
+});
+it('does not reuse another login session cached data', async () => {
+	const first = await openCachedEditor();
+	first.close();
+	session = 'different-session';
+	const second = await openCachedEditor();
+	expect(server.get).toHaveBeenCalledTimes(8);
+	second.close();
+});
+it('fetches again when the cached access has expired', async () => {
+	const first = await openCachedEditor();
+	const queries = first.editor.queries;
+	first.close();
+	client.setQueryData<CarivaServerResp<UserAccessSummary>>(
+		queries.access.queryKey,
+		(previous) => previous,
+		{
+			updatedAt: Date.now() - 6 * 60 * 1000
+		}
+	);
+	const reopened = await openCachedEditor();
+	expect(server.get).toHaveBeenCalledTimes(5);
+	reopened.close();
 });

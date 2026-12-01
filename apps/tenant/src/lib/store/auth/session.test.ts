@@ -31,7 +31,7 @@ vi.mock('store2', () => ({
 	}
 }));
 vi.mock('jose', () => ({
-	decodeJwt: () => ({ user: { uid: 'actor', tenant_uid: 'tenant', roles: [], scope: 'platform' } })
+	decodeJwt: () => ({ user: { uid: 'actor', tenant_uid: 'tenant', role: null, scope: 'platform' } })
 }));
 import { getCurrentUser, getNewAccessToken, postLogout, postLogoutAll } from '$lib/requests/auth';
 import type { RootStore } from '../index.svelte';

@@ -48,10 +48,10 @@ it('ignores unknown or disabled permissions and preserves metadata names', () =>
 
 it('uses saved effective access from the server and restricts branch-management edits', () => {
 	const access = {
-		permissions: [{ permission, role_uids: ['role'] }],
+		permissions: [{ permission, role_uid: 'role' }],
 		overrides: [],
 		effective_permissions: [],
-		roles: []
+		role: null
 	} as unknown as UserAccessSummary;
 	const row = accessRows([permission], access, false)[0];
 	expect(row.roleDefault).toBe(true);

@@ -29,3 +29,7 @@ Publishing OpenAPI does not prove deployment or cache behavior in a particular e
 The frontend invalidates its local permission/staff caches after writes. It does not claim to push changes into another staff member's already-open browser session.
 
 This is access-control maintenance, with no clinical-data or FHIR resource changes.
+
+## Single-role policy and historical role reads
+
+The product rule is now at most one active role per tenant staff member. The frontend enforces single selection and rejects multiple role UIDs. The published backend contract still permits up to 50 roles, so server enforcement is outstanding. Staff-list/detail reads also need to exclude revoked role history; see [the focused handoff](single-staff-role-and-revoked-role-read-handoff.md). Refreshing a response containing historical assignments cannot fix the displayed role by itself.

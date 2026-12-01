@@ -2,12 +2,13 @@ import { STAFF, ROLES } from '$lib/constants/api';
 
 export const role = {
 	assignStaff(userUid: string) {
-		return `${STAFF.SINGLE.replace(':uid', userUid)}/roles`;
+		return `${STAFF.SINGLE.replace(':uid', userUid)}/role`;
 	},
 	getRoles() {
 		return {
 			path: ROLES.ALL,
-			keys: () => [ROLES.ALL] as const
+			keys: (session?: string) =>
+				session ? ([ROLES.ALL, session] as const) : ([ROLES.ALL] as const)
 		};
 	},
 

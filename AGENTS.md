@@ -18,3 +18,5 @@ These rules apply to all work in this repository.
 - Use `DialogTitle` for dialog titles and `SheetTitle` for sheet titles, inside their corresponding header components. Shared title typography in `packages/ui` is 20px semibold with a 28px line height, foreground colour and left alignment. Use `DialogDescription`/`SheetDescription` for 14px regular muted subtitles with the shared 6px header gap. Do not replace overlay titles with `Heading` or add local size, weight, colour or alignment overrides.
 
 - Every `TelField` must occupy its own full-width row within its form section, including on desktop. Apply the full-row span to its enclosing `FormField` or layout container; keep the country selector beside its number input as one field.
+
+- Tenant staff have at most one active role. Use a single-choice role selector; replacing or removing a role must preserve explicit permission overrides and must not display revoked assignment history as current roles.

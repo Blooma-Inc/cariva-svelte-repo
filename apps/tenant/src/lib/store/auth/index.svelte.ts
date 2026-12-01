@@ -23,8 +23,6 @@ import { AppModals } from '../app/modal-types';
 import type { RootStore } from '../index.svelte';
 import type { EnableTFASchemaType } from '$lib/components/modals/enable-tfa-modal.svelte';
 import type { TFAVerificationSchemaType } from '$lib/components/modals/tfa-verification-modal.svelte';
-import store from 'store2';
-import { Mangle } from '$lib/constants/mangle';
 import type { UserProfileType } from '$routes/(protected)/profile/modals/profile-form-modal.svelte';
 import { patchUpdateUser } from '$lib/requests/user';
 
@@ -35,15 +33,6 @@ const INIT_IS_LOADING = {
 	isUpdatingProfile: false,
 	isEnablingTFA: false,
 	isVerifyingEmail: false
-};
-
-const persist = <T = string>(key: string, value: T) => {
-	store.namespace('auth').local.set(key, value);
-	return value;
-};
-
-const get = <T = string>(key: string, fallback?: T) => {
-	return store.namespace('auth').local.get(key, fallback) as T;
 };
 
 class AuthStore {
@@ -74,11 +63,9 @@ class AuthStore {
 		this.rootStore.PermissionStore.clear();
 		this.rootStore.AppStore.toggleModals({});
 		this.rootStore.AppStore.currentTenant = {};
-		this.active_role = persist<number>(Mangle.ACTIVE_USER_ROLE, 0);
 	}
 
 	accessToken = $state<string>('');
-	active_role: number = $state(get<number>(Mangle.ACTIVE_USER_ROLE, 0));
 	refreshPromise: Promise<string> | null = $state(null);
 	userEmail: string = $state('');
 	user = $state<Partial<CurrentUserItem>>({});
@@ -100,7 +87,6 @@ class AuthStore {
 				const version = this.sessionVersion;
 				const { data: userData } = await getCurrentUser();
 				if (version !== this.sessionVersion) throw new Error('Session changed.');
-				this.active_role = persist<number>(Mangle.ACTIVE_USER_ROLE, 0);
 				this.user = userData.data;
 				cb?.();
 				toast.success('Sucessful!');

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { staffRoleLabel } from '$lib/utils/staff-role';
 	import DialogModal from '$lib/atoms/parent-modals/dialogModal.svelte';
 	import { AppModals } from '$lib/store/app/modal-types';
 	import { stores } from '$lib/store/index.svelte';
@@ -41,7 +42,7 @@
 					class="flex w-fit items-center justify-start gap-2 rounded-xl border bg-neutral-50 p-2"
 				>
 					<Paragraph size="sm" muted>{user.email}</Paragraph>
-					<Badge>{user.user_roles[0].role.name}</Badge>
+					<Badge>{staffRoleLabel(user.role)}</Badge>
 				</div>
 			</div>
 			<Paragraph size="sm" muted>

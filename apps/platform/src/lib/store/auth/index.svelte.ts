@@ -74,7 +74,7 @@ class AuthStore {
 	accessToken = $state<string>('');
 	userEmail = $state('');
 	refreshPromise: Promise<string> | null = $state(null);
-	user = $state<Partial<UserItem & AccessTokenUserModel>>({});
+	user = $state<Partial<UserItem>>({});
 	loaders = $state({ ...INIT_IS_LOADING });
 	errors = $state(initializer(this.loaders, ''));
 
@@ -94,7 +94,7 @@ class AuthStore {
 				const { data: userData } = await getCurrentUser();
 				if (version !== this.sessionVersion) throw new Error('Session changed.');
 				const claims = decodeJwt<TokenModel>(this.accessToken);
-				this.user = { ...userData.data, roles: claims.user.roles, scope: claims.user.scope };
+				this.user = { ...userData.data, scope: claims.user.scope };
 				cb?.();
 				toast.success('Sucessful!');
 				break;
@@ -179,7 +179,7 @@ class AuthStore {
 			const { data } = await getCurrentUser();
 			if (version !== this.sessionVersion) throw new Error('Session changed.');
 			const claims = decodeJwt<TokenModel>(this.accessToken);
-			this.user = { ...data.data, roles: claims.user.roles, scope: claims.user.scope };
+			this.user = { ...data.data, scope: claims.user.scope };
 		} catch (error) {
 			if (version === this.sessionVersion) this.clearSession();
 			throw error;

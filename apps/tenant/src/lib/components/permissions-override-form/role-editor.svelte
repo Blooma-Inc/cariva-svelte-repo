@@ -4,9 +4,10 @@
 	import { zod4Client } from 'sveltekit-superforms/adapters';
 	import { FormField } from '@cariva/ui/components/ui/form/index.js';
 	import { CheckField } from '@cariva/ui/components/form-inputs/check-field/index.js';
-	import { DataTableSearch } from '@cariva/ui/components/data-table/index.js';
+	import { SearchableSelectField } from '@cariva/ui/components/form-inputs/searchable-select-field/index.js';
 	import { Button } from '@cariva/ui/components/ui/button/index.js';
 	import Check from '@lucide/svelte/icons/check';
+	import UserMinus from '@lucide/svelte/icons/user-minus';
 	import { toast } from '@cariva/ui/components/toast/index.js';
 	import type PermissionEditorStore from '$lib/store/permission-editor/index.svelte';
 	import { roleAssignmentSchema } from '$lib/utils/permission-editor';
@@ -23,22 +24,20 @@
 		onRefresh: () => Promise<void>;
 		dirty?: boolean;
 	} = $props();
-	const initial = untrack(() => editor.data?.access.roles.map((item) => item.uid) ?? []);
+	const initial = untrack(() => editor.data?.access.role?.uid ?? null);
 	const form = superForm(
-		{ role_uids: initial, confirmEmpty: false, search: '' },
+		{ role_uid: initial, confirmEmpty: false },
 		{ SPA: true, validators: zod4Client(roleAssignmentSchema) }
 	);
 	const { form: values } = form;
-	const changed = $derived(
-		JSON.stringify([...$values.role_uids].sort()) !==
-			JSON.stringify([...(editor.data?.access.roles.map((item) => item.uid) ?? [])].sort())
+	const changed = $derived($values.role_uid !== (editor.data?.access.role?.uid ?? null));
+	const options = $derived(
+		(editor.data?.roleCatalog ?? []).map((item) => ({ value: item.uid, label: item.name }))
 	);
-	const options = $derived([
-		...(editor.data?.roleCatalog ?? []),
-		...(editor.data?.access.roles.filter(
-			(item) => !editor.data?.roleCatalog.some((role) => role.uid === item.uid)
-		) ?? [])
-	]);
+	const selected = $derived($values.role_uid ?? '');
+	const current = $derived(
+		editor.data?.access.role?.uid === selected ? editor.data.access.role : null
+	);
 	$effect(() => {
 		if (dirty !== changed) dirty = changed;
 	});
@@ -49,13 +48,13 @@
 			!changed ||
 			editor.saving ||
 			!editor.allowed ||
-			(!$values.role_uids.length && !$values.confirmEmpty)
+			(!$values.role_uid && !$values.confirmEmpty)
 		)
 			return;
-		const saved = await editor.saveRoles(result.data.role_uids, result.data.confirmEmpty);
+		const saved = await editor.saveRole(result.data.role_uid, result.data.confirmEmpty);
 		await onRefresh();
 		if (saved) {
-			toast.success('Staff roles saved. Existing overrides were preserved.');
+			toast.success('Staff role saved. Existing overrides were preserved.');
 			onSaved();
 		} else $values.confirmEmpty = false;
 	}
@@ -64,50 +63,42 @@
 <div
 	class="flex max-h-[45svh] min-h-0 shrink-0 flex-col gap-3 overflow-y-auto rounded-xl border bg-muted/20 p-4"
 >
-	<h3 class="text-sm font-semibold">Change assigned roles</h3>
+	<h3 class="text-sm font-semibold">Change assigned role</h3>
 	<p class="text-xs text-muted-foreground">
-		This replaces the assigned role set. Explicit permission overrides are preserved. Save or cancel
-		this role draft before editing overrides.
+		Each staff member has one role. Selecting another replaces the current role. Explicit permission
+		overrides are preserved.
 	</p>
-	<FormField {form} name="search"
-		><DataTableSearch
-			aria-label="Find a role"
-			placeholder="Search roles"
-			bind:value={$values.search}
-			onkeydown={(event) => {
-				if (event.key === 'Enter') event.preventDefault();
+
+	<FormField {form} name="role_uid"
+		><SearchableSelectField
+			label="Role"
+			placeholder="Choose one role"
+			{options}
+			value={selected}
+			selectedOption={current ? { value: current.uid, label: current.name } : null}
+			disabled={editor.loading || editor.saving || !editor.allowed}
+			onValueChange={(value) => {
+				$values.role_uid = value || null;
+				$values.confirmEmpty = false;
 			}}
 		/></FormField
 	>
-	<div class="grid max-h-40 gap-3 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
-		{#each options.filter((item) => `${item.name} ${item.description}`
-				.toLowerCase()
-				.includes($values.search.toLowerCase())) as item (item.uid)}<FormField
-				{form}
-				name="role_uids"
-				><CheckField
-					label={item.name}
-					disabled={editor.loading ||
-						editor.saving ||
-						!editor.allowed ||
-						(!editor.data?.roleCatalog.some((role) => role.uid === item.uid) &&
-							!$values.role_uids.includes(item.uid))}
-					checked={$values.role_uids.includes(item.uid)}
-					onCheckedChange={(checked) => {
-						$values.role_uids = checked
-							? [...new Set([...$values.role_uids, item.uid])]
-							: $values.role_uids.filter((uid) => uid !== item.uid);
-						$values.confirmEmpty = false;
-					}}
-				/></FormField
-			>{/each}
-	</div>
-	{#if !$values.role_uids.length}<div
+	<Button
+		class="w-fit"
+		type="button"
+		variant="destructive"
+		disabled={editor.loading || editor.saving || !$values.role_uid}
+		onclick={() => {
+			$values.role_uid = null;
+			$values.confirmEmpty = false;
+		}}><UserMinus class="size-3" />Remove assigned role</Button
+	>
+	{#if !$values.role_uid && editor.data?.access.role}<div
 			class="rounded-lg border border-destructive/30 bg-destructive/5 p-3"
 		>
 			<FormField {form} name="confirmEmpty"
 				><CheckField
-					label="I confirm that all assigned roles should be removed."
+					label="I confirm removal of the assigned role."
 					bind:checked={$values.confirmEmpty}
 					disabled={editor.loading || editor.saving}
 				/></FormField
@@ -118,25 +109,26 @@
 		</div>{/if}
 	<div class="flex flex-wrap items-center justify-between gap-3">
 		<p class="text-xs text-muted-foreground">
-			{$values.role_uids.length} selected · {changed ? 'Unsaved role changes' : 'No role changes'}
+			{changed ? 'Unsaved role change' : 'No role change'}
 		</p>
 		<div class="flex gap-2">
 			<Button
 				type="button"
 				variant="secondary"
 				disabled={editor.loading || editor.saving}
-				onclick={onCancel}>Cancel role changes</Button
+				onclick={onCancel}>Cancel role change</Button
 			><Button
 				type="button"
+				variant={!$values.role_uid ? 'destructive' : 'default'}
 				disabled={!changed ||
 					editor.loading ||
 					editor.saving ||
 					!editor.allowed ||
-					(!$values.role_uids.length && !$values.confirmEmpty)}
+					(!$values.role_uid && !$values.confirmEmpty)}
 				isLoading={editor.saving}
 				onclick={() => {
 					void save();
-				}}><Check class="size-3" />Save roles</Button
+				}}><Check class="size-3" />Save role</Button
 			>
 		</div>
 	</div>

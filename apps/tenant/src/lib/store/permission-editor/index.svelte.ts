@@ -1,4 +1,6 @@
-import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+import { hashKey, type QueryClient, type QueryKey } from '@tanstack/svelte-query';
+import { permissionEditorQueries } from '$lib/hooks/permissions/permission-editor-queries';
+import { SvelteMap } from 'svelte/reactivity';
 import { isAxiosError } from 'axios';
 import type { RootStore } from '../index.svelte';
 import {
@@ -11,7 +13,6 @@ import {
 import { PERMISSIONS } from '$lib/configs/permissions';
 import { permissions } from '$lib/hooks/permissions/fetch-key-factory';
 import { role } from '$lib/hooks/roles/fetch-key-factory';
-import { staff } from '$lib/hooks/staff/fetch-key-factory';
 import server from '$lib/requests';
 import { parseError } from '$lib/utils/errorHandler';
 
@@ -27,8 +28,56 @@ export default class PermissionEditorStore {
 	constructor(
 		private root: RootStore,
 		private session: string,
-		readonly userUid: string
+		readonly userUid: string,
+		private client: QueryClient
 	) {}
+	get queries() {
+		return permissionEditorQueries(
+			this.session,
+			this.userUid,
+			() => this.session === this.root.AuthStore.sessionKey && canEditPermissions(this.root)
+		);
+	}
+	isReadQuery(queryKey: QueryKey) {
+		return Object.values(this.queries).some(
+			(query) => hashKey(query.queryKey) === hashKey(queryKey)
+		);
+	}
+	initialize(
+		person: UserProfileItem,
+		catalog: PermissionItem[],
+		access: UserAccessSummary,
+		roles: RoleItem[]
+	) {
+		this.catalog = catalog;
+		try {
+			return this.accept(access, person, roles);
+		} catch (error) {
+			this.error = parseError(error);
+			return null;
+		}
+	}
+	private async cancelAccessReads() {
+		await Promise.all(
+			[this.queries.access, this.queries.person].map((query) =>
+				this.client.cancelQueries({ queryKey: query.queryKey, exact: true })
+			)
+		);
+		this.check();
+	}
+
+	private cacheAccess(access: UserAccessSummary) {
+		this.client.setQueryData<CarivaServerResp<UserAccessSummary>>(
+			this.queries.access.queryKey,
+			(previous) => (previous ? { ...previous, data: access } : undefined)
+		);
+		this.client.setQueryData<CarivaServerResp<UserProfileItem>>(
+			this.queries.person.queryKey,
+			(previous) =>
+				previous ? { ...previous, data: { ...previous.data, role: access.role } } : undefined
+		);
+	}
+
 	get allowed() {
 		return (
 			!this.disposed &&
@@ -51,11 +100,11 @@ export default class PermissionEditorStore {
 			person.uid !== this.userUid ||
 			access.revision.length !== 64 ||
 			access.overrides.some((item) => item.user_uid !== this.userUid) ||
-			access.roles.some((item) => item.scope !== 'tenant')
+			(access.role !== null && access.role.scope !== 'tenant')
 		)
 			throw new Error('Staff permission scope changed.');
 		this.data = {
-			staff: person,
+			staff: { ...person, role: access.role },
 			access,
 			roleCatalog,
 			rows: accessRows(
@@ -75,22 +124,25 @@ export default class PermissionEditorStore {
 		try {
 			this.check();
 			if (!this.userUid) throw new Error('Select a staff member.');
-			const options = { signal: this.controller.signal };
+			const queries = this.queries;
+			await Promise.all(
+				Object.values(queries).map((query) =>
+					this.client.invalidateQueries({
+						queryKey: query.queryKey,
+						exact: true,
+						refetchType: 'none'
+					})
+				)
+			);
 			const [person, catalog, access, roles] = await Promise.all([
-				server.get<CarivaServerResp<UserProfileItem>>(staff.getStaff(this.userUid).path, options),
-				server.get<CarivaServerResp<PermissionItem[]>>(
-					permissions.getPermissionsCatalog().path,
-					options
-				),
-				server.get<CarivaServerResp<UserAccessSummary>>(
-					permissions.access(this.userUid).path,
-					options
-				),
-				server.get<CarivaServerResp<RoleItem[]>>(role.getRoles().path, options)
+				this.client.fetchQuery(queries.person),
+				this.client.fetchQuery(queries.catalog),
+				this.client.fetchQuery(queries.access),
+				this.client.fetchQuery(queries.roles)
 			]);
 			this.check();
-			this.catalog = catalog.data.data;
-			return this.accept(access.data.data, person.data.data, roles.data.data);
+			this.catalog = catalog.data;
+			return this.accept(access.data, person.data, roles.data);
 		} catch (error) {
 			if (!this.disposed) this.error = parseError(error);
 			return null;
@@ -125,6 +177,7 @@ export default class PermissionEditorStore {
 		this.saveError = '';
 		try {
 			this.check();
+			await this.cancelAccessReads();
 			const result = await server.patch<CarivaServerResp<UserAccessSummary>>(
 				permissions.patchOverrides(this.userUid),
 				{
@@ -137,6 +190,7 @@ export default class PermissionEditorStore {
 				{ signal: this.controller.signal }
 			);
 			const latest = this.accept(result.data.data, snapshot.staff, snapshot.roleCatalog);
+			this.cacheAccess(result.data.data);
 			return {
 				data: latest,
 				success: true,
@@ -158,7 +212,7 @@ export default class PermissionEditorStore {
 			this.saving = false;
 		}
 	}
-	async saveRoles(roleUids: string[], confirmEmpty: boolean) {
+	async saveRole(roleUid: string | null, confirmEmpty: boolean) {
 		if (this.saving || !this.data) return false;
 		const snapshot = this.data;
 		this.saving = true;
@@ -166,24 +220,26 @@ export default class PermissionEditorStore {
 		try {
 			this.check();
 			if (
-				roleUids.length > 50 ||
-				new SvelteSet(roleUids).size !== roleUids.length ||
-				(!roleUids.length && !confirmEmpty) ||
-				roleUids.some(
-					(uid) =>
-						!snapshot.roleCatalog.some(
-							(item) =>
-								item.uid === uid && item.scope === 'tenant' && item.is_system && item.is_enabled
-						)
-				)
+				(roleUid === null && !confirmEmpty) ||
+				(roleUid !== null &&
+					!snapshot.roleCatalog.some(
+						(item) =>
+							item.uid === roleUid && item.scope === 'tenant' && item.is_system && item.is_enabled
+					))
 			)
-				throw new Error('Choose valid tenant roles and confirm removal when clearing all roles.');
+				throw new Error('Choose one valid tenant role, or confirm removal of the assigned role.');
+			await this.cancelAccessReads();
 			const result = await server.put<CarivaServerResp<UserAccessSummary>>(
 				role.assignStaff(this.userUid),
-				{ revision: snapshot.access.revision, role_uids: roleUids },
+				{ revision: snapshot.access.revision, role_uid: roleUid },
 				{ signal: this.controller.signal }
 			);
+			if ((result.data.data.role?.uid ?? null) !== roleUid)
+				throw new Error(
+					'The server returned a different role assignment. Review the refreshed access before trying again.'
+				);
 			this.accept(result.data.data, snapshot.staff, snapshot.roleCatalog);
+			this.cacheAccess(result.data.data);
 			return true;
 		} catch (error) {
 			await this.recover(error);

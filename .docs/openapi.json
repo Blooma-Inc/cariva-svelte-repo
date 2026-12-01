@@ -7762,12 +7762,12 @@
         ]
       }
     },
-    "/api/v1/staff/{staff_uid}/roles": {
+    "/api/v1/staff/{staff_uid}/role": {
       "put": {
         "tags": ["staff"],
-        "summary": "Assign Staff Roles",
-        "description": "Requires `staff.read` and `staff.manage` (both). Atomically replaces the target's tenant role set against the supplied access revision; an empty set revokes all roles. Preserves all explicit overrides. Every role must be an enabled tenant system role. Assigning roles with `branches.manage` also requires `branches.manage`. Roles containing enabled platform grants are excluded. Without `branches.manage`, the caller must be assigned to the current branch and the target exclusively assigned there without tenant-wide management. Platform targets and roles are excluded. Stale revisions return 409 ACCESS_REVISION_CONFLICT without changes.",
-        "operationId": "assign_staff_roles_api_v1_staff__staff_uid__roles_put",
+        "summary": "Assign Staff Role",
+        "description": "Requires `staff.read` and `staff.manage` (both). Atomically replaces the target's single tenant role against the supplied access revision; null revokes the current role. Preserves all explicit overrides. The role must be an enabled tenant system role. Assigning a role with `branches.manage` also requires `branches.manage`. Roles containing enabled platform grants are excluded. Without `branches.manage`, the caller must be assigned to the current branch and the target exclusively assigned there without tenant-wide management. Platform targets and roles are excluded. Stale revisions return 409 ACCESS_REVISION_CONFLICT without changes.",
+        "operationId": "assign_staff_role_api_v1_staff__staff_uid__role_put",
         "security": [
           {
             "AccessTokenBearer": []
@@ -8464,12 +8464,15 @@
             "type": "string",
             "title": "Revision"
           },
-          "roles": {
-            "items": {
-              "$ref": "#/components/schemas/PlatformTenantRoleItem"
-            },
-            "type": "array",
-            "title": "Roles"
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlatformTenantRoleItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "overrides": {
             "items": {
@@ -8505,7 +8508,7 @@
         "required": [
           "user_uid",
           "revision",
-          "roles",
+          "role",
           "overrides",
           "permissions",
           "effective_permissions",
@@ -11688,12 +11691,15 @@
               }
             ]
           },
-          "user_roles": {
-            "items": {
-              "$ref": "#/components/schemas/PlatformTenantUserRoleItem"
-            },
-            "type": "array",
-            "title": "User Roles"
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlatformTenantRoleItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "branch_assignments": {
             "items": {
@@ -11704,13 +11710,6 @@
           },
           "scope": {
             "$ref": "#/components/schemas/RoleScopeEnum"
-          },
-          "roles": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Roles"
           }
         },
         "type": "object",
@@ -11729,10 +11728,9 @@
           "is_active",
           "last_login_at",
           "designation",
-          "user_roles",
+          "role",
           "branch_assignments",
-          "scope",
-          "roles"
+          "scope"
         ],
         "title": "CurrentUserItem"
       },
@@ -11811,13 +11809,17 @@
             "type": "boolean",
             "title": "Is Granted"
           },
-          "role_uids": {
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "type": "array",
-            "title": "Role Uids"
+          "role_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role Uid"
           },
           "override_uid": {
             "anyOf": [
@@ -11838,7 +11840,7 @@
           }
         },
         "type": "object",
-        "required": ["permission", "is_granted", "role_uids", "override_uid", "source"],
+        "required": ["permission", "is_granted", "role_uid", "override_uid", "source"],
         "title": "EffectivePermissionItem"
       },
       "EmailModel": {
@@ -15146,12 +15148,15 @@
               }
             ]
           },
-          "user_roles": {
-            "items": {
-              "$ref": "#/components/schemas/PlatformTenantUserRoleItem"
-            },
-            "type": "array",
-            "title": "User Roles"
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlatformTenantRoleItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "branch_assignments": {
             "items": {
@@ -15177,45 +15182,10 @@
           "is_active",
           "last_login_at",
           "designation",
-          "user_roles",
+          "role",
           "branch_assignments"
         ],
         "title": "PlatformTenantUserItem"
-      },
-      "PlatformTenantUserRoleItem": {
-        "properties": {
-          "uid": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Uid"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Updated At"
-          },
-          "user_uid": {
-            "type": "string",
-            "format": "uuid",
-            "title": "User Uid"
-          },
-          "role_uid": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Role Uid"
-          },
-          "role": {
-            "$ref": "#/components/schemas/PlatformTenantRoleItem"
-          }
-        },
-        "type": "object",
-        "required": ["uid", "created_at", "updated_at", "user_uid", "role_uid", "role"],
-        "title": "PlatformTenantUserRoleItem"
       },
       "PractitionerAvailabilityItem": {
         "properties": {
@@ -15843,18 +15813,22 @@
             "minLength": 64,
             "title": "Revision"
           },
-          "role_uids": {
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "type": "array",
-            "maxItems": 50,
-            "title": "Role Uids"
+          "role_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role Uid"
           }
         },
+        "additionalProperties": false,
         "type": "object",
-        "required": ["revision", "role_uids"],
+        "required": ["revision", "role_uid"],
         "title": "RoleAssignmentPatch"
       },
       "RoleScopeEnum": {

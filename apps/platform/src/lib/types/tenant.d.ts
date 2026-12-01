@@ -53,12 +53,6 @@ interface PlatformTenantRoleItem extends BaseItem {
 	is_system: boolean;
 }
 
-interface PlatformTenantUserRoleItem extends BaseItem {
-	user_uid: string;
-	role_uid: string;
-	role: PlatformTenantRoleItem;
-}
-
 interface PlatformTenantUserItem extends BaseItem {
 	tenant_uid: string;
 	email: string;
@@ -71,7 +65,7 @@ interface PlatformTenantUserItem extends BaseItem {
 	profile_photo_url: Optional[string];
 	is_active: boolean;
 	designation: Optional[string];
-	user_roles: List[PlatformTenantUserRoleItem];
+	role: PlatformTenantRoleItem | null;
 }
 
 interface PlatformTenantStats {

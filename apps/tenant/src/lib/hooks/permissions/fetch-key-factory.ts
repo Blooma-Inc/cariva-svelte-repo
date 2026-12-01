@@ -13,7 +13,8 @@ export const permissions = {
 	getPermissionsCatalog() {
 		return {
 			path: PERMISSIONS.CATALOG,
-			keys: () => [PERMISSIONS.CATALOG] as const
+			keys: (session?: string) =>
+				session ? ([PERMISSIONS.CATALOG, session] as const) : ([PERMISSIONS.CATALOG] as const)
 		};
 	},
 

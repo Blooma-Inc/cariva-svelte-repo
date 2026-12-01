@@ -54,23 +54,47 @@ const response = (result: string) => ({
 describe('platform authentication', () => {
 	beforeEach(() => vi.resetAllMocks());
 
-	it('restores role claims alongside the current profile', async () => {
+	it('keeps the current profile role object when token claims contain a role code', async () => {
 		vi.mocked(getNewAccessToken).mockResolvedValue({ data: response('success') } as never);
 		vi.mocked(getCurrentUser).mockResolvedValue({
-			data: { data: { uid: 'user', profile_photo_url: 'photo' } }
+			data: {
+				data: {
+					uid: 'user',
+					profile_photo_url: 'photo',
+					role: { uid: 'role', code: 'platform_super_admin', name: 'Super admin' }
+				}
+			}
 		} as never);
 		vi.mocked(decodeJwt).mockReturnValue({
-			user: { roles: ['platform_super_admin'], scope: 'platform' }
+			user: { role: 'platform_super_admin', scope: 'platform' }
 		});
 		const { store } = setup();
 		await store.bootstrap();
 		expect(store.user).toMatchObject({
 			uid: 'user',
 			profile_photo_url: 'photo',
-			roles: ['platform_super_admin'],
+			role: { uid: 'role', code: 'platform_super_admin', name: 'Super admin' },
 			scope: 'platform'
 		});
 	});
+
+	it.each(['bootstrap', 'login'] as const)(
+		'preserves a removed profile role during %s despite a stale token role',
+		async (flow) => {
+			vi.mocked(getNewAccessToken).mockResolvedValue({ data: response('success') } as never);
+			vi.mocked(getCurrentUser).mockResolvedValue({
+				data: { data: { uid: 'user', role: null } }
+			} as never);
+			vi.mocked(decodeJwt).mockReturnValue({
+				user: { role: 'platform_super_admin', scope: 'platform' }
+			});
+			const { store } = setup();
+			if (flow === 'bootstrap') await store.bootstrap();
+			else await store.grantAccess(response('success') as never);
+			expect(store.user.role).toBeNull();
+			expect(store.user).not.toHaveProperty('roles');
+		}
+	);
 
 	it('clears stale state and rejects when restoring the profile fails', async () => {
 		vi.mocked(getNewAccessToken).mockResolvedValue({ data: response('success') } as never);

@@ -1,3 +1,4 @@
+import { staffRoleLabel } from '$lib/utils/staff-role';
 import type { ColumnDef } from '@tanstack/table-core';
 import {
 	renderComponent,
@@ -71,10 +72,10 @@ export const columns: ColumnDef<StaffItem, unknown>[] = [
 	},
 
 	{
-		accessorKey: 'user_roles',
+		accessorKey: 'role',
 		header: 'Role',
 		cell: (info) => {
-			return info.row.original.user_roles[0].role.name;
+			return staffRoleLabel(info.row.original.role);
 		},
 		enableSorting: false,
 		enableHiding: false

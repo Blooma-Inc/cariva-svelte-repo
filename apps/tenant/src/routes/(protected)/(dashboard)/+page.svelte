@@ -16,7 +16,7 @@
 		[ROLES.BRANCH_ADMIN]: BranchAdminDashboard,
 		[ROLES.RECEPTIONIST]: ReceptionistDashboard
 	};
-	const role = $derived(query.data?.user_roles[0]?.role.code as Role | undefined);
+	const role = $derived(query.data?.role?.code as Role | undefined);
 	const ActiveDashboard = $derived((role && dashboardMap[role]) || FallbackDashboard);
 </script>
 

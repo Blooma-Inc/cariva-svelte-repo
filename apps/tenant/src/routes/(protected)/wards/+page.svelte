@@ -14,7 +14,7 @@
 	const { PermissionStore } = stores;
 	const canRead = $derived(PermissionStore.canAll([PERMISSIONS.WARDS_READ, PERMISSIONS.BEDS_READ]));
 	const query = useFetchCurrentUser();
-	const isTenantAdmin = $derived(query.data?.user_roles[0]?.role.code === ROLES.TENANT_ADMIN);
+	const isTenantAdmin = $derived(query.data?.role?.code === ROLES.TENANT_ADMIN);
 	const assignment = $derived(query.data?.branch_assignments.find((item) => !item.revoked_at));
 </script>
 

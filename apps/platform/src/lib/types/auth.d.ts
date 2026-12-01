@@ -28,6 +28,8 @@ interface BranchAssignmentItem extends BaseItem {
 }
 
 interface UserItem extends BaseItem {
+	role: PlatformTenantRoleItem | null;
+	scope: string;
 	email: string;
 	first_name: string;
 	last_name: string;

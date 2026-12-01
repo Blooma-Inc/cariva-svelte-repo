@@ -7,12 +7,7 @@
 	import { Badge } from '@cariva/ui/components/ui/badge/index.js';
 
 	let { AuthStore } = stores;
-	const role = $derived.by(() => {
-		if (AuthStore.user.user_roles && AuthStore.active_role !== null) {
-			return AuthStore.user.user_roles.at(AuthStore.active_role)?.role.name ?? '';
-		}
-		return '';
-	});
+	const role = $derived(AuthStore.user.role?.name ?? 'No role assigned');
 </script>
 
 <header class="sticky top-0 z-40 flex h-16 shrink-0 items-center gap-2 border-b bg-background px-4">

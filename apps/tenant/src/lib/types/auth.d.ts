@@ -26,8 +26,21 @@ interface UserItem extends BaseItem {
 }
 
 interface CurrentUserItem extends UserItem {
+	scope: string;
 	tenant_uid: string;
 	last_login_at: string;
-	user_roles: Array<UserRoleItem>;
+	role: RoleItem | null;
 	branch_assignments: Array<BranchAssignmentItem>;
+}
+
+interface AccessTokenUserModel {
+	uid: string;
+	email: string;
+	first_name: string;
+	last_name: string;
+	role: string | null;
+	scope: string;
+	is_email_verified: boolean;
+	tenant_uid?: string | null;
+	branch_uid?: string | null;
 }

@@ -25,7 +25,7 @@ interface AccessTokenUserModel {
 	email: string;
 	first_name: string;
 	last_name: string;
-	roles: string[];
+	role: string | null;
 	scope: string;
 	is_email_verified: boolean;
 }

@@ -32,7 +32,7 @@
 			handleClose();
 		}}
 		onInteractOutside={(event) => event.preventDefault()}
-		class="flex h-svh w-full! max-w-7xl! flex-col overflow-hidden md:w-[94vw]!"
+		class="flex h-svh w-full! max-w-[100rem]! flex-col overflow-hidden md:w-[96vw]!"
 	>
 		<SheetHeader
 			><SheetTitle>Permissions &amp; access</SheetTitle><SheetDescription
@@ -53,7 +53,7 @@
 					><Button variant="destructive" onclick={close}>Discard changes</Button>
 				</div>
 			</div>{/if}
-		<section class="flex min-h-0 flex-1 flex-col overflow-hidden">
+		<section class="flex min-h-0 flex-1 flex-col overflow-hidden p-2">
 			{#key AppStore.userModal.user_uid}<PermissionsOverrideForm
 					userUid={AppStore.userModal.user_uid}
 					onClose={handleClose}

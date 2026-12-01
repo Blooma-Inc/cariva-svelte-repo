@@ -15,7 +15,7 @@
 	import Undo2 from '@lucide/svelte/icons/undo-2';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import { useQueryClient } from '@tanstack/svelte-query';
-	import { AUTH, ROLES } from '$lib/constants/api';
+	import { AUTH, ROLES, STAFF } from '$lib/constants/api';
 	import { stores } from '$lib/store/index.svelte';
 	import { toast } from '@cariva/ui/components/toast/index.js';
 	import type PermissionEditorStore from '$lib/store/permission-editor/index.svelte';
@@ -57,7 +57,9 @@
 				$formData.rows = saved.draft;
 				if (saved.success) toast.success('Permissions saved.');
 			}
-			await client.invalidateQueries({ predicate: (query) => query.queryKey[0] === ROLES.ALL });
+			await client.invalidateQueries({
+				predicate: (query) => !editor.isReadQuery(query.queryKey) && query.queryKey[0] === ROLES.ALL
+			});
 		}
 	});
 	const { form: formData, enhance } = form;
@@ -116,12 +118,12 @@
 				{editor.data?.staff.last_name}
 			</p>
 			<div class="mt-2 flex flex-wrap gap-1">
-				{#each editor.data?.access.roles ?? [] as assignment (assignment.uid)}<Badge
-						variant="secondary">{assignment.name}</Badge
-					>{:else}<span class="text-sm text-muted-foreground">No assigned roles</span>{/each}
+				{#if editor.data?.access.role}<Badge variant="secondary"
+						>{editor.data.access.role.name}</Badge
+					>{:else}<span class="text-sm text-muted-foreground">No role assigned</span>{/if}
 			</div>
 			<p class="mt-2 text-xs text-muted-foreground">
-				Role permissions are combined. Overrides apply only to this staff member.
+				One role provides default permissions. Overrides apply only to this staff member.
 			</p>
 			<p class="mt-1 text-xs text-muted-foreground">
 				{editor.data?.staff.branch_assignments.map((item) => item.branch.name).join(', ') ||
@@ -137,7 +139,7 @@
 				disabled={disabled || !!changes.length || roleEditing}
 				onclick={() => {
 					roleEditing = true;
-				}}><Pencil class="size-3" />Change roles</Button
+				}}><Pencil class="size-3" />Change role</Button
 			>
 		</div>
 	</div>
@@ -155,10 +157,12 @@
 				}));
 				await client.invalidateQueries({
 					predicate: (query) =>
-						query.queryKey[0] === ROLES.ALL ||
-						query.queryKey.includes(editor.userUid) ||
-						(editor.userUid === stores.AuthStore.user.uid &&
-							query.queryKey[0] === AUTH.CURRENT_USER)
+						!editor.isReadQuery(query.queryKey) &&
+						(query.queryKey[0] === ROLES.ALL ||
+							query.queryKey.includes(STAFF.ALL) ||
+							query.queryKey.includes(editor.userUid) ||
+							(editor.userUid === stores.AuthStore.user.uid &&
+								query.queryKey[0] === AUTH.CURRENT_USER))
 				});
 			}}
 			onSaved={() => {
@@ -167,7 +171,7 @@
 			}}
 		/>{/if}
 	<div class="flex min-h-0 flex-1 flex-col gap-4 md:flex-row">
-		<aside class="flex shrink-0 flex-col gap-3 rounded-xl border p-3 md:w-52 md:overflow-y-auto">
+		<aside class="flex shrink-0 flex-col gap-3 rounded-xl border p-3 md:w-64 md:overflow-y-auto">
 			<h3 class="text-sm font-semibold">Modules</h3>
 			<FormField {form} name="moduleSearch"
 				><DataTableSearch
@@ -306,7 +310,7 @@
 											>{permissionAccess(row, choice) ? 'Allowed' : 'Blocked'}</Badge
 										>
 										<p class="mt-1 text-xs text-muted-foreground">
-											{choice === 'default' ? 'From roles' : 'User override'}
+											{choice === 'default' ? 'From role' : 'User override'}
 										</p></Table.Cell
 									></Table.Row
 								>{/each}

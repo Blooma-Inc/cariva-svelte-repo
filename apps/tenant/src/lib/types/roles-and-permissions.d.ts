@@ -7,12 +7,6 @@ interface RoleItem extends BaseItem {
 	is_enabled: boolean;
 }
 
-interface UserRoleItem extends BaseItem {
-	user_uid: string;
-	role_uid: string;
-	role: RoleItem;
-}
-
 interface PermissionItem extends BaseItem {
 	code: string;
 	name: string;
@@ -52,12 +46,12 @@ interface UserPermissionsOverridePayload {
 interface UserAccessSummary {
 	user_uid: string;
 	revision: string;
-	roles: RoleItem[];
+	role: RoleItem | null;
 	overrides: UserPermissionOverrideItem[];
 	permissions: {
 		permission: PermissionItem;
 		is_granted: boolean;
-		role_uids: string[];
+		role_uid: string | null;
 		override_uid: string | null;
 		source: 'role' | 'override_allow' | 'override_deny';
 	}[];
