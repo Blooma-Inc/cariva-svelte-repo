@@ -1268,11 +1268,1139 @@
         ]
       }
     },
+    "/api/v1/patients/identity-correction-requests": {
+      "get": {
+        "tags": ["patient"],
+        "summary": "Tenant Request History",
+        "description": "Requires `patients.read` and `patient_corrections.read` (both), with tenant authentication. Lists requests originating in the current tenant across all submitting staff, only for non-deleted patients with active current-tenant links. Optional patient_uid, status and literal q filters match patient names, current-tenant patient numbers or request UUID references; no NIN lookup. Omit status for all four statuses. created_from and created_to are inclusive, timezone-aware ISO timestamps compared as instants. Orders created_at DESC, uid DESC; offset defaults to 0 and limit to 20 (1–100). Summaries exclude proposals, NIN values, evidence and proposal hashes. Use protected request detail before cancellation. Pending means no decision, not review started.",
+        "operationId": "tenant_request_history_api_v1_patients_identity_correction_requests_get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": ["pending", "approved", "rejected", "cancelled"],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "created_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Created From"
+            }
+          },
+          {
+            "name": "created_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Created To"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "patient_uid",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Patient Uid"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Literal patient name, tenant number or request UUID search; no NIN lookup.",
+              "title": "Q"
+            },
+            "description": "Literal patient name, tenant number or request UUID search; no NIN lookup."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_TenantCorrectionPage_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Structured VALIDATION_ERROR; submitted patient input is omitted."
+          },
+          "403": {
+            "description": "Missing required permission."
+          },
+          "404": {
+            "description": "Patient or request absent or outside the permitted tenant scope."
+          },
+          "409": {
+            "description": "Structured revision, lifecycle, identifier or retry conflict; no partial mutation.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": "error",
+                  "code": "PROFILE_REVISION_CONFLICT",
+                  "message": "Profile changed. Reload it before editing.",
+                  "request_id": "11111111-1111-4111-8111-111111111111"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patients/{patient_uid}/profile": {
+      "get": {
+        "tags": ["patient"],
+        "summary": "Get Profile",
+        "description": "Requires `patients.read`. Returns only the active current-tenant profile, record IDs, profile/identity revisions and legacy reconciliation state.",
+        "operationId": "get_profile_api_v1_patients__patient_uid__profile_get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Patient Uid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_TenantProfileResult_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Structured VALIDATION_ERROR; submitted patient input is omitted."
+          },
+          "403": {
+            "description": "Missing required permission."
+          },
+          "404": {
+            "description": "Patient or request absent or outside the permitted tenant scope."
+          },
+          "409": {
+            "description": "Structured revision, lifecycle, identifier or retry conflict; no partial mutation.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": "error",
+                  "code": "PROFILE_REVISION_CONFLICT",
+                  "message": "Profile changed. Reload it before editing.",
+                  "request_id": "11111111-1111-4111-8111-111111111111"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": ["patient"],
+        "summary": "Patch Profile",
+        "description": "Requires `patients.read` and `patients.profile.update` (both). Updates current-tenant supplemental data only using explicit record operations, expected_revision and a UUID request_key. Identity and link fields are forbidden. Stale edits return 409.",
+        "operationId": "patch_profile_api_v1_patients__patient_uid__profile_patch",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Patient Uid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfilePatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_TenantProfileResult_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Structured VALIDATION_ERROR; submitted patient input is omitted."
+          },
+          "403": {
+            "description": "Missing required permission."
+          },
+          "404": {
+            "description": "Patient or request absent or outside the permitted tenant scope."
+          },
+          "409": {
+            "description": "Structured revision, lifecycle, identifier or retry conflict; no partial mutation.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": "error",
+                  "code": "PROFILE_REVISION_CONFLICT",
+                  "message": "Profile changed. Reload it before editing.",
+                  "request_id": "11111111-1111-4111-8111-111111111111"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patients/{patient_uid}/identity-correction-requests": {
+      "post": {
+        "tags": ["patient"],
+        "summary": "Request Correction",
+        "description": "Requires `patients.read` and `patient_corrections.create` (both). Creates an audited proposal for an active current-tenant patient; effective global identity is unchanged. UUID request_key supports safe retries. NIN is masked in the result.",
+        "operationId": "request_correction_api_v1_patients__patient_uid__identity_correction_requests_post",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Patient Uid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectionCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_CorrectionResult_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Structured VALIDATION_ERROR; submitted patient input is omitted."
+          },
+          "403": {
+            "description": "Missing required permission."
+          },
+          "404": {
+            "description": "Patient or request absent or outside the permitted tenant scope."
+          },
+          "409": {
+            "description": "Structured revision, lifecycle, identifier or retry conflict; no partial mutation.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": "error",
+                  "code": "PROFILE_REVISION_CONFLICT",
+                  "message": "Profile changed. Reload it before editing.",
+                  "request_id": "11111111-1111-4111-8111-111111111111"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": ["patient"],
+        "summary": "List Requests",
+        "description": "Requires `patients.read` and `patient_corrections.read` (both). Lists only this tenant's requests for its active linked patient, with masked NIN and safe decision outcomes.",
+        "operationId": "list_requests_api_v1_patients__patient_uid__identity_correction_requests_get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Patient Uid"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": ["pending", "approved", "rejected", "cancelled"],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "created_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Created From"
+            }
+          },
+          {
+            "name": "created_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Created To"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_CorrectionPage_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Structured VALIDATION_ERROR; submitted patient input is omitted."
+          },
+          "403": {
+            "description": "Missing required permission."
+          },
+          "404": {
+            "description": "Patient or request absent or outside the permitted tenant scope."
+          },
+          "409": {
+            "description": "Structured revision, lifecycle, identifier or retry conflict; no partial mutation.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": "error",
+                  "code": "PROFILE_REVISION_CONFLICT",
+                  "message": "Profile changed. Reload it before editing.",
+                  "request_id": "11111111-1111-4111-8111-111111111111"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patients/{patient_uid}/identity-correction-requests/{request_uid}": {
+      "get": {
+        "tags": ["patient"],
+        "summary": "Tenant Request Detail",
+        "description": "Requires `patients.read` and `patient_corrections.read` (both). Returns a protected detail of this tenant's request for an active linked patient. Proposed NIN is masked; other tenants' requests are excluded.",
+        "operationId": "tenant_request_detail_api_v1_patients__patient_uid__identity_correction_requests__request_uid__get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Patient Uid"
+            }
+          },
+          {
+            "name": "request_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Uid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_CorrectionResult_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Structured VALIDATION_ERROR; submitted patient input is omitted."
+          },
+          "403": {
+            "description": "Missing required permission."
+          },
+          "404": {
+            "description": "Patient or request absent or outside the permitted tenant scope."
+          },
+          "409": {
+            "description": "Structured revision, lifecycle, identifier or retry conflict; no partial mutation.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": "error",
+                  "code": "PROFILE_REVISION_CONFLICT",
+                  "message": "Profile changed. Reload it before editing.",
+                  "request_id": "11111111-1111-4111-8111-111111111111"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patients/{patient_uid}/identity-correction-requests/{request_uid}/cancel": {
+      "post": {
+        "tags": ["patient"],
+        "summary": "Cancel Request",
+        "description": "Requires `patients.read` and `patient_corrections.cancel` (both). Cancels a pending request originating in the current tenant, using expected_revision, proposal_hash and UUID request_key; leaves identity unchanged.",
+        "operationId": "cancel_request_api_v1_patients__patient_uid__identity_correction_requests__request_uid__cancel_post",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Patient Uid"
+            }
+          },
+          {
+            "name": "request_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Uid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectionDecision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_CorrectionResult_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Structured VALIDATION_ERROR; submitted patient input is omitted."
+          },
+          "403": {
+            "description": "Missing required permission."
+          },
+          "404": {
+            "description": "Patient or request absent or outside the permitted tenant scope."
+          },
+          "409": {
+            "description": "Structured revision, lifecycle, identifier or retry conflict; no partial mutation.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": "error",
+                  "code": "PROFILE_REVISION_CONFLICT",
+                  "message": "Profile changed. Reload it before editing.",
+                  "request_id": "11111111-1111-4111-8111-111111111111"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/platform/patient-identity-corrections": {
+      "get": {
+        "tags": ["patient", "platform"],
+        "summary": "Platform Queue",
+        "description": "Requires `platform_patient_corrections.read` and platform authentication. Returns a paginated status/date-filtered internal queue without proposals, NIN or evidence.",
+        "operationId": "platform_queue_api_v1_platform_patient_identity_corrections_get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": ["pending", "approved", "rejected", "cancelled"],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "created_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Created From"
+            }
+          },
+          {
+            "name": "created_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Created To"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_CorrectionPage_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Structured VALIDATION_ERROR; submitted patient input is omitted."
+          },
+          "403": {
+            "description": "Missing required permission."
+          },
+          "404": {
+            "description": "Patient or request absent or outside the permitted tenant scope."
+          },
+          "409": {
+            "description": "Structured revision, lifecycle, identifier or retry conflict; no partial mutation.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": "error",
+                  "code": "PROFILE_REVISION_CONFLICT",
+                  "message": "Profile changed. Reload it before editing.",
+                  "request_id": "11111111-1111-4111-8111-111111111111"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["patient", "platform"],
+        "summary": "Internal Request",
+        "description": "Requires `platform_patient_corrections.create` and platform authentication. Creates an internal- origin correction proposal with reason and verification context; does not apply it or invent a tenant context.",
+        "operationId": "internal_request_api_v1_platform_patient_identity_corrections_post",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InternalCorrectionCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_CorrectionResult_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Structured VALIDATION_ERROR; submitted patient input is omitted."
+          },
+          "403": {
+            "description": "Missing required permission."
+          },
+          "404": {
+            "description": "Patient or request absent or outside the permitted tenant scope."
+          },
+          "409": {
+            "description": "Structured revision, lifecycle, identifier or retry conflict; no partial mutation.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": "error",
+                  "code": "PROFILE_REVISION_CONFLICT",
+                  "message": "Profile changed. Reload it before editing.",
+                  "request_id": "11111111-1111-4111-8111-111111111111"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/platform/patient-identity-corrections/{request_uid}": {
+      "get": {
+        "tags": ["patient", "platform"],
+        "summary": "Review Request",
+        "description": "Requires `platform_patient_corrections.read` and platform authentication. Protected review detail includes current identity, original proposal (including NIN), reason, verification context, revisions and demographic candidate UIDs. Do not log or persist this response in shared caches.",
+        "operationId": "review_request_api_v1_platform_patient_identity_corrections__request_uid__get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Uid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_CorrectionResult_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Structured VALIDATION_ERROR; submitted patient input is omitted."
+          },
+          "403": {
+            "description": "Missing required permission."
+          },
+          "404": {
+            "description": "Patient or request absent or outside the permitted tenant scope."
+          },
+          "409": {
+            "description": "Structured revision, lifecycle, identifier or retry conflict; no partial mutation.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": "error",
+                  "code": "PROFILE_REVISION_CONFLICT",
+                  "message": "Profile changed. Reload it before editing.",
+                  "request_id": "11111111-1111-4111-8111-111111111111"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/platform/patient-identity-corrections/{request_uid}/approve": {
+      "post": {
+        "tags": ["patient", "platform"],
+        "summary": "Approve Request",
+        "description": "Requires `platform_patient_corrections.read` and `platform_patient_corrections.review` (both) plus platform authentication. Atomically applies the exact proposal_hash at its base identity revision, acknowledges current demographic candidates, rechecks NIN uniqueness and records a reason. UUID request_key makes identical retries safe; stale/already-decided requests return 409.",
+        "operationId": "approve_request_api_v1_platform_patient_identity_corrections__request_uid__approve_post",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Uid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectionDecision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_CorrectionResult_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Structured VALIDATION_ERROR; submitted patient input is omitted."
+          },
+          "403": {
+            "description": "Missing required permission."
+          },
+          "404": {
+            "description": "Patient or request absent or outside the permitted tenant scope."
+          },
+          "409": {
+            "description": "Structured revision, lifecycle, identifier or retry conflict; no partial mutation.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": "error",
+                  "code": "PROFILE_REVISION_CONFLICT",
+                  "message": "Profile changed. Reload it before editing.",
+                  "request_id": "11111111-1111-4111-8111-111111111111"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/platform/patient-identity-corrections/{request_uid}/reject": {
+      "post": {
+        "tags": ["patient", "platform"],
+        "summary": "Reject Request",
+        "description": "Requires `platform_patient_corrections.read` and `platform_patient_corrections.review` (both) plus platform authentication. Rejects a pending proposal with a reason and revision/hash confirmation; changes no identity fields and safely replays identical UUID request_key retries.",
+        "operationId": "reject_request_api_v1_platform_patient_identity_corrections__request_uid__reject_post",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Uid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectionDecision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_CorrectionResult_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Structured VALIDATION_ERROR; submitted patient input is omitted."
+          },
+          "403": {
+            "description": "Missing required permission."
+          },
+          "404": {
+            "description": "Patient or request absent or outside the permitted tenant scope."
+          },
+          "409": {
+            "description": "Structured revision, lifecycle, identifier or retry conflict; no partial mutation.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": "error",
+                  "code": "PROFILE_REVISION_CONFLICT",
+                  "message": "Profile changed. Reload it before editing.",
+                  "request_id": "11111111-1111-4111-8111-111111111111"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/patients": {
       "get": {
         "tags": ["patient"],
         "summary": "Tenant Patients",
-        "description": "Requires `patients.read`. Lists patients linked to the current tenant.",
+        "description": "Requires `patients.read`. Lists active patients with active links to the current tenant, across its branches. Search q matches names, full name, tenant patient number or imported number. The NIN filter uses an active identifier hash. Filters combine with AND; order is link created_at descending then UID descending.",
         "operationId": "tenant_patients_api_v1_patients_get",
         "security": [
           {
@@ -1477,7 +2605,7 @@
       "get": {
         "tags": ["patient"],
         "summary": "Registry Search",
-        "description": "Requires `patient.registry_search`. Searches the patient registry for matching patients.",
+        "description": "Requires `patient.registry_search`. Searches non-deleted global patient identities; returns only active current-tenant link metadata. An empty link array means no active link here. Deleted identifiers are excluded. Results are limited to ten, ordered by identity created_at descending then UID descending.",
         "operationId": "registry_search_api_v1_patients_registry_search_get",
         "security": [
           {
@@ -1643,7 +2771,7 @@
       "post": {
         "tags": ["patient"],
         "summary": "Check Existing",
-        "description": "Requires `patient.registry_search`. Checks for an existing patient using the supplied biographical details.",
+        "description": "Requires `patient.registry_search`. Checks global identity matches using NIN, falling back to literal case-insensitive names, date of birth and gender when NIN is absent or unmatched. Candidate tenant links include only the current tenant; no link is null. Truncated or excessive matches are ambiguous and return no candidates. A matching NIN with conflicting bio returns 409 PATIENT_IDENTITY_CONFLICT; correct the supplied details or request a records review. Matching confidence is not identity verification.",
         "operationId": "check_existing_api_v1_patients_check_existing_post",
         "requestBody": {
           "content": {
@@ -1688,17 +2816,52 @@
       "post": {
         "tags": ["patient"],
         "summary": "Register",
-        "description": "Requires `patient.register`. Registers a patient for the current tenant.",
+        "description": "Requires `patient.register`. Creates a global patient identity, optional supplemental details and a link with a patient number in the current tenant, in one transaction. No branch association or visit is created. An existing active NIN returns 409. Supplemental sections are optional; contact phone fields may be null. Emergency role and priority are determined by the submitted section. Matching is repeated before creation; all current candidates require dismissal with a reason. Stale or ambiguous decisions return 409. An optional UUID Idempotency-Key safely replays the same request for this actor and tenant; changed data with the same key returns 409. Boolean true is the default; response_format=details opts into patient_uid, patient_tenant_link_uid, patient_no and outcome. Location identifies the patient in either format. Names are trimmed and limited to 100 characters; DOB cannot exceed the current UTC date.",
         "operationId": "register_api_v1_patients_register_post",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "response_format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": ["legacy", "details"],
+              "type": "string",
+              "default": "legacy",
+              "title": "Response Format"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/PatientRegistrationPayload"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -1706,7 +2869,55 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ServerRespModel_bool_NoneType_"
+                  "$ref": "#/components/schemas/ServerRespModel_Union_bool__PatientRegistrationResult__NoneType_"
+                },
+                "examples": {
+                  "legacy": {
+                    "summary": "Default response",
+                    "value": {
+                      "message": "data retrieved!",
+                      "status": "success",
+                      "data": true
+                    }
+                  },
+                  "details": {
+                    "summary": "response_format=details",
+                    "value": {
+                      "message": "data retrieved!",
+                      "status": "success",
+                      "data": {
+                        "patient_uid": "11111111-1111-4111-8111-111111111111",
+                        "patient_tenant_link_uid": "22222222-2222-4222-8222-222222222222",
+                        "patient_no": "CAR/DEMO/1",
+                        "outcome": "created"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "Patient profile location; reading it requires patients.read.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Structured identity, duplicate-decision, or retry conflict.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": "error",
+                  "code": "PATIENT_IDENTITY_CONFLICT",
+                  "message": "The supplied identity details do not match this patient. Correct the details or request a records review.",
+                  "details": {
+                    "mismatched_fields": ["date_of_birth"],
+                    "next_action": "review_identity"
+                  },
+                  "request_id": "33333333-3333-4333-8333-333333333333"
                 }
               }
             }
@@ -1721,19 +2932,14 @@
               }
             }
           }
-        },
-        "security": [
-          {
-            "AccessTokenBearer": []
-          }
-        ]
+        }
       }
     },
     "/api/v1/patients/{patient_uid}/link-to-tenant": {
       "post": {
         "tags": ["patient"],
         "summary": "Lint To Tenant",
-        "description": "Requires `patient.register`. Links an existing registry patient to the current tenant.",
+        "description": "Requires `patient.register`. Links an existing registry patient to the current tenant. Repeated linking returns the existing result with 200 without allocating another patient number. An optional UUID Idempotency-Key scopes retries to the caller, tenant and operation; changed data with the same key returns 409. New links require bio, identity_confirmed=true and confirmation_method in the body. The server compares name, DOB, gender and any supplied NIN, and records the staff attestation; no external identifier verification is performed. Missing confirmation or mismatched identity returns 409. Returns boolean true by default; response_format=details returns patient/link identifiers, patient_no and outcome. Reading Location still requires `patients.read`.",
         "operationId": "lint_to_tenant_api_v1_patients__patient_uid__link_to_tenant_post",
         "security": [
           {
@@ -1750,15 +2956,108 @@
               "format": "uuid",
               "title": "Patient Uid"
             }
+          },
+          {
+            "name": "response_format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": ["legacy", "details"],
+              "type": "string",
+              "default": "legacy",
+              "title": "Response Format"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/PatientLinkConfirmationPayload"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ServerRespModel_bool_NoneType_"
+                  "$ref": "#/components/schemas/ServerRespModel_Union_bool__PatientRegistrationResult__NoneType_"
+                },
+                "examples": {
+                  "legacy": {
+                    "summary": "Default response",
+                    "value": {
+                      "message": "Patient linked!",
+                      "status": "success",
+                      "data": true
+                    }
+                  },
+                  "details": {
+                    "summary": "response_format=details",
+                    "value": {
+                      "message": "Patient linked!",
+                      "status": "success",
+                      "data": {
+                        "patient_uid": "11111111-1111-4111-8111-111111111111",
+                        "patient_tenant_link_uid": "22222222-2222-4222-8222-222222222222",
+                        "patient_no": "CAR/DEMO/1",
+                        "outcome": "linked"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "Patient profile location; reading it requires patients.read.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Structured identity, duplicate-decision, or retry conflict.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": "error",
+                  "code": "PATIENT_IDENTITY_CONFLICT",
+                  "message": "The supplied identity details do not match this patient. Correct the details or request a records review.",
+                  "details": {
+                    "mismatched_fields": ["date_of_birth"],
+                    "next_action": "review_identity"
+                  },
+                  "request_id": "33333333-3333-4333-8333-333333333333"
                 }
               }
             }
@@ -1780,7 +3079,7 @@
       "get": {
         "tags": ["patient"],
         "summary": "Get Patient",
-        "description": "Requires `patients.read`. Returns details of a patient linked to the current tenant.",
+        "description": "Requires `patients.read`. Returns effective identity and current-tenant supplemental data only, with profile/identity revisions and explicit legacy reconciliation state.",
         "operationId": "get_patient_api_v1_patients__patient_uid__get",
         "security": [
           {
@@ -9053,6 +10352,345 @@
         "type": "object",
         "title": "ConfigureBranchHealthcareServicePayload"
       },
+      "CorrectionCreate": {
+        "properties": {
+          "request_key": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Key"
+          },
+          "base_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Base Revision"
+          },
+          "changes": {
+            "$ref": "#/components/schemas/IdentityChanges"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 10,
+            "title": "Reason"
+          },
+          "verification_method": {
+            "type": "string",
+            "enum": ["patient_or_guardian", "identity_document", "facility_record"],
+            "title": "Verification Method"
+          },
+          "verification_reference": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verification Reference"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["request_key", "base_revision", "changes", "reason", "verification_method"],
+        "title": "CorrectionCreate",
+        "examples": [
+          {
+            "base_revision": 1,
+            "changes": {
+              "last_name": "Corrected"
+            },
+            "reason": "Correct surname against supplied record",
+            "request_key": "22222222-2222-4222-8222-222222222222",
+            "verification_method": "facility_record"
+          }
+        ]
+      },
+      "CorrectionDecision": {
+        "properties": {
+          "request_key": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Key"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Expected Revision"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 10,
+            "title": "Reason"
+          },
+          "proposal_hash": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 64,
+            "title": "Proposal Hash",
+            "description": "Exact opaque proposal_hash from request detail."
+          },
+          "reviewed_candidate_uids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Reviewed Candidate Uids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["request_key", "expected_revision", "reason", "proposal_hash"],
+        "title": "CorrectionDecision",
+        "examples": [
+          {
+            "expected_revision": 1,
+            "proposal_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+            "reason": "Reviewed the exact proposal against supplied record",
+            "request_key": "33333333-3333-4333-8333-333333333333",
+            "reviewed_candidate_uids": []
+          }
+        ]
+      },
+      "CorrectionPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CorrectionResult"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["items", "total", "offset", "limit"],
+        "title": "CorrectionPage"
+      },
+      "CorrectionPatientSummary": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "patient_no": {
+            "type": "string",
+            "title": "Patient No"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["uid", "display_name", "patient_no"],
+        "title": "CorrectionPatientSummary"
+      },
+      "CorrectionResult": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          },
+          "patient_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Uid"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "base_revision": {
+            "type": "integer",
+            "title": "Base Revision"
+          },
+          "current_identity_revision": {
+            "type": "integer",
+            "title": "Current Identity Revision"
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["pending", "approved", "rejected", "cancelled"],
+            "title": "Status"
+          },
+          "origin": {
+            "type": "string",
+            "enum": ["tenant", "platform"],
+            "title": "Origin"
+          },
+          "changes": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changes"
+          },
+          "current_identity": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Identity"
+          },
+          "proposal_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposal Hash"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "verification_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verification Method"
+          },
+          "verification_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verification Reference"
+          },
+          "decision_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Reason"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "demographic_review_ambiguous": {
+            "type": "boolean",
+            "title": "Demographic Review Ambiguous",
+            "default": false
+          },
+          "demographic_candidate_uids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Demographic Candidate Uids"
+          },
+          "allowed_actions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Allowed Actions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "uid",
+          "patient_uid",
+          "revision",
+          "base_revision",
+          "current_identity_revision",
+          "stale",
+          "status",
+          "origin",
+          "created_at",
+          "decided_at"
+        ],
+        "title": "CorrectionResult"
+      },
+      "CorrectionSubmitterSummary": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["uid", "display_name"],
+        "title": "CorrectionSubmitterSummary"
+      },
       "CreateAdmissionPayload": {
         "properties": {
           "patient_uid": {
@@ -10767,6 +12405,152 @@
         ],
         "title": "HospitalTypeEnum"
       },
+      "IdentityChanges": {
+        "properties": {
+          "first_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Name"
+          },
+          "last_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Name"
+          },
+          "other_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other Name"
+          },
+          "date_of_birth": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Of Birth"
+          },
+          "gender": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GenderEnum"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nin"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "IdentityChanges"
+      },
+      "InternalCorrectionCreate": {
+        "properties": {
+          "request_key": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Key"
+          },
+          "base_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Base Revision"
+          },
+          "changes": {
+            "$ref": "#/components/schemas/IdentityChanges"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 10,
+            "title": "Reason"
+          },
+          "verification_method": {
+            "type": "string",
+            "enum": ["patient_or_guardian", "identity_document", "facility_record"],
+            "title": "Verification Method"
+          },
+          "verification_reference": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verification Reference"
+          },
+          "patient_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Uid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_key",
+          "base_revision",
+          "changes",
+          "reason",
+          "verification_method",
+          "patient_uid"
+        ],
+        "title": "InternalCorrectionCreate",
+        "examples": [
+          {
+            "base_revision": 1,
+            "changes": {
+              "last_name": "Corrected"
+            },
+            "patient_uid": "11111111-1111-4111-8111-111111111111",
+            "reason": "Correct surname against supplied record",
+            "request_key": "22222222-2222-4222-8222-222222222222",
+            "verification_method": "facility_record"
+          }
+        ]
+      },
       "LinkedTenantPatientDetails": {
         "properties": {
           "uid": {
@@ -10815,6 +12599,23 @@
           },
           "patient": {
             "$ref": "#/components/schemas/PatientProfileItem"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          },
+          "identity_revision": {
+            "type": "integer",
+            "title": "Identity Revision",
+            "default": 1
           }
         },
         "type": "object",
@@ -11157,22 +12958,55 @@
         "properties": {
           "address": {
             "type": "string",
+            "minLength": 1,
             "title": "Address"
           },
           "lga": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Lga"
           },
           "state": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "State"
           },
           "country": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Country"
           },
           "zip_code": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Zip Code"
           },
           "is_current": {
@@ -11181,23 +13015,28 @@
           }
         },
         "type": "object",
-        "required": ["address", "lga", "state", "country", "zip_code", "is_current"],
+        "required": ["address", "is_current"],
         "title": "PatientAddressPayload"
       },
       "PatientBioPayload": {
         "properties": {
           "first_name": {
             "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
             "title": "First Name"
           },
           "last_name": {
             "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
             "title": "Last Name"
           },
           "other_name": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 100
               },
               {
                 "type": "null"
@@ -11227,14 +13066,23 @@
         },
         "type": "object",
         "required": ["first_name", "last_name", "date_of_birth", "gender"],
-        "title": "PatientBioPayload"
+        "title": "PatientBioPayload",
+        "examples": [
+          {
+            "date_of_birth": "2000-01-01",
+            "first_name": "Synthetic",
+            "gender": "male",
+            "last_name": "Patient"
+          }
+        ]
       },
       "PatientContactDetails": {
         "properties": {
           "email": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 255
               },
               {
                 "type": "null"
@@ -11245,7 +13093,8 @@
           "primary_phone": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 20
               },
               {
                 "type": "null"
@@ -11256,7 +13105,8 @@
           "secondary_phone": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 20
               },
               {
                 "type": "null"
@@ -11265,20 +13115,12 @@
             "title": "Secondary Phone"
           },
           "is_primary": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "boolean",
             "title": "Is Primary",
             "default": true
           }
         },
         "type": "object",
-        "required": ["email", "primary_phone", "secondary_phone"],
         "title": "PatientContactDetails"
       },
       "PatientContactPayload": {
@@ -11286,7 +13128,8 @@
           "email": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 255
               },
               {
                 "type": "null"
@@ -11297,7 +13140,8 @@
           "primary_phone": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 20
               },
               {
                 "type": "null"
@@ -11308,7 +13152,8 @@
           "secondary_phone": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 20
               },
               {
                 "type": "null"
@@ -11317,20 +13162,12 @@
             "title": "Secondary Phone"
           },
           "is_primary": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "boolean",
             "title": "Is Primary",
             "default": true
           }
         },
         "type": "object",
-        "required": ["email", "primary_phone", "secondary_phone"],
         "title": "PatientContactPayload"
       },
       "PatientContactPersonDetails": {
@@ -11375,7 +13212,8 @@
           "email": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 255
               },
               {
                 "type": "null"
@@ -11397,7 +13235,6 @@
         },
         "type": "object",
         "required": [
-          "role",
           "priority",
           "full_name",
           "relationship_to_patient",
@@ -11424,31 +13261,53 @@
             ]
           },
           "priority": {
-            "type": "integer",
-            "maximum": 1,
-            "minimum": 2,
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2,
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Priority"
           },
           "full_name": {
             "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
             "title": "Full Name"
           },
           "relationship_to_patient": {
             "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
             "title": "Relationship To Patient"
           },
           "primary_phone": {
             "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
             "title": "Primary Phone"
           },
           "secondary_phone": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Secondary Phone"
           },
           "email": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 255
               },
               {
                 "type": "null"
@@ -11469,13 +13328,7 @@
           }
         },
         "type": "object",
-        "required": [
-          "role",
-          "full_name",
-          "relationship_to_patient",
-          "primary_phone",
-          "secondary_phone"
-        ],
+        "required": ["full_name", "relationship_to_patient", "primary_phone"],
         "title": "PatientEmergencyContactPayload"
       },
       "PatientExistenceCheckResult": {
@@ -11505,7 +13358,48 @@
         },
         "type": "object",
         "required": ["exists"],
-        "title": "PatientExistenceCheckResult"
+        "title": "PatientExistenceCheckResult",
+        "examples": [
+          {
+            "candidates": [],
+            "exists": false
+          },
+          {
+            "candidates": [
+              {
+                "created_at": "2026-11-29T09:00:00Z",
+                "date_of_birth": "2000-01-01",
+                "first_name": "Synthetic",
+                "gender": "male",
+                "last_name": "Patient",
+                "uid": "11111111-1111-4111-8111-111111111111",
+                "updated_at": "2026-11-29T09:00:00Z"
+              }
+            ],
+            "confidence": "possible",
+            "exists": true
+          },
+          {
+            "candidates": [
+              {
+                "created_at": "2026-11-29T09:00:00Z",
+                "date_of_birth": "2000-01-01",
+                "first_name": "Synthetic",
+                "gender": "male",
+                "last_name": "Patient",
+                "uid": "11111111-1111-4111-8111-111111111111",
+                "updated_at": "2026-11-29T09:00:00Z"
+              }
+            ],
+            "confidence": "confirmed",
+            "exists": true
+          },
+          {
+            "candidates": [],
+            "confidence": "ambiguous",
+            "exists": true
+          }
+        ]
       },
       "PatientInsuranceDetails": {
         "properties": {
@@ -11559,18 +13453,44 @@
         "properties": {
           "insurance_type": {
             "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
             "title": "Insurance Type"
           },
           "provider_name": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Provider Name"
           },
           "enrollee_id": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Enrollee Id"
           },
           "plan_name": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Plan Name"
           },
           "is_primary": {
@@ -11579,7 +13499,7 @@
           }
         },
         "type": "object",
-        "required": ["insurance_type", "provider_name", "enrollee_id", "plan_name", "is_primary"],
+        "required": ["insurance_type", "is_primary"],
         "title": "PatientInsurancePayload"
       },
       "PatientItem": {
@@ -11641,12 +13561,58 @@
         ],
         "title": "PatientItem"
       },
+      "PatientLinkConfirmationPayload": {
+        "properties": {
+          "bio": {
+            "$ref": "#/components/schemas/PatientBioPayload"
+          },
+          "identity_confirmed": {
+            "type": "boolean",
+            "const": true,
+            "title": "Identity Confirmed"
+          },
+          "confirmation_method": {
+            "type": "string",
+            "enum": ["patient_or_guardian", "identity_document", "facility_record"],
+            "title": "Confirmation Method"
+          },
+          "confirmation_note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmation Note"
+          }
+        },
+        "type": "object",
+        "required": ["bio", "identity_confirmed", "confirmation_method"],
+        "title": "PatientLinkConfirmationPayload",
+        "examples": [
+          {
+            "bio": {
+              "date_of_birth": "2000-01-01",
+              "first_name": "Synthetic",
+              "gender": "male",
+              "last_name": "Patient"
+            },
+            "confirmation_method": "patient_or_guardian",
+            "confirmation_note": "Patient or guardian confirmed these details.",
+            "identity_confirmed": true
+          }
+        ]
+      },
       "PatientPersonalDetails": {
         "properties": {
           "nationality": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 100
               },
               {
                 "type": "null"
@@ -11657,7 +13623,8 @@
           "state_of_origin": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 100
               },
               {
                 "type": "null"
@@ -11668,7 +13635,8 @@
           "lga_of_origin": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 100
               },
               {
                 "type": "null"
@@ -11679,7 +13647,8 @@
           "religion": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 100
               },
               {
                 "type": "null"
@@ -11690,7 +13659,8 @@
           "occupation": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 150
               },
               {
                 "type": "null"
@@ -11701,7 +13671,8 @@
           "education_level": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 200
               },
               {
                 "type": "null"
@@ -11718,7 +13689,8 @@
           "nationality": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 100
               },
               {
                 "type": "null"
@@ -11729,7 +13701,8 @@
           "state_of_origin": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 100
               },
               {
                 "type": "null"
@@ -11740,7 +13713,8 @@
           "lga_of_origin": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 100
               },
               {
                 "type": "null"
@@ -11751,7 +13725,8 @@
           "religion": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 100
               },
               {
                 "type": "null"
@@ -11762,7 +13737,8 @@
           "occupation": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 150
               },
               {
                 "type": "null"
@@ -11773,7 +13749,8 @@
           "education_level": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 200
               },
               {
                 "type": "null"
@@ -11968,8 +13945,20 @@
               "format": "uuid"
             },
             "type": "array",
-            "title": "Dismissed Candidate Uids",
-            "default": []
+            "maxItems": 100,
+            "title": "Dismissed Candidate Uids"
+          },
+          "dismissal_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dismissal Reason"
           },
           "was_ambiguous_check": {
             "type": "boolean",
@@ -11980,6 +13969,40 @@
         "type": "object",
         "required": ["bio"],
         "title": "PatientRegistrationPayload"
+      },
+      "PatientRegistrationResult": {
+        "properties": {
+          "patient_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Uid"
+          },
+          "patient_tenant_link_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Tenant Link Uid"
+          },
+          "patient_no": {
+            "type": "string",
+            "title": "Patient No"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": ["created", "linked", "already_linked"],
+            "title": "Outcome"
+          }
+        },
+        "type": "object",
+        "required": ["patient_uid", "patient_tenant_link_uid", "patient_no", "outcome"],
+        "title": "PatientRegistrationResult",
+        "examples": [
+          {
+            "outcome": "created",
+            "patient_no": "CAR/DEMO/1",
+            "patient_tenant_link_uid": "22222222-2222-4222-8222-222222222222",
+            "patient_uid": "11111111-1111-4111-8111-111111111111"
+          }
+        ]
       },
       "PatientSearchResultItem": {
         "properties": {
@@ -12051,7 +14074,28 @@
           "date_of_birth",
           "gender"
         ],
-        "title": "PatientSearchResultItem"
+        "title": "PatientSearchResultItem",
+        "examples": [
+          {
+            "created_at": "2026-11-29T09:00:00Z",
+            "date_of_birth": "2000-01-01",
+            "first_name": "Synthetic",
+            "gender": "male",
+            "last_name": "Patient",
+            "uid": "11111111-1111-4111-8111-111111111111",
+            "updated_at": "2026-11-29T09:00:00Z"
+          },
+          {
+            "created_at": "2026-11-29T09:00:00Z",
+            "date_of_birth": "2000-01-01",
+            "first_name": "Synthetic",
+            "gender": "male",
+            "last_name": "Patient",
+            "patient_tenant_links": [],
+            "uid": "11111111-1111-4111-8111-111111111111",
+            "updated_at": "2026-11-29T09:00:00Z"
+          }
+        ]
       },
       "PatientTenantLinkItem": {
         "properties": {
@@ -12190,6 +14234,85 @@
         "type": "object",
         "required": ["permission_uid", "is_granted"],
         "title": "PermissionOverrideItem"
+      },
+      "PersonalWrite": {
+        "properties": {
+          "nationality": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nationality"
+          },
+          "state_of_origin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State Of Origin"
+          },
+          "lga_of_origin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lga Of Origin"
+          },
+          "religion": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Religion"
+          },
+          "occupation": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 150
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occupation"
+          },
+          "education_level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Education Level"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PersonalWrite"
       },
       "PlatformSubscriptionHistoryItemModel": {
         "properties": {
@@ -12935,6 +15058,324 @@
         ],
         "title": "PractitionerAvailabilityItem"
       },
+      "ProfileAddressRecord": {
+        "properties": {
+          "address": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Address"
+          },
+          "lga": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lga"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "zip_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zip Code"
+          },
+          "is_current": {
+            "type": "boolean",
+            "title": "Is Current"
+          },
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["address", "is_current", "uid"],
+        "title": "ProfileAddressRecord"
+      },
+      "ProfileContactPersonRecord": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": ["next_of_kin", "emergency_contact"],
+            "title": "Role"
+          },
+          "priority": {
+            "type": "integer",
+            "maximum": 2,
+            "minimum": 1,
+            "title": "Priority"
+          },
+          "full_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Full Name"
+          },
+          "relationship_to_patient": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Relationship To Patient"
+          },
+          "primary_phone": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Primary Phone"
+          },
+          "secondary_phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Secondary Phone"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "street_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Street Address"
+          },
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "role",
+          "priority",
+          "full_name",
+          "relationship_to_patient",
+          "primary_phone",
+          "uid"
+        ],
+        "title": "ProfileContactPersonRecord"
+      },
+      "ProfileContactRecord": {
+        "properties": {
+          "email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "primary_phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primary Phone"
+          },
+          "secondary_phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Secondary Phone"
+          },
+          "is_primary": {
+            "type": "boolean",
+            "title": "Is Primary",
+            "default": true
+          },
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["uid"],
+        "title": "ProfileContactRecord"
+      },
+      "ProfileInsuranceRecord": {
+        "properties": {
+          "insurance_type": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Insurance Type"
+          },
+          "provider_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Name"
+          },
+          "enrollee_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enrollee Id"
+          },
+          "plan_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Name"
+          },
+          "is_primary": {
+            "type": "boolean",
+            "title": "Is Primary"
+          },
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["insurance_type", "is_primary", "uid"],
+        "title": "ProfileInsuranceRecord"
+      },
+      "ProfilePatch": {
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Expected Revision"
+          },
+          "request_key": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Key"
+          },
+          "operations": {
+            "items": {
+              "$ref": "#/components/schemas/RecordOperation"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Operations"
+          },
+          "personal_detail": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PersonalWrite"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["expected_revision", "request_key"],
+        "title": "ProfilePatch",
+        "examples": [
+          {
+            "expected_revision": 0,
+            "operations": [
+              {
+                "operation": "add",
+                "section": "contacts",
+                "values": {
+                  "email": "synthetic@example.test"
+                }
+              }
+            ],
+            "request_key": "11111111-1111-4111-8111-111111111111"
+          }
+        ]
+      },
       "ProvisionTenantModel": {
         "properties": {
           "tenant": {
@@ -12955,6 +15396,41 @@
         "type": "object",
         "required": ["tenant", "subscription_uid", "main_branch", "admin"],
         "title": "ProvisionTenantModel"
+      },
+      "RecordOperation": {
+        "properties": {
+          "operation": {
+            "type": "string",
+            "enum": ["add", "update", "remove"],
+            "title": "Operation"
+          },
+          "section": {
+            "type": "string",
+            "enum": ["contacts", "addresses", "contact_persons", "insurances"],
+            "title": "Section"
+          },
+          "record_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Record Uid"
+          },
+          "values": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Values"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["operation", "section"],
+        "title": "RecordOperation"
       },
       "RejectTenantModel": {
         "properties": {
@@ -13297,6 +15773,52 @@
         "type": "object",
         "required": ["data", "message", "status"],
         "title": "ServerRespModel[BranchItemWithAdmin, NoneType]"
+      },
+      "ServerRespModel_CorrectionPage_NoneType_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CorrectionPage"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "type": "null",
+            "title": "Meta"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[CorrectionPage, NoneType]"
+      },
+      "ServerRespModel_CorrectionResult_NoneType_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CorrectionResult"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "type": "null",
+            "title": "Meta"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[CorrectionResult, NoneType]"
       },
       "ServerRespModel_CurrentTenantModel_NoneType_": {
         "properties": {
@@ -13707,6 +16229,29 @@
         "required": ["data", "message", "status"],
         "title": "ServerRespModel[TOTPSetupModel, NoneType]"
       },
+      "ServerRespModel_TenantCorrectionPage_NoneType_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TenantCorrectionPage"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "type": "null",
+            "title": "Meta"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[TenantCorrectionPage, NoneType]"
+      },
       "ServerRespModel_TenantDashboardStatsModel_NoneType_": {
         "properties": {
           "data": {
@@ -13729,6 +16274,29 @@
         "type": "object",
         "required": ["data", "message", "status"],
         "title": "ServerRespModel[TenantDashboardStatsModel, NoneType]"
+      },
+      "ServerRespModel_TenantProfileResult_NoneType_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TenantProfileResult"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "type": "null",
+            "title": "Meta"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[TenantProfileResult, NoneType]"
       },
       "ServerRespModel_Union_TwoFactorSecretModel__NoneType__NoneType_": {
         "properties": {
@@ -13759,6 +16327,37 @@
         "type": "object",
         "required": ["data", "message", "status"],
         "title": "ServerRespModel[Union[TwoFactorSecretModel, NoneType], NoneType]"
+      },
+      "ServerRespModel_Union_bool__PatientRegistrationResult__NoneType_": {
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/components/schemas/PatientRegistrationResult"
+              }
+            ],
+            "title": "Data"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "type": "null",
+            "title": "Meta"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[Union[bool, PatientRegistrationResult], NoneType]"
       },
       "ServerRespModel_UserProfileModel_NoneType_": {
         "properties": {
@@ -14770,6 +17369,129 @@
         ],
         "title": "TenantBranchItemModel"
       },
+      "TenantCorrectionPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TenantCorrectionSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["items", "total", "offset", "limit"],
+        "title": "TenantCorrectionPage"
+      },
+      "TenantCorrectionSummary": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          },
+          "patient_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Uid"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["pending", "approved", "rejected", "cancelled"],
+            "title": "Status"
+          },
+          "origin": {
+            "type": "string",
+            "const": "tenant",
+            "title": "Origin",
+            "default": "tenant"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "patient": {
+            "$ref": "#/components/schemas/CorrectionPatientSummary"
+          },
+          "changed_fields": {
+            "items": {
+              "type": "string",
+              "enum": ["first_name", "last_name", "other_name", "date_of_birth", "gender", "nin"]
+            },
+            "type": "array",
+            "title": "Changed Fields"
+          },
+          "decision_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Reason"
+          },
+          "submitted_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CorrectionSubmitterSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "allowed_actions": {
+            "items": {
+              "type": "string",
+              "const": "view"
+            },
+            "type": "array",
+            "title": "Allowed Actions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "uid",
+          "patient_uid",
+          "status",
+          "created_at",
+          "decided_at",
+          "patient",
+          "changed_fields",
+          "decision_reason",
+          "submitted_by"
+        ],
+        "title": "TenantCorrectionSummary"
+      },
       "TenantDashboardStatsModel": {
         "properties": {
           "branches_count": {
@@ -14788,6 +17510,123 @@
         "type": "object",
         "required": ["branches_count", "staff_count", "patients_count"],
         "title": "TenantDashboardStatsModel"
+      },
+      "TenantProfileData": {
+        "properties": {
+          "contacts": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileContactRecord"
+            },
+            "type": "array",
+            "title": "Contacts"
+          },
+          "addresses": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileAddressRecord"
+            },
+            "type": "array",
+            "title": "Addresses"
+          },
+          "contact_persons": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileContactPersonRecord"
+            },
+            "type": "array",
+            "title": "Contact Persons"
+          },
+          "insurances": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileInsuranceRecord"
+            },
+            "type": "array",
+            "title": "Insurances"
+          },
+          "personal_detail": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PersonalWrite"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "TenantProfileData"
+      },
+      "TenantProfileResult": {
+        "properties": {
+          "uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uid"
+          },
+          "patient_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Uid"
+          },
+          "patient_tenant_link_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Tenant Link Uid"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "identity_revision": {
+            "type": "integer",
+            "title": "Identity Revision"
+          },
+          "legacy_reconciliation_required": {
+            "type": "boolean",
+            "title": "Legacy Reconciliation Required"
+          },
+          "provenance": {
+            "type": "string",
+            "const": "tenant_link",
+            "title": "Provenance",
+            "default": "tenant_link"
+          },
+          "data": {
+            "$ref": "#/components/schemas/TenantProfileData"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "uid",
+          "patient_uid",
+          "patient_tenant_link_uid",
+          "revision",
+          "identity_revision",
+          "legacy_reconciliation_required",
+          "data",
+          "updated_at"
+        ],
+        "title": "TenantProfileResult"
       },
       "TwoFactorSecretModel": {
         "properties": {

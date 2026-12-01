@@ -6,6 +6,13 @@
 	import { Button } from '@cariva/ui/components/ui/button/index.js';
 	import { EmptyState } from '@cariva/ui/components/empty-state/index.js';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import Pencil from '@lucide/svelte/icons/pencil';
+	import ClipboardList from '@lucide/svelte/icons/clipboard-list';
+	import FilePenLine from '@lucide/svelte/icons/file-pen-line';
+	import { AppModals } from '$lib/store/app/modal-types';
+	import RequestList from '$lib/components/identity-corrections/request-list.svelte';
+	import { canReadCorrections, correctionSession } from '$lib/utils/identity-corrections';
+	import { profileEditSession } from '$lib/utils/patient-profile-edit';
 	import { stores } from '$lib/store/index.svelte';
 	import { PERMISSIONS } from '$lib/configs/permissions';
 	import { useFetchPatient } from '$lib/hooks/patients/use-fetch-patient';
@@ -31,8 +38,14 @@
 			stores.PermissionStore.can(PERMISSIONS.ENCOUNTERS_CREATE)
 	);
 	const canSeeAppointments = $derived(stores.PermissionStore.can(PERMISSIONS.APPOINTMENTS_READ));
+	const canSeeCorrections = $derived(canReadCorrections(stores));
 	const tab = $derived(
-		patientTab(page.url.searchParams.get('tab'), canSeeEncounters, canSeeAppointments)
+		patientTab(
+			page.url.searchParams.get('tab'),
+			canSeeEncounters,
+			canSeeAppointments,
+			canSeeCorrections
+		)
 	);
 	const canCreate = $derived(!!branch && stores.PermissionStore.can(PERMISSIONS.ENCOUNTERS_CREATE));
 	const canBook = $derived(canBookAppointments(stores, branch?.branch_uid ?? ''));
@@ -40,7 +53,8 @@
 		!canCreate &&
 			!canBook &&
 			![
-				PERMISSIONS.PATIENTS_UPDATE,
+				PERMISSIONS.PATIENTS_PROFILE_UPDATE,
+				PERMISSIONS.CORRECTIONS_CREATE,
 				PERMISSIONS.APPOINTMENTS_UPDATE,
 				PERMISSIONS.ENCOUNTERS_UPDATE,
 				PERMISSIONS.ENCOUNTERS_CLOSE
@@ -48,7 +62,10 @@
 	);
 	function changeTab(value: PatientTab) {
 		const url = new URL(page.url);
-		url.searchParams.set('tab', patientTab(value, canSeeEncounters, canSeeAppointments));
+		url.searchParams.set(
+			'tab',
+			patientTab(value, canSeeEncounters, canSeeAppointments, canSeeCorrections)
+		);
 		void goto(
 			resolve(`/(protected)/patients/[id]?${url.searchParams.toString()}`, { id: patientUid }),
 			{
@@ -67,10 +84,44 @@
 	></svelte:head
 >
 <div class="flex min-w-0 flex-col gap-4">
-	<div>
+	<div class="flex flex-wrap items-center justify-between gap-3">
 		<Button variant="ghost" href={resolve('/(protected)/patients')}
 			><ArrowLeft class="size-3" />Back to patient list</Button
 		>
+		<div class="flex flex-wrap gap-2">
+			{#if query.data && canSeeCorrections}<Button
+					variant="secondary"
+					onclick={() => {
+						if (canReadCorrections(stores)) changeTab('corrections');
+					}}><ClipboardList class="size-3" aria-hidden="true" />View requests</Button
+				>{/if}
+			{#if query.data && profileEditSession(stores)}<Button
+					variant="info"
+					onclick={() => {
+						if (query.data && profileEditSession(stores))
+							stores.AppStore.toggleModals({
+								name: AppModals.PATIENT_PROFILE_EDIT_MODAL,
+								open: true,
+								patient_uid: patientUid,
+								link_uid: query.data.uid
+							});
+					}}><Pencil class="size-3" />Update details</Button
+				>{/if}
+			{#if query.data && correctionSession(stores) && stores.PermissionStore.can(PERMISSIONS.CORRECTIONS_CREATE)}<Button
+					variant="warning"
+					onclick={() => {
+						if (
+							correctionSession(stores) &&
+							stores.PermissionStore.can(PERMISSIONS.CORRECTIONS_CREATE)
+						)
+							stores.AppStore.toggleModals({
+								name: AppModals.IDENTITY_CORRECTION_CREATE_MODAL,
+								open: true,
+								patient_uid: patientUid
+							});
+					}}><FilePenLine class="size-3" aria-hidden="true" />Request identity correction</Button
+				>{/if}
+		</div>
 	</div>
 	{#if !canRead}<EmptyState
 			title="Patient access restricted"
@@ -94,6 +145,7 @@
 						: undefined}
 				/>{/snippet}
 			{#snippet appointmentContent()}<Appointments data={query.data!} />{/snippet}
+			{#snippet correctionContent()}<RequestList patient={patientUid} />{/snippet}
 			{#snippet encounterContent()}<Encounters {patientUid} />{/snippet}
 			<PatientRecord
 				data={query.data}
@@ -102,6 +154,7 @@
 				{overview}
 				appointments={canSeeAppointments ? appointmentContent : undefined}
 				encounters={canSeeEncounters ? encounterContent : undefined}
+				corrections={canSeeCorrections ? correctionContent : undefined}
 				{readOnly}
 				{timezone}
 			/>

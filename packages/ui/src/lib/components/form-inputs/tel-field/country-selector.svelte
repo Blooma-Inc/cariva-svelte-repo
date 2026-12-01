@@ -50,7 +50,8 @@
 <div
   class={cn(
     'relative flex items-center gap-1',
-    floatingLabel && 'border-border bg-background h-14 rounded-xl border px-3 sm:h-16',
+    floatingLabel &&
+      'border-border bg-background h-[var(--field-height,3.5rem)] rounded-xl border px-3 sm:h-[var(--field-height,4rem)]',
     className
   )}
 >
@@ -125,7 +126,7 @@
       class={cn(
         'text-muted-foreground pointer-events-none absolute left-3 transition-all duration-150 ease-out select-none',
         isFloating
-          ? 'text-foreground top-3 text-xs leading-none'
+          ? 'text-foreground top-2 text-xs leading-none'
           : 'top-1/2 -translate-y-1/2 text-sm'
       )}
     >

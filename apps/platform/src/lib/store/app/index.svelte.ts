@@ -13,6 +13,7 @@ const INIT_IS_LOADING = {
 };
 
 class AppStore {
+	identityCorrectionModal = $state({ request_uid: '', patient_uid: '' });
 	rootStore: RootStore;
 
 	nonce = 0;
@@ -76,6 +77,13 @@ class AppStore {
 	 */
 	toggleModals(modal: TAppModalsAction = {}) {
 		switch (modal.name) {
+			case AppModals.IDENTITY_CORRECTION_MODAL:
+				if (modal.open)
+					this.identityCorrectionModal = {
+						request_uid: modal.request_uid,
+						patient_uid: modal.patient_uid ?? ''
+					};
+				break;
 			case '':
 				break;
 			case AppModals.DONE:

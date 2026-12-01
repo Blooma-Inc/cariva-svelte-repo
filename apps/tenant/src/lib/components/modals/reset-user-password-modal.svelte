@@ -6,8 +6,13 @@
 	import { Button } from '@cariva/ui/components/ui/button/index.js';
 	import LockKeyHoleOpenIcon from '@lucide/svelte/icons/lock-keyhole-open';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
-	import { DialogContent } from '@cariva/ui/components/ui/dialog/index.js';
-	import { Heading, Paragraph } from '@cariva/ui/components/ui/typography/index.js';
+	import {
+		DialogContent,
+		DialogTitle,
+		DialogDescription,
+		DialogHeader
+	} from '@cariva/ui/components/ui/dialog/index.js';
+	import { Paragraph } from '@cariva/ui/components/ui/typography/index.js';
 
 	const { AppStore, StaffStore } = stores;
 
@@ -21,14 +26,17 @@
 <DialogModal isOpen={AppStore.isOpen.RESET_USER_PASSWORD_MODAL} closeModal={handleClose}>
 	<DialogContent showCloseButton={false} onInteractOutside={(e) => e.preventDefault()}>
 		<div class="flex flex-col items-center justify-center gap-3 text-center">
-			<div class="flex flex-col items-center justify-center gap-1">
+			<div class="flex w-full flex-col items-center justify-center gap-1">
 				<div class="rounded-full bg-warning/25 p-3">
 					<div class="rounded-full bg-warning/30 p-2">
 						<CircleAlertIcon class="text-warning" />
 					</div>
 				</div>
-				<Heading level="h2" class="text-warning!">Reset User Password</Heading>
-				<Paragraph size="sm" muted>You're about to reset the password for</Paragraph>
+				<DialogHeader class="w-full"
+					><DialogTitle>Reset User Password</DialogTitle>
+					<DialogDescription>You're about to reset the password for</DialogDescription
+					></DialogHeader
+				>
 				<div
 					class="flex w-fit items-center justify-start gap-2 rounded-xl border bg-neutral-50 p-2"
 				>

@@ -1,4 +1,8 @@
 export enum AppModals {
+	QUICK_REGISTRATION_MODAL = 'QUICK_REGISTRATION_MODAL',
+	IDENTITY_CORRECTION_CREATE_MODAL = 'IDENTITY_CORRECTION_CREATE_MODAL',
+	IDENTITY_CORRECTION_MODAL = 'IDENTITY_CORRECTION_MODAL',
+	PATIENT_PROFILE_EDIT_MODAL = 'PATIENT_PROFILE_EDIT_MODAL',
 	ENCOUNTER_DETAILS_MODAL = 'ENCOUNTER_DETAILS_MODAL',
 	APPOINTMENT_DETAILS_MODAL = 'APPOINTMENT_DETAILS_MODAL',
 	APPOINTMENT_FORM_MODAL = 'APPOINTMENT_FORM_MODAL',
@@ -29,6 +33,22 @@ export enum AppModals {
 }
 
 export type TAppModalsAction =
+	| ({ name: AppModals.QUICK_REGISTRATION_MODAL } & (
+			| { open: true; session: string }
+			| { open?: false }
+	  ))
+	| ({ name: AppModals.IDENTITY_CORRECTION_CREATE_MODAL } & (
+			| { open: true; patient_uid: string }
+			| { open?: false }
+	  ))
+	| ({ name: AppModals.IDENTITY_CORRECTION_MODAL } & (
+			| { open: true; request_uid: string; patient_uid?: string }
+			| { open?: false }
+	  ))
+	| ({ name: AppModals.PATIENT_PROFILE_EDIT_MODAL } & (
+			| { open: true; patient_uid: string; link_uid: string }
+			| { open?: false }
+	  ))
 	| ({ name: AppModals.ENCOUNTER_DETAILS_MODAL } & (
 			| { open: true; branch_uid: string; encounter_uid: string }
 			| { open?: false }

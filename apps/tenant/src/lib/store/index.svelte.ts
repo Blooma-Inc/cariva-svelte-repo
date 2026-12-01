@@ -1,3 +1,4 @@
+import PatientProfileStore from './patient-profile/index.svelte';
 import AppointmentStore from './appointments/index.svelte';
 import PractitionerAvailabilityStore from './practitioner-availability/index.svelte';
 import BranchHealthcareServiceStore from './branch-healthcare-services/index.svelte';
@@ -23,6 +24,7 @@ export class RootStore {
 	FacilityStore: FacilityStore;
 	StaffStore: StaffStore;
 	PatientStore: PatientStore;
+	PatientProfileStore: PatientProfileStore;
 	PermissionStore: PermissionStore;
 
 	constructor() {
@@ -37,6 +39,7 @@ export class RootStore {
 		this.FacilityStore = new FacilityStore(this);
 		this.StaffStore = new StaffStore(this);
 		this.PatientStore = new PatientStore(this);
+		this.PatientProfileStore = new PatientProfileStore(this);
 		this.PermissionStore = new PermissionStore(this);
 	}
 }

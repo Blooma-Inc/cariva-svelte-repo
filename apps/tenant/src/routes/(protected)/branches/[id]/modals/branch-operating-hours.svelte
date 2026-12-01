@@ -9,7 +9,9 @@
 	import {
 		DialogContent,
 		DialogFooter,
-		DialogHeader
+		DialogHeader,
+		DialogTitle,
+		DialogDescription
 	} from '@cariva/ui/components/ui/dialog/index.js';
 	import { Heading, Paragraph } from '@cariva/ui/components/ui/typography/index.js';
 	import { useQueryClient } from '@tanstack/svelte-query';
@@ -86,8 +88,8 @@
 		class="flex max-h-[85vh] w-full max-w-full! flex-col overflow-clip md:max-w-3xl!"
 	>
 		<DialogHeader>
-			<Heading level="h2">Edit Operating Hours</Heading>
-			<Paragraph size="sm" muted>Set the branch's local working hours.</Paragraph>
+			<DialogTitle>Edit Operating Hours</DialogTitle>
+			<DialogDescription>Set the branch's local working hours.</DialogDescription>
 		</DialogHeader>
 		<section class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-2">
 			<form id="branch-operating-hours-form" use:enhance class="flex w-full flex-col gap-4">

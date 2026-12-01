@@ -3,11 +3,12 @@ interface MenuItem {
 	url?: Pathname;
 	icon: LucideIcon;
 	isNestable?: boolean;
-	requiredPermission?: str;
+	requiredPermission?: string;
 	submenu?: Array<{
 		title: string;
 		url: Pathname;
 		isNestable?: boolean;
+		requiredPermission?: string;
 	}>;
 }
 

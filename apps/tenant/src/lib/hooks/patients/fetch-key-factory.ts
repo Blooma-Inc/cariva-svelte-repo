@@ -3,6 +3,7 @@ import { encounters } from '$lib/hooks/encounters/fetch-key-factory';
 import { PATIENTS, ADMISSIONS } from '$lib/constants/api';
 
 export const patients = {
+	all: (tenant: string) => [PATIENTS.ALL, tenant] as const,
 	overview(
 		tenant: string,
 		branch: string,
@@ -35,18 +36,24 @@ export const patients = {
 				] as const
 		};
 	},
-	getTenantPatients(params: PatientSearchParams) {
+	getTenantPatients(params: PatientSearchParams, tenant: string) {
 		return {
 			path: PATIENTS.ALL,
-			keys: () => [PATIENTS.ALL] as const,
-			params
+			keys: () => [...patients.all(tenant), 'list', { ...params }] as const,
+			params: { ...params }
 		};
 	},
 
-	getPatient(patient_uid: string) {
+	profile(patient: string, tenant: string) {
+		return {
+			path: PATIENTS.PROFILE.replace(':patient_uid', patient),
+			keys: () => [...patients.all(tenant), 'profile', patient] as const
+		};
+	},
+	getPatient(patient_uid: string, tenant: string) {
 		return {
 			path: PATIENTS.SINGLE.replace(':uid', patient_uid),
-			keys: () => [PATIENTS.ALL, PATIENTS.SINGLE, patient_uid]
+			keys: () => [...patients.all(tenant), 'detail', patient_uid]
 		};
 	},
 

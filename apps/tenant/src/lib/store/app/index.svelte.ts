@@ -9,6 +9,9 @@ const INIT_IS_LOADING = {
 };
 
 class AppStore {
+	quickRegistrationModal = $state({ session: '' });
+	identityCorrectionCreateModal = $state({ patient_uid: '' });
+	identityCorrectionModal = $state({ request_uid: '', patient_uid: '' });
 	rootStore: RootStore;
 
 	currentTenant: Partial<CurrentTenant> = $state({});
@@ -47,6 +50,7 @@ class AppStore {
 		timezone: ''
 	});
 
+	patientProfileEditModal = $state({ patient_uid: '', link_uid: '' });
 	encounterDetailsModal = $state({ branch_uid: '', encounter_uid: '' });
 	appointmentDetailsModal = $state({ branch_uid: '', appointment_uid: '' });
 	appointmentModal = $state<{
@@ -116,6 +120,26 @@ class AppStore {
 	 */
 	toggleModals(modal: TAppModalsAction = {}) {
 		switch (modal.name) {
+			case AppModals.QUICK_REGISTRATION_MODAL:
+				if (modal.open) this.quickRegistrationModal = { session: modal.session };
+				break;
+			case AppModals.IDENTITY_CORRECTION_CREATE_MODAL:
+				if (modal.open) this.identityCorrectionCreateModal = { patient_uid: modal.patient_uid };
+				break;
+			case AppModals.IDENTITY_CORRECTION_MODAL:
+				if (modal.open)
+					this.identityCorrectionModal = {
+						request_uid: modal.request_uid,
+						patient_uid: modal.patient_uid ?? ''
+					};
+				break;
+			case AppModals.PATIENT_PROFILE_EDIT_MODAL:
+				if (modal.open)
+					this.patientProfileEditModal = {
+						patient_uid: modal.patient_uid,
+						link_uid: modal.link_uid
+					};
+				break;
 			case AppModals.ENCOUNTER_DETAILS_MODAL:
 				if (modal.open)
 					this.encounterDetailsModal = {

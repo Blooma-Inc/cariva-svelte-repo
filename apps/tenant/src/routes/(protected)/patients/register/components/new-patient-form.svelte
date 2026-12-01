@@ -1,233 +1,490 @@
 <script lang="ts">
-	import { SvelteDate } from 'svelte/reactivity';
-	import { Card, CardHeader, CardTitle, CardContent } from '@cariva/ui/components/ui/card/index.js';
-	import { InputField } from '@cariva/ui/components/form-inputs/input-field/index.js';
-	import { SelectField } from '@cariva/ui/components/form-inputs/select-field/index.js';
-	import { FormField } from '@cariva/ui/components/ui/form/index.js';
-	import { Button } from '@cariva/ui/components/ui/button/index.js';
+	import { untrack } from 'svelte';
+	import FullDetails from './full-registration-details.svelte';
+	import {
+		blankFullRegistration,
+		type RegistrationSupplements
+	} from '$lib/utils/patient-supplements';
+	import { resolve } from '$app/paths';
+	import { z } from 'zod';
+	import { CalendarDate, parseDate } from '@internationalized/date';
 	import { superForm } from 'sveltekit-superforms';
 	import { zod4Client } from 'sveltekit-superforms/adapters';
-	import { getChangedFields } from '$lib/utils';
-	import { stores } from '$lib/store/index.svelte';
-	import { genderItem } from '$lib/constants/shared';
-	import { formatDate, svelteDateToYearMonthDay } from '$lib/utils/date';
-	import { DateField } from '@cariva/ui/components/form-inputs/date-field/index.js';
-	import { PatientRegSchema, type PatientReg } from '../validation';
-	import UserAvatar from '$lib/components/user-avatar.svelte';
-	import { Paragraph } from '@cariva/ui/components/ui/typography/index.js';
-	import { ChevronLeft } from '@lucide/svelte';
 	import { useQueryClient } from '@tanstack/svelte-query';
-	import { PATIENTS } from '$lib/constants/api';
-
+	import { Card, CardHeader, CardTitle, CardContent } from '@cariva/ui/components/ui/card/index.js';
+	import { Button } from '@cariva/ui/components/ui/button/index.js';
+	import { InputField } from '@cariva/ui/components/form-inputs/input-field/index.js';
+	import { SelectField } from '@cariva/ui/components/form-inputs/select-field/index.js';
+	import { TextareaField } from '@cariva/ui/components/form-inputs/textarea-field/index.js';
+	import { CheckField } from '@cariva/ui/components/form-inputs/check-field/index.js';
+	import { FormField } from '@cariva/ui/components/ui/form/index.js';
+	import { DateField } from '@cariva/ui/components/date-fields/index.js';
+	import { Badge } from '@cariva/ui/components/ui/badge/index.js';
+	import Check from '@lucide/svelte/icons/check';
+	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import { stores } from '$lib/store/index.svelte';
+	import { patients } from '$lib/hooks/patients/fetch-key-factory';
+	import { patientDate, patientName } from '$lib/utils/patient-profile';
+	import {
+		QuickPatientSchema,
+		LinkConfirmationSchema,
+		registrationBio,
+		patientSession,
+		canQuickRegister,
+		currentPatientLink,
+		confirmationMethods,
+		canDismissMatches,
+		type QuickPatient,
+		type RegistrationBio
+	} from '$lib/utils/patient-registration';
+	import BookAppointment from '$lib/components/appointments/book-appointment.svelte';
+	let {
+		full = false,
+		embedded = false,
+		onNavigate
+	}: { full?: boolean; embedded?: boolean; onNavigate?: () => void } = $props();
+	let fullDraft = $state(blankFullRegistration());
+	let supplementing = $state(false);
+	let pendingReason = $state<string | null>(null);
 	const { PatientStore } = stores;
-	let queryClient = useQueryClient();
-
-	let duplicates = $state<Array<PatientSearchResultItem> | undefined>(undefined);
-	let currentPatientUid = $state('');
-	let registered = $state(false);
-	const blankForm = {
-		bio: {
+	const client = useQueryClient();
+	PatientStore.clearError();
+	const session = untrack(() => patientSession(stores));
+	const tenant = untrack(() => stores.AppStore.currentTenant.uid ?? '');
+	const allowed = $derived(session === patientSession(stores) && canQuickRegister(stores));
+	let dob = $state<CalendarDate>();
+	let checked = $state<RegistrationBio>();
+	let matches = $state<PatientExistenceCheckResult>();
+	let selected = $state<PatientSearchResultItem>();
+	let dismissing = $state(false);
+	let result = $state<PatientRegistrationResult>();
+	const form = superForm(
+		{
 			first_name: '',
 			last_name: '',
 			other_name: '',
-			gender: '',
-			patient_no: '',
-			date_of_birth: undefined as unknown as SvelteDate,
-			imported_patient_no: '',
-			nin: null
+			date_of_birth: '',
+			gender: '' as QuickPatient['gender'],
+			nin: ''
 		},
-		contact: null,
-		address: null,
-		details: null,
-		next_of_kin: null,
-		first_emergency_contact: null,
-		second_emergency_contact: null,
-		insurance: null
-	};
-
-	function sanitizeFormData(formData: PatientReg) {
-		const payload = structuredClone(formData);
-		if (payload.bio.date_of_birth) {
-			payload.bio.date_of_birth = svelteDateToYearMonthDay(
-				payload.bio.date_of_birth
-			) as unknown as SvelteDate;
-		}
-
-		return payload as PatientReg;
-	}
-
-	const handleInvalidation = () => {
-		queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] === PATIENTS.ALL });
-	};
-
-	const handleReset = () => {
-		registered = false;
-		duplicates = undefined;
-		reset();
-	};
-
-	const handleLinkPatientTenant = async (patient_uid: string) => {
-		currentPatientUid = patient_uid;
-		await PatientStore.linkPatientToTenant(patient_uid, () => {
-			handleReset();
-			handleInvalidation();
-		});
-	};
-
-	const form = superForm<PatientReg>(blankForm, {
-		SPA: true,
-		dataType: 'json',
-		resetForm: false,
-		validators: zod4Client(PatientRegSchema),
-		onUpdate: async ({ form }) => {
-			if (form.valid) {
-				const payload = sanitizeFormData(form.data);
-				const res = await PatientStore.checkExistingPatients(payload.bio);
-
-				if (res) {
-					if (!res.exists) {
-						await PatientStore.registerPatient({
-							patientReg: payload,
-							dismissed_candidate_uids: res.candidates.map((r) => r.uid),
-							was_ambiguous_check: res.confidence ? res.confidence === 'ambiguous' : false,
-							cb: () => {
-								registered = true;
-								handleInvalidation();
-							}
-						});
-					} else {
-						duplicates = res.candidates;
-					}
+		{
+			SPA: true,
+			dataType: 'json',
+			resetForm: false,
+			validators: zod4Client(QuickPatientSchema),
+			onUpdate: async ({ form }) => {
+				if (!form.valid || !allowed) return;
+				const bio = registrationBio(form.data);
+				const response = await PatientStore.checkExistingPatients(bio, session);
+				if (response && allowed) {
+					if (checked && JSON.stringify(checked) !== JSON.stringify(bio))
+						fullDraft = blankFullRegistration();
+					checked = bio;
+					matches = response;
+					selected = undefined;
+					dismissing = false;
 				}
 			}
+		}
+	);
+	const { form: values, enhance, reset } = form;
+	const confirmation = superForm(
+		{
+			identity_confirmed: false as true,
+			confirmation_method: '' as (typeof confirmationMethods)[number]['value'],
+			confirmation_note: ''
 		},
-		onUpdated: () => {
-			if (registered) {
-				handleReset();
+		{
+			SPA: true,
+			dataType: 'json',
+			resetForm: false,
+			validators: zod4Client(LinkConfirmationSchema),
+			onUpdate: async ({ form }) => {
+				if (!form.valid || !allowed || !selected || !checked) return;
+				complete(
+					await PatientStore.linkPatientToTenant(
+						selected.uid,
+						{ ...form.data, bio: checked },
+						session
+					)
+				);
 			}
 		}
-	});
-
-	const { form: formData, enhance, reset } = form;
-
-	const changedFields = $derived.by(() => {
-		return getChangedFields<PatientReg>(blankForm, $formData);
-	});
-	const hasChanges = $derived(Object.keys(changedFields).length > 0);
-	const loading = $derived(
-		PatientStore.loaders.isCheckingExisting || PatientStore.loaders.isRegisteringPatient
 	);
+	const { form: attestation, enhance: confirmEnhance, reset: resetConfirmation } = confirmation;
+	const dismissal = superForm(
+		{ reason: '' },
+		{
+			SPA: true,
+			resetForm: false,
+			validators: zod4Client(
+				z.object({
+					reason: z
+						.string()
+						.trim()
+						.min(1, 'Explain why these matches are different people.')
+						.max(1000)
+				})
+			),
+			onUpdate: async ({ form }) => {
+				if (form.valid) await create(form.data.reason);
+			}
+		}
+	);
+	const { form: dismissalData, enhance: dismissEnhance, reset: resetDismissal } = dismissal;
+	function complete(response: PatientRegistrationResult | undefined) {
+		if (!response || !allowed) return;
+		result = response;
+		void client.invalidateQueries({ queryKey: patients.all(tenant) });
+	}
+	async function create(
+		reason: string | null = null,
+		supplements: RegistrationSupplements | undefined = undefined
+	) {
+		if (
+			!allowed ||
+			!checked ||
+			!matches ||
+			(matches.exists && (!canDismissMatches(matches) || !reason))
+		)
+			return;
+		if (full && !supplements) {
+			pendingReason = reason;
+			supplementing = true;
+			return;
+		}
+		complete(
+			await PatientStore.registerPatient(
+				{
+					bio: checked,
+					...supplements,
+					dismissed_candidate_uids: matches.candidates.map((candidate) => candidate.uid),
+					dismissal_reason: reason,
+					was_ambiguous_check: matches.confidence === 'ambiguous'
+				},
+				session
+			)
+		);
+	}
+	function back() {
+		if (PatientStore.busy) return;
+		supplementing = false;
+		matches = undefined;
+		selected = undefined;
+		dismissing = false;
+		resetConfirmation();
+		resetDismissal();
+		PatientStore.clearError();
+	}
+	function restart() {
+		back();
+		checked = undefined;
+		result = undefined;
+		dob = undefined;
+		fullDraft = blankFullRegistration();
+		pendingReason = null;
+		reset();
+	}
+	function select(candidate: PatientSearchResultItem) {
+		selected = candidate;
+		dismissing = false;
+		resetConfirmation();
+		PatientStore.clearError();
+	}
 </script>
 
-<Card>
-	<CardHeader>
-		{#if duplicates && duplicates.length}
-			<Button
-				type="button"
-				size="xs"
-				class="w-fit"
-				variant="secondary"
-				onclick={() => (duplicates = undefined)}
+<Card
+	class={embedded ? 'gap-4 border-0 bg-transparent py-0' : 'gap-4'}
+	style="--field-height: 3.5rem; --field-padding-y: 0.625rem;"
+>
+	{#if !embedded || result || selected || matches}<CardHeader
+			class={embedded ? 'px-0 pb-0' : 'pb-0'}
+			><CardTitle
+				>{result
+					? 'Patient registered'
+					: selected
+						? 'Confirm patient identity'
+						: matches
+							? 'Review patient matches'
+							: full
+								? 'Full registration'
+								: 'Quick registration'}</CardTitle
 			>
-				<ChevronLeft />
-				Back
-			</Button>
+			<p class="text-sm text-muted-foreground">
+				{result
+					? 'Choose the next step for this patient.'
+					: full
+						? 'Start with identity matching, then add the available patient details.'
+						: 'Essential identity details for a walk-in or appointment.'}
+			</p>
+		</CardHeader>{/if}
+	<CardContent class={embedded ? 'space-y-5 px-0' : 'space-y-5'}>
+		{#if !allowed}<p role="alert" class="text-sm">
+				Registration requires patient read, registry search, and registration access in the current
+				tenant.
+			</p>
 		{:else}
-			<CardTitle>New Patient</CardTitle>
-		{/if}
-	</CardHeader>
-
-	<CardContent>
-		<div class="flex flex-col gap-4">
-			{#if duplicates && duplicates.length}
-				<div class="flex flex-col gap-2">
-					<Paragraph>Possible duplicate data found</Paragraph>
-					{#each duplicates as patient (patient.uid)}
-						<div class="flex items-center justify-between">
-							<UserAvatar
-								photoUrl=""
-								firstName={patient.first_name}
-								lastName={patient.last_name}
-								email={`DOB: ${formatDate(patient.date_of_birth)}`}
-							/>
-
-							{#if patient.patient_tenant_links}
-								<Button type="button" disabled={PatientStore.loaders.isLinking}>See Profile</Button>
-							{:else}
-								<Button
-									type="button"
-									disabled={PatientStore.loaders.isLinking}
-									isLoading={PatientStore.loaders.isLinking && currentPatientUid === patient.uid}
-									onclick={() => handleLinkPatientTenant(patient.uid)}>Register</Button
-								>
-							{/if}
-						</div>
-					{/each}
+			{#if PatientStore.error}<div
+					role="alert"
+					class="space-y-2 rounded-lg border border-destructive/30 p-3 text-sm"
+				>
+					<p class="text-destructive">{PatientStore.error}</p>
+					{#if PatientStore.conflict}<p>
+							Return to the details and check for existing patients again. Correct identity
+							conflicts or request a records review.
+						</p>
+						<Button variant="secondary" onclick={back} disabled={PatientStore.busy}
+							>Review details</Button
+						>{:else}<p>
+							Your details are retained. Retry the same action if its outcome is uncertain.
+						</p>{/if}
+				</div>{/if}
+			{#if result && checked}
+				<div class="space-y-3 rounded-xl border p-4">
+					<Check class="size-6 text-primary" />
+					<p class="text-lg font-semibold">
+						{[checked.first_name, checked.other_name, checked.last_name].filter(Boolean).join(' ')}
+					</p>
+					<p class="text-sm">{result.patient_no}</p>
+					<Badge variant="secondary"
+						>{result.outcome === 'already_linked'
+							? 'Already registered here'
+							: result.outcome === 'created'
+								? full
+									? 'Full registration'
+									: 'Quick registration'
+								: 'Patient linked'}</Badge
+					>
+					<p class="text-sm text-muted-foreground">
+						{patientDate(checked.date_of_birth)} · {checked.gender === 'male' ? 'Male' : 'Female'}
+					</p>
 				</div>
-			{:else}
-				<form use:enhance>
-					<fieldset disabled={loading} class="auto-grid">
-						<FormField {form} name="bio.first_name">
-							<InputField
-								label="First Name"
-								showClear
-								type="text"
-								required
-								bind:value={$formData.bio.first_name}
-							/>
-						</FormField>
-						<FormField {form} name="bio.last_name">
-							<InputField
-								label="Last Name"
-								showClear
-								type="text"
-								required
-								bind:value={$formData.bio.last_name}
-							/>
-						</FormField>
-						<FormField {form} name="bio.other_name">
-							<InputField
-								label="Other Name"
-								showClear
-								type="text"
-								required
-								bind:value={$formData.bio.other_name}
-							/>
-						</FormField>
-						<FormField {form} name="bio.gender">
-							<SelectField
-								label="Gender"
+				<div class="flex flex-wrap gap-2">
+					<BookAppointment
+						onOpen={onNavigate}
+						patient={{
+							uid: result.patient_uid,
+							label: `${[checked.first_name, checked.last_name].join(' ')} · ${result.patient_no}`
+						}}
+					/><Button
+						variant="secondary"
+						href={resolve('/(protected)/patients/[id]', { id: result.patient_uid })}
+						onclick={onNavigate}>View patient</Button
+					>
+				</div>
+				<Button variant="link" class="h-auto p-0" onclick={restart}>Register another patient</Button
+				>
+			{:else if full && supplementing && checked}<div class="rounded-lg bg-muted/50 p-3 text-sm">
+					{[checked.first_name, checked.other_name, checked.last_name].filter(Boolean).join(' ')} · {patientDate(
+						checked.date_of_birth
+					)} · {checked.gender}
+				</div>
+				<FullDetails
+					bind:draft={fullDraft}
+					busy={PatientStore.busy}
+					blocked={PatientStore.conflict}
+					onSave={(value) => create(pendingReason, value)}
+					onBack={() => {
+						supplementing = false;
+						PatientStore.clearError();
+					}}
+				/>
+			{:else if selected && checked}
+				<div class="space-y-2 rounded-lg border p-4">
+					<p class="font-semibold">{patientName(selected)}</p>
+					<p class="text-sm">{patientDate(selected.date_of_birth)} · {selected.gender}</p>
+					<p class="text-sm text-muted-foreground">
+						Confirm these details with the patient, guardian, identity document, or facility record
+						before registering them here. This records your confirmation; it does not verify an
+						identifier externally.
+					</p>
+				</div>
+				{#if full}<p class="text-sm text-muted-foreground">
+						Linking retains this existing patient’s recorded details. This action does not add or
+						update supplemental information.
+					</p>{/if}
+				<form use:confirmEnhance>
+					<fieldset disabled={PatientStore.busy || PatientStore.conflict} class="space-y-4">
+						<FormField form={confirmation} name="confirmation_method"
+							><SelectField
+								label="How did you confirm identity?"
+								placeholder="Select confirmation method"
 								type="single"
-								placeholder="select gender"
-								selectables={genderItem}
-								required
-								bind:value={$formData.bio.gender}
-							/>
-						</FormField>
-						<FormField {form} name="bio.date_of_birth">
-							<DateField
+								selectables={confirmationMethods.map((method) => ({ ...method, enable: true }))}
+								bind:value={$attestation.confirmation_method}
+							/></FormField
+						><FormField form={confirmation} name="confirmation_note"
+							><TextareaField
+								label="Confirmation note (optional)"
+								maxlength={1000}
+								bind:value={$attestation.confirmation_note}
+							/></FormField
+						><FormField form={confirmation} name="identity_confirmed"
+							><CheckField
+								label="I checked that this is the correct patient."
+								bind:checked={$attestation.identity_confirmed}
+							/></FormField
+						><Button type="submit" isLoading={PatientStore.busy}>Register with this facility</Button
+						>
+					</fieldset>
+				</form>
+				<Button
+					variant="secondary"
+					disabled={PatientStore.busy}
+					onclick={() => {
+						selected = undefined;
+						PatientStore.clearError();
+					}}>Back to matches</Button
+				>
+			{:else if matches && checked}
+				<div class="rounded-lg bg-muted/50 p-3 text-sm">
+					Entered: {[checked.first_name, checked.other_name, checked.last_name]
+						.filter(Boolean)
+						.join(' ')} · {patientDate(checked.date_of_birth)} · {checked.gender}
+				</div>
+				{#if matches.confidence === 'ambiguous' || (matches.exists && !matches.candidates.length)}<p
+						role="alert"
+						class="text-sm"
+					>
+						The search could not identify a clear set of matches. Add a NIN if available, correct
+						the details, or request a records review. No new patient will be created from this
+						result.
+					</p>
+				{:else if matches.candidates.length}
+					<p class="text-sm text-muted-foreground">
+						Review each match before registering a new patient.
+					</p>
+					{#each matches.candidates as candidate (candidate.uid)}{@const link = currentPatientLink(
+							candidate,
+							tenant
+						)}
+						<div class="space-y-3 rounded-lg border p-4">
+							<p class="font-semibold break-words">{patientName(candidate)}</p>
+							<p class="text-sm text-muted-foreground">
+								{patientDate(candidate.date_of_birth)} · {candidate.gender}
+							</p>
+							<Badge variant="secondary"
+								>{link ? 'Already registered here' : 'Not registered here'}</Badge
+							>
+							<div>
+								{#if link}<Button
+										variant="secondary"
+										href={resolve('/(protected)/patients/[id]', { id: candidate.uid })}
+										onclick={onNavigate}>View patient</Button
+									>{:else}<Button
+										disabled={PatientStore.busy || PatientStore.conflict}
+										onclick={() => select(candidate)}>Register with this facility</Button
+									>{/if}
+							</div>
+						</div>{/each}
+					{#if canDismissMatches(matches)}{#if dismissing}<form use:dismissEnhance>
+								<fieldset disabled={PatientStore.busy || PatientStore.conflict} class="space-y-3">
+									<p class="text-sm">
+										You are dismissing all {matches.candidates.length} displayed matches as different
+										people.
+									</p>
+									<FormField form={dismissal} name="reason"
+										><TextareaField
+											label="Reason these are different patients"
+											maxlength={1000}
+											bind:value={$dismissalData.reason}
+										/></FormField
+									><Button type="submit" isLoading={PatientStore.busy}
+										>{full
+											? 'Continue with a distinct patient'
+											: 'Register a distinct patient'}</Button
+									>
+								</fieldset>
+							</form>{:else}<Button
+								variant="secondary"
+								disabled={PatientStore.busy || PatientStore.conflict}
+								onclick={() => (dismissing = true)}>None of these is the patient</Button
+							>{/if}{/if}
+				{:else}<div class="space-y-3">
+						<p class="font-medium">No matching patient found</p>
+						<p class="text-sm text-muted-foreground">
+							Register a new patient using the details above.
+						</p>
+						<Button
+							disabled={PatientStore.busy || PatientStore.conflict}
+							isLoading={PatientStore.busy}
+							onclick={() => create()}>{full ? 'Continue registration' : 'Register patient'}</Button
+						>
+					</div>{/if}
+				<Button variant="secondary" disabled={PatientStore.busy} onclick={back}
+					><ArrowLeft class="size-3" />Back to details</Button
+				>
+			{:else}
+				<form use:enhance class={full ? 'mx-auto w-full max-w-3xl' : undefined}>
+					<fieldset disabled={PatientStore.busy} class="grid gap-4 sm:grid-cols-2">
+						<FormField {form} name="first_name"
+							><InputField
+								label="First name"
+								maxlength={100}
+								autocomplete="given-name"
+								bind:value={$values.first_name}
+							/></FormField
+						>
+						<FormField {form} name="last_name"
+							><InputField
+								label="Last name"
+								maxlength={100}
+								autocomplete="family-name"
+								bind:value={$values.last_name}
+							/></FormField
+						>
+						<FormField {form} name="other_name"
+							><InputField
+								label="Other name (optional)"
+								maxlength={100}
+								autocomplete="additional-name"
+								bind:value={$values.other_name}
+							/></FormField
+						>
+						<FormField {form} name="date_of_birth"
+							><DateField
 								label="Date of birth"
-								placeholder="January 01 2001"
-								bind:value={$formData.bio.date_of_birth}
-								max={new SvelteDate()}
-								required
-							/>
-						</FormField>
-						<FormField {form} name="bio.nin">
-							<InputField
+								disabled={PatientStore.busy}
+								value={dob}
+								maxValue={parseDate(new Date().toISOString().slice(0, 10))}
+								onValueChange={(value) => {
+									dob = value;
+									$values.date_of_birth = value?.toString() ?? '';
+								}}
+							/></FormField
+						>
+						<FormField {form} name="gender"
+							><SelectField
+								label="Gender"
+								placeholder="Select gender"
+								type="single"
+								selectables={[
+									{ value: 'male', label: 'Male', enable: true },
+									{ value: 'female', label: 'Female', enable: true }
+								]}
+								bind:value={$values.gender}
+							/></FormField
+						>
+						<FormField {form} name="nin"
+							><InputField
 								label="NIN (optional)"
-								name="nin"
-								showClear
-								type="text"
-								bind:value={$formData.bio.nin}
-							/>
-						</FormField>
-						<Button type="submit" size="lg" disabled={loading || !hasChanges} isLoading={loading}>
-							Register
-						</Button>
+								inputmode="numeric"
+								maxlength={11}
+								autocomplete="off"
+								bind:value={$values.nin}
+							/></FormField
+						>
+						<p class="text-sm text-muted-foreground sm:col-span-2">
+							We’ll check for an existing patient before creating a new record. {full
+								? 'Then add the available personal, contact, emergency-contact and insurance information.'
+								: 'Contact and insurance details are not required for quick registration.'}
+						</p>
+						<Button type="submit" class="sm:col-span-2" isLoading={PatientStore.busy}
+							>Check for existing patient</Button
+						>
 					</fieldset>
 				</form>
 			{/if}
-		</div>
+		{/if}
 	</CardContent>
 </Card>

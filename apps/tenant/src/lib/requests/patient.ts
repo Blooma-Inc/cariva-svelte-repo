@@ -1,6 +1,10 @@
 import { PATIENTS } from '$lib/constants/api';
 import type { PatientRegistrySearch } from '$routes/(protected)/patients/register/components/registry-search.svelte';
-import type { PatientBio, PatientReg } from '$routes/(protected)/patients/register/validation';
+import type {
+	RegistrationBio,
+	RegistrationPayload,
+	LinkConfirmation
+} from '$lib/utils/patient-registration';
 import server from './index';
 
 export const getPatientRegistrySearch = async (params: PatientRegistrySearch) =>
@@ -8,29 +12,28 @@ export const getPatientRegistrySearch = async (params: PatientRegistrySearch) =>
 		params
 	});
 
-export const postCheckExisting = async (payload: PatientBio) =>
+export const postCheckExisting = async (payload: RegistrationBio) =>
 	await server.post<CarivaServerResp<PatientExistenceCheckResult>>(
 		PATIENTS.CHECK_EXISTING,
 		payload
 	);
 
-export const postPatientRegistration = async (
-	patientReg: PatientReg,
-	dismissed_candidate_uids: Array<string>,
-	was_ambiguous_check: boolean
-) => {
-	const payload = {
-		...patientReg,
-		dismissed_candidate_uids,
-		was_ambiguous_check
-	};
-	return await server.post<CarivaServerResp<PatientExistenceCheckResult>>(
-		PATIENTS.REGISTER,
-		payload
-	);
-};
+export const postPatientRegistration = (payload: RegistrationPayload, key: string) =>
+	server.post<CarivaServerResp<PatientRegistrationResult>>(PATIENTS.REGISTER, payload, {
+		params: { response_format: 'details' },
+		headers: { 'Idempotency-Key': key }
+	});
 
-export const postLinkPatientToTenant = async (patient_uid: string) =>
-	await server.post<CarivaServerResp<boolean>>(
-		PATIENTS.LINK_TO_TENANT.replace(':patient_uid', patient_uid)
+export const postLinkPatientToTenant = (
+	patient_uid: string,
+	payload: LinkConfirmation,
+	key: string
+) =>
+	server.post<CarivaServerResp<PatientRegistrationResult>>(
+		PATIENTS.LINK_TO_TENANT.replace(':patient_uid', patient_uid),
+		payload,
+		{
+			params: { response_format: 'details' },
+			headers: { 'Idempotency-Key': key }
+		}
 	);

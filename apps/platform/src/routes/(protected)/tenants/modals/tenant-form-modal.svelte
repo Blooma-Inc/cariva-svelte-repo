@@ -88,9 +88,14 @@
 	import { useDebounce } from '$lib/hooks/app/use-debounce.svelte.js';
 	import { stores } from '$lib/store/index.svelte.js';
 	import SheetModal from '$lib/atoms/modals/sheetModal.svelte';
-	import { SheetContent, SheetHeader, SheetFooter } from '@cariva/ui/components/ui/sheet/index.js';
+	import {
+		SheetContent,
+		SheetHeader,
+		SheetFooter,
+		SheetTitle
+	} from '@cariva/ui/components/ui/sheet/index.js';
 	import { AppModals } from '$lib/store/app/modal-types.js';
-	import { Heading } from '@cariva/ui/components/ui/typography/index.js';
+
 	import { useQueryClient } from '@tanstack/svelte-query';
 	import { useFetchTenantAdmin } from '$lib/hooks/tenant/use-fetch-tenant-admin.svelte';
 	import { TENANT } from '$lib/constants/api.js';
@@ -284,7 +289,7 @@
 		class="flex h-svh w-full max-w-xl! flex-col overflow-clip "
 	>
 		<SheetHeader class="border">
-			<Heading level="h3">{isEditMode ? 'Edit' : 'Provision'} Tenant</Heading>
+			<SheetTitle>{isEditMode ? 'Edit' : 'Provision'} Tenant</SheetTitle>
 		</SheetHeader>
 
 		<section class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-2">

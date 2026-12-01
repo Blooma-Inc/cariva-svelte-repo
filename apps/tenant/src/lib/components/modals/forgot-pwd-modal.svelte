@@ -16,9 +16,11 @@
 	import {
 		DialogContent,
 		DialogFooter,
-		DialogHeader
+		DialogHeader,
+		DialogTitle,
+		DialogDescription
 	} from '@cariva/ui/components/ui/dialog/index.js';
-	import { Heading, Paragraph } from '@cariva/ui/components/ui/typography/index.js';
+
 	import { InputField } from '@cariva/ui/components/form-inputs/input-field/index.js';
 	import { FormField } from '@cariva/ui/components/ui/form/index.js';
 	import { superForm } from 'sveltekit-superforms';
@@ -53,10 +55,10 @@
 		onInteractOutside={(e) => e.preventDefault()}
 	>
 		<DialogHeader>
-			<Heading level="h2">Secure Password Recovery</Heading>
-			<Paragraph class="text-neutral-500!">
+			<DialogTitle>Secure Password Recovery</DialogTitle>
+			<DialogDescription>
 				Enter your hospital code and email address to receive a secure reset link.
-			</Paragraph>
+			</DialogDescription>
 		</DialogHeader>
 
 		<div class="flex flex-col gap-3 rounded-xl">

@@ -47,8 +47,6 @@ export class Route<T extends RouteId = RouteId> {
 	}
 }
 
-// export const { Route };
-
 class Routes {
 	// auth
 	LOGIN = new Route({
@@ -124,6 +122,12 @@ class Routes {
 		isProtected: true,
 		requiredPermission: PERMISSIONS.PATIENTS_READ
 	});
+	PATIENT_REQUESTS = new Route({
+		path: '/(protected)/patients/requests',
+		title: 'Requests',
+		isProtected: true,
+		requiredPermission: PERMISSIONS.CORRECTIONS_READ
+	});
 	SINGLE_PATIENT = new Route({
 		path: '/(protected)/patients/[id]',
 		title: 'Patient details',
@@ -178,6 +182,7 @@ class Routes {
 			this.STAFF,
 			this.SINGLE_STAFF,
 			this.PATIENTS,
+			this.PATIENT_REQUESTS,
 			this.PATIENTS_REGISTRATION,
 			this.SINGLE_PATIENT,
 			this.PATIENT_ENCOUNTERS,

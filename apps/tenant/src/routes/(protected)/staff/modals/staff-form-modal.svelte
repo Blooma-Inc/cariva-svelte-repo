@@ -32,8 +32,13 @@
 	import { Button } from '@cariva/ui/components/ui/button/index.js';
 	import { getChangedFields, sanitizeFormData } from '$lib/utils';
 	import SheetModal from '$lib/atoms/parent-modals/sheetModal.svelte';
-	import { SheetContent, SheetHeader, SheetFooter } from '@cariva/ui/components/ui/sheet/index.js';
-	import { Heading } from '@cariva/ui/components/ui/typography/index.js';
+	import {
+		SheetContent,
+		SheetHeader,
+		SheetFooter,
+		SheetTitle
+	} from '@cariva/ui/components/ui/sheet/index.js';
+
 	import { stores } from '$lib/store/index.svelte.js';
 	import { useQueryClient } from '@tanstack/svelte-query';
 	import { useFetchRoles } from '$lib/hooks/roles/use-fetch-roles';
@@ -174,7 +179,7 @@
 		class="flex h-svh w-full! max-w-xl! flex-col overflow-clip "
 	>
 		<SheetHeader class="border">
-			<Heading level="h3">{isEditMode ? 'Edit' : 'Provision'} Staff</Heading>
+			<SheetTitle>{isEditMode ? 'Edit' : 'Provision'} Staff</SheetTitle>
 		</SheetHeader>
 
 		<section class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-2">

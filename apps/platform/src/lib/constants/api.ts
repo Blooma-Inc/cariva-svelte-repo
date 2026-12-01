@@ -48,3 +48,5 @@ export const TFA = {
 export const PERMISSIONS = {
 	ME: '/permissions/me'
 } as const;
+
+export const IDENTITY_CORRECTIONS = '/platform/patient-identity-corrections';

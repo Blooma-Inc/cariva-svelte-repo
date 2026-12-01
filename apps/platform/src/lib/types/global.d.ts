@@ -7,6 +7,7 @@ interface MenuItem {
 	submenu?: Array<{
 		title: string;
 		url: Pathname;
+		requiredPermission?: string;
 		isNestable?: boolean;
 	}>;
 }

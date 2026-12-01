@@ -53,7 +53,7 @@
               class={cn(
                 'text-muted-foreground pointer-events-none absolute left-3 transition-all duration-150 ease-out select-none',
                 isFloating
-                  ? 'text-foreground top-3 right-3 bg-white py-0.5 text-xs leading-none'
+                  ? 'text-foreground top-2 right-3 bg-white py-0.5 text-xs leading-none'
                   : 'top-3 text-sm'
               )}
             >

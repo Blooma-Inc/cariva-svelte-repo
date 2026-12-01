@@ -6,7 +6,9 @@
 	import {
 		DialogContent,
 		DialogFooter,
-		DialogHeader
+		DialogHeader,
+		DialogTitle,
+		DialogDescription
 	} from '@cariva/ui/components/ui/dialog/index.js';
 	import {
 		Item,
@@ -15,7 +17,7 @@
 		ItemTitle
 	} from '@cariva/ui/components/ui/item/index.js';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
-	import { Heading, Paragraph } from '@cariva/ui/components/ui/typography/index.js';
+
 	import { useQueryClient } from '@tanstack/svelte-query';
 	import { tenantDetailQueryKeys } from '$lib/hooks/tenant/fetch-key-factory';
 	import { PERMISSIONS } from '$lib/configs/permissions';
@@ -36,11 +38,11 @@
 		class="max-w-xl!"
 	>
 		<DialogHeader>
-			<Heading level="h2">Activate Tenant</Heading>
-			<Paragraph class="text-neutral-500!"
+			<DialogTitle>Activate Tenant</DialogTitle>
+			<DialogDescription
 				>You are about to activate <strong class="text-info"
 					>{AppStore.tenantModal.tenant_name}</strong
-				>.</Paragraph
+				>.</DialogDescription
 			>
 		</DialogHeader>
 

@@ -28,7 +28,7 @@
       "data-placeholder:text-muted-foreground aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 border-border flex w-full items-center justify-between gap-1.5 rounded-xl border bg-white px-2 py-1 text-sm whitespace-nowrap transition-[color,box-shadow,background-color] outline-none focus-visible:border-neutral-950 disabled:cursor-not-allowed disabled:opacity-50 data-[size=default]:h-11 data-[size=sm]:h-8 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3",
       floatingLabel &&
         label &&
-        'px-3 py-0 data-placeholder:not-data-[state=open]:not-focus:text-transparent data-[size=default]:h-14 data-[size=sm]:h-14 sm:data-[size=default]:h-16 sm:data-[size=sm]:h-16',
+        'px-3 py-0 data-placeholder:not-data-[state=open]:not-focus:text-transparent data-[size=default]:h-[var(--field-height,3.5rem)] data-[size=sm]:h-[var(--field-height,3.5rem)] sm:data-[size=default]:h-[var(--field-height,4rem)] sm:data-[size=sm]:h-[var(--field-height,4rem)]',
       className
     )}
     {...restProps}
@@ -57,7 +57,7 @@
   {#if floatingLabel && label}
     <Form.Label
       class={cn(
-        'text-foreground group-has-[[data-placeholder]:not([data-state=open]):not(:focus)]/select-field:text-muted-foreground pointer-events-none absolute top-3 left-3 text-xs leading-none transition-all duration-150 ease-out select-none group-has-[[data-placeholder]:not([data-state=open]):not(:focus)]/select-field:top-1/2 group-has-[[data-placeholder]:not([data-state=open]):not(:focus)]/select-field:-translate-y-1/2 group-has-[[data-placeholder]:not([data-state=open]):not(:focus)]/select-field:text-sm'
+        'text-foreground group-has-[[data-placeholder]:not([data-state=open]):not(:focus)]/select-field:text-muted-foreground pointer-events-none absolute top-2 left-3 text-xs leading-none transition-all duration-150 ease-out select-none group-has-[[data-placeholder]:not([data-state=open]):not(:focus)]/select-field:top-1/2 group-has-[[data-placeholder]:not([data-state=open]):not(:focus)]/select-field:-translate-y-1/2 group-has-[[data-placeholder]:not([data-state=open]):not(:focus)]/select-field:text-sm'
       )}
     >
       {label}
