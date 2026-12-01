@@ -252,7 +252,7 @@
 						</FormField>
 					</div>
 
-					<div class="grid grid-cols-1 gap-2 lg:grid-cols-[1fr_1fr] lg:items-start">
+					<div class="grid grid-cols-1 gap-2">
 						<FormField {form} name="phone">
 							<TelField
 								label="Phone number"

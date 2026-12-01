@@ -80,9 +80,15 @@
 				>
 			{/if}
 			{#each profileFields[section] as field (field.key)}
-				<FormField {form} name={field.key}>
+				<FormField
+					{form}
+					name={field.key}
+					class={field.key === 'primary_phone' || field.key === 'secondary_phone'
+						? 'col-span-full'
+						: undefined}
+				>
 					{#if field.key === 'primary_phone' || field.key === 'secondary_phone'}
-						<TelField label={field.label} bind:value={$data[field.key]} />
+						<TelField defaultCountry="NG" label={field.label} bind:value={$data[field.key]} />
 					{:else}
 						<InputField
 							label={field.label}

@@ -152,13 +152,13 @@
 					<Card class="p-5"
 						><h2 class="font-semibold">Contact information</h2>
 						<div class="grid gap-4">
-							<FormField form={personal} name="primary_phone"
+							<FormField form={personal} name="primary_phone" class="col-span-full"
 								><TelField
 									label="Primary phone (optional)"
 									defaultCountry="NG"
 									bind:value={$personalData.primary_phone}
 								/></FormField
-							><FormField form={personal} name="secondary_phone"
+							><FormField form={personal} name="secondary_phone" class="col-span-full"
 								><TelField
 									label="Secondary phone (optional)"
 									defaultCountry="NG"
@@ -227,7 +227,7 @@
 											bind:value={$contactData[group.key].relationship_to_patient}
 										/></FormField
 									>
-									<div class="sm:col-span-2">
+									<div class="col-span-full">
 										<FormField form={contacts} name={`${group.key}.primary_phone` as const}
 											><TelField
 												label="Primary phone"
@@ -236,7 +236,7 @@
 											/></FormField
 										>
 									</div>
-									<div class="sm:col-span-2">
+									<div class="col-span-full">
 										<FormField form={contacts} name={`${group.key}.secondary_phone` as const}
 											><TelField
 												label="Secondary phone (optional)"

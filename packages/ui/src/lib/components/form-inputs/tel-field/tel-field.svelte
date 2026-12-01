@@ -30,7 +30,7 @@
   import { InputGroup, InputGroupInput } from '$lib/components/ui/input-group';
   import * as Form from '$lib/components/ui/form';
   import { countries } from 'svelte-tel-input/assets';
-  import { AsYouType, parsePhoneNumberFromString, isValidPhoneNumber } from 'libphonenumber-js';
+  import { receivePhone, editPhone, changePhoneCountry } from './phone-value.js';
 
   let {
     ref = $bindable(null),
@@ -60,48 +60,40 @@
     focused || countryOpen || !!country || (value !== undefined && value !== null && value !== '')
   );
 
+  let lastValue: string | undefined;
+  let lastCountry: CountryCode | null | undefined;
+  let lastFormat: typeof initialFormat | undefined;
+
+  function remember() {
+    lastValue = value;
+    lastCountry = country;
+    lastFormat = initialFormat;
+  }
+
+  function apply(next: ReturnType<typeof receivePhone>) {
+    rawInput = next.display;
+    valid = next.valid;
+    country = next.country;
+    value = next.value;
+    remember();
+  }
+
   $effect(() => {
-    if (value && !rawInput) {
-      const parsed = parsePhoneNumberFromString(value);
-      if (parsed) {
-        country = parsed.country ?? country;
-        rawInput =
-          initialFormat === 'national' ? parsed.formatNational() : parsed.formatInternational();
-      }
-    }
+    const incoming = value ?? '';
+    if (incoming === lastValue && country === lastCountry && initialFormat === lastFormat) return;
+    apply(receivePhone(incoming, country, initialFormat));
   });
 
   function handleInput(e: Event) {
-    const input = e.currentTarget as HTMLInputElement;
-    const formatter = new AsYouType(country ?? undefined);
-    const formatted = formatter.input(input.value);
-    rawInput = formatted;
-
-    const parsed = formatter.getNumber();
-    if (parsed) {
-      value = parsed.number;
-      valid = parsed.isValid();
-      if (parsed.country && parsed.country !== country) {
-        country = parsed.country;
-      }
-    } else {
-      value = '';
-      valid = false;
-    }
+    apply(editPhone((e.currentTarget as HTMLInputElement).value, country));
   }
 
   function handleCountryChange() {
-    if (rawInput) {
-      const formatter = new AsYouType(country ?? undefined);
-      rawInput = formatter.input(rawInput);
-      const parsed = formatter.getNumber();
-      value = parsed?.number ?? '';
-      valid = parsed ? isValidPhoneNumber(parsed.number) : false;
-    }
+    apply(changePhoneCountry(value, lastCountry ?? null, country, initialFormat));
   }
 </script>
 
-<div class="relative flex w-full flex-col gap-1">
+<div class="relative flex w-full min-w-0 flex-col gap-1">
   <Form.Control>
     {#snippet children({ props: controlProps })}
       {#if label && !floatingLabel}
@@ -111,14 +103,14 @@
       {/if}
 
       <div
-        class="flex w-full items-start gap-2"
+        class="flex w-full min-w-0 items-start gap-2"
         onfocusin={() => (focused = true)}
         onfocusout={() => (focused = false)}
       >
         <CountrySelector
           {order}
           {countries}
-          {disabled}
+          disabled={disabled || readonly}
           bind:selected={country}
           bind:open={countryOpen}
           on:select={handleCountryChange}
@@ -128,7 +120,7 @@
           class="w-32 shrink-0 sm:w-36"
         />
 
-        <div class="relative flex-1">
+        <div class="relative min-w-0 flex-1">
           <InputGroup
             class={cn(
               floatingLabel &&

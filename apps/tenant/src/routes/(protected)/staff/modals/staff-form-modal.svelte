@@ -274,7 +274,7 @@
 											required
 										/>
 									</FormField>
-									<FormField {form} name="phone">
+									<FormField {form} name="phone" class="col-span-full">
 										<TelField
 											label="Phone"
 											defaultCountry="NG"

@@ -533,7 +533,7 @@
 												required
 											/>
 										</FormField>
-										<FormField {form} name="admin.phone">
+										<FormField {form} name="admin.phone" class="col-span-full">
 											<TelField
 												label="Phone number"
 												defaultCountry="NG"
