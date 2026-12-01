@@ -7,8 +7,14 @@ import { PUBLIC_API_BASE_URL } from '$env/static/public';
 const isAuthRoute = () =>
 	window.location.pathname === '/auth' || window.location.pathname.startsWith('/auth/');
 
+type SessionRequestConfig = InternalAxiosRequestConfig & { _sessionVersion?: number };
+
 const resourceReqInterceptor = async (config: InternalAxiosRequestConfig) => {
-	const modifiedConfig = { ...config };
+	const modifiedConfig: SessionRequestConfig = { ...config };
+	const version = stores.AuthStore.sessionVersion;
+	if (modifiedConfig._sessionVersion !== undefined && modifiedConfig._sessionVersion !== version)
+		throw new axios.CanceledError('Session changed.');
+	modifiedConfig._sessionVersion = version;
 	const token = stores.AuthStore.accessToken;
 
 	if (token && modifiedConfig.headers) {
@@ -19,11 +25,16 @@ const resourceReqInterceptor = async (config: InternalAxiosRequestConfig) => {
 };
 
 const resourceResInterceptor = (response: AxiosResponse) => {
+	if ((response.config as SessionRequestConfig)._sessionVersion !== stores.AuthStore.sessionVersion)
+		throw new axios.CanceledError('Session changed.');
 	setOnline();
 	return response;
 };
 
 const resourceResErrorInterceptor = async (error: AxiosError) => {
+	const version = (error.config as SessionRequestConfig | undefined)?._sessionVersion;
+	if (version !== undefined && version !== stores.AuthStore.sessionVersion)
+		return Promise.reject(new axios.CanceledError('Session changed.'));
 	if (error.code === AxiosError.ERR_NETWORK) {
 		setOffline(NETWORK_ERR);
 		return Promise.reject(error);
@@ -45,6 +56,7 @@ const resourceResErrorInterceptor = async (error: AxiosError) => {
 			originalRequest.headers.Authorization = `Bearer ${newToken}`;
 			return server(originalRequest);
 		} catch (refreshError) {
+			if (version !== stores.AuthStore.sessionVersion) return Promise.reject(refreshError);
 			localStorage.setItem('fromPath', window.location.pathname);
 			stores.AuthStore.logout();
 			return Promise.reject(refreshError);

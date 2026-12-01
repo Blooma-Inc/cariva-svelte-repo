@@ -59,7 +59,9 @@ export const PERMISSIONS = {
 	CATALOG: '/permissions/catalog',
 	ME: '/permissions/me',
 	OVERRIDE: '/permissions/override',
-	REMOVE_OVERRIDE: '/permissions/remove-override/:uid'
+	REMOVE_OVERRIDE: '/permissions/remove-override/:uid',
+	ACCESS: '/permissions/users/:uid/access',
+	PATCH_OVERRIDES: '/permissions/users/:uid/overrides'
 } as const;
 
 export const PATIENTS = {

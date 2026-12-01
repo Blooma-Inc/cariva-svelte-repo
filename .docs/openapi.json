@@ -685,6 +685,7 @@
       "get": {
         "tags": ["roles"],
         "summary": "Get Roles",
+        "description": "Requires `staff.read` and `staff.manage` (both). Tenant scope only. Without `branches.manage`, the caller must be assigned to the current token branch. Returns enabled tenant roles or tenant-assignable permissions only; platform access is excluded. The catalog contains enabled tenant system roles without platform grants. Roles granting `branches.manage` require `branches.manage` to assign.",
         "operationId": "get_roles_api_v1_role_get",
         "responses": {
           "200": {
@@ -709,6 +710,7 @@
       "get": {
         "tags": ["roles"],
         "summary": "Permissions For Role",
+        "description": "Requires `staff.read` and `staff.manage` (both). Tenant scope only. Without `branches.manage`, the caller must be assigned to the current token branch. Returns enabled tenant roles or tenant-assignable permissions only; platform access and non-system roles are excluded.",
         "operationId": "permissions_for_role_api_v1_role_permissions_get",
         "responses": {
           "200": {
@@ -733,6 +735,7 @@
       "get": {
         "tags": ["roles"],
         "summary": "Permissions",
+        "description": "Requires `staff.read` and `staff.manage` (both). Tenant scope only. Without `branches.manage`, the caller must be assigned to the current token branch. Returns enabled tenant roles or tenant-assignable permissions only; platform access and non-system roles are excluded.",
         "operationId": "permissions_api_v1_role__role_uid__permissions_get",
         "security": [
           {
@@ -779,6 +782,7 @@
       "get": {
         "tags": ["roles"],
         "summary": "Permission Matrix",
+        "description": "Requires `staff.read` and `staff.manage` (both). Tenant scope only. Without `branches.manage`, the caller must be assigned to the current token branch. Returns enabled tenant roles or tenant-assignable permissions only; platform access and non-system roles are excluded.",
         "operationId": "permission_matrix_api_v1_role_permission_matrix_get",
         "responses": {
           "200": {
@@ -791,13 +795,19 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ]
       }
     },
     "/api/v1/permissions/catalog": {
       "get": {
         "tags": ["Permissions"],
         "summary": "Get Catalog",
+        "description": "Requires `staff.read` and `staff.manage` (both). Lists enabled tenant-assignable permissions. Without `branches.manage`, the caller must have an active assignment to the current token branch. Platform credentials and platform permissions are excluded.",
         "operationId": "get_catalog_api_v1_permissions_catalog_get",
         "responses": {
           "200": {
@@ -846,6 +856,7 @@
       "get": {
         "tags": ["Permissions"],
         "summary": "Get Overriden Permissions",
+        "description": "Requires `staff.read` and `staff.manage` (both). Lists saved overrides for a tenant staff member, including preserved overrides outside the editable catalog. Without `branches.manage`, the caller must be assigned to the current token branch and the target exclusively assigned there, without tenant-wide management access. Platform targets are excluded.",
         "operationId": "get_overriden_permissions_api_v1_permissions_override__user_uid__get",
         "security": [
           {
@@ -892,6 +903,7 @@
       "post": {
         "tags": ["Permissions"],
         "summary": "Override Permissions",
+        "description": "Requires `staff.read` and `staff.manage` (both). Tenant scope only. Without `branches.manage`, the caller must have a current branch assignment and may access only staff assigned exclusively to that branch without tenant-wide management access. Every permission must be enabled and tenant assignable. Editing `branches.manage` also requires `branches.manage`. Platform users and permissions are excluded.",
         "operationId": "override_permissions_api_v1_permissions_override_post",
         "requestBody": {
           "content": {
@@ -936,6 +948,7 @@
       "delete": {
         "tags": ["Permissions"],
         "summary": "Remove Override",
+        "description": "Requires `staff.read` and `staff.manage` (both). Tenant scope only. Without `branches.manage`, the caller must have a current branch assignment and may access only staff assigned exclusively to that branch without tenant-wide management access. Every permission must be enabled and tenant assignable. Editing `branches.manage` also requires `branches.manage`. Platform users and permissions are excluded.",
         "operationId": "remove_override_api_v1_permissions_remove_override__uid___delete",
         "security": [
           {
@@ -964,6 +977,113 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/permissions/users/{user_uid}/access": {
+      "get": {
+        "tags": ["Permissions"],
+        "summary": "Access Summary",
+        "description": "Requires `staff.read` and `staff.manage` (both). Returns the authoritative tenant access summary and revision, including role/override provenance. Without `branches.manage`, the caller must be assigned to the current branch and the target exclusively assigned there without tenant-wide management. Platform targets are excluded. Permission grants do not bypass branch scope or workflow rules.",
+        "operationId": "access_summary_api_v1_permissions_users__user_uid__access_get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Uid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_AccessSummary_NoneType_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/permissions/users/{user_uid}/overrides": {
+      "patch": {
+        "tags": ["Permissions"],
+        "summary": "Patch Overrides",
+        "description": "Requires `staff.read` and `staff.manage` (both). Atomically applies allow, deny, and reset changes against the supplied access revision. Every permission must be enabled and tenant assignable. Editing `branches.manage` also requires `branches.manage`. Unrelated overrides are preserved. Without `branches.manage`, the caller must be assigned to the current branch and the target exclusively assigned there without tenant-wide management. Platform targets are excluded. Stale revisions return 409 ACCESS_REVISION_CONFLICT without changes.",
+        "operationId": "patch_overrides_api_v1_permissions_users__user_uid__overrides_patch",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Uid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OverridePatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_AccessSummary_NoneType_"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ACCESS_REVISION_CONFLICT: access changed; no submitted changes applied."
           },
           "422": {
             "description": "Validation Error",
@@ -7642,6 +7762,66 @@
         ]
       }
     },
+    "/api/v1/staff/{staff_uid}/roles": {
+      "put": {
+        "tags": ["staff"],
+        "summary": "Assign Staff Roles",
+        "description": "Requires `staff.read` and `staff.manage` (both). Atomically replaces the target's tenant role set against the supplied access revision; an empty set revokes all roles. Preserves all explicit overrides. Every role must be an enabled tenant system role. Assigning roles with `branches.manage` also requires `branches.manage`. Roles containing enabled platform grants are excluded. Without `branches.manage`, the caller must be assigned to the current branch and the target exclusively assigned there without tenant-wide management. Platform targets and roles are excluded. Stale revisions return 409 ACCESS_REVISION_CONFLICT without changes.",
+        "operationId": "assign_staff_roles_api_v1_staff__staff_uid__roles_put",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "staff_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Staff Uid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleAssignmentPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_AccessSummary_NoneType_"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ACCESS_REVISION_CONFLICT: access changed; no role changes applied."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/platform/tenancy-request": {
       "post": {
         "tags": ["platform"],
@@ -8273,6 +8453,66 @@
   },
   "components": {
     "schemas": {
+      "AccessSummary": {
+        "properties": {
+          "user_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Uid"
+          },
+          "revision": {
+            "type": "string",
+            "title": "Revision"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/PlatformTenantRoleItem"
+            },
+            "type": "array",
+            "title": "Roles"
+          },
+          "overrides": {
+            "items": {
+              "$ref": "#/components/schemas/UserPermissionOverrideItem"
+            },
+            "type": "array",
+            "title": "Overrides"
+          },
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/EffectivePermissionItem"
+            },
+            "type": "array",
+            "title": "Permissions"
+          },
+          "effective_permissions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Effective Permissions"
+          },
+          "branch_uids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Branch Uids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_uid",
+          "revision",
+          "roles",
+          "overrides",
+          "permissions",
+          "effective_permissions",
+          "branch_uids"
+        ],
+        "title": "AccessSummary"
+      },
       "ActivateTenantModel": {
         "properties": {
           "tenant_uid": {
@@ -11562,6 +11802,45 @@
         ],
         "title": "DischargeDispositionEnum"
       },
+      "EffectivePermissionItem": {
+        "properties": {
+          "permission": {
+            "$ref": "#/components/schemas/PermissionItem"
+          },
+          "is_granted": {
+            "type": "boolean",
+            "title": "Is Granted"
+          },
+          "role_uids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Role Uids"
+          },
+          "override_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Override Uid"
+          },
+          "source": {
+            "type": "string",
+            "enum": ["role", "override_allow", "override_deny"],
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": ["permission", "is_granted", "role_uids", "override_uid", "source"],
+        "title": "EffectivePermissionItem"
+      },
       "EmailModel": {
         "properties": {
           "email": {
@@ -12870,6 +13149,45 @@
         "required": ["total", "page", "per_page", "total_pages"],
         "title": "OffsetPaginationModel",
         "description": "Pagination metadata for offset-based paginated responses."
+      },
+      "OverrideChange": {
+        "properties": {
+          "permission_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Permission Uid"
+          },
+          "action": {
+            "type": "string",
+            "enum": ["allow", "deny", "reset"],
+            "title": "Action"
+          }
+        },
+        "type": "object",
+        "required": ["permission_uid", "action"],
+        "title": "OverrideChange"
+      },
+      "OverridePatch": {
+        "properties": {
+          "revision": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 64,
+            "title": "Revision"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/OverrideChange"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Changes"
+          }
+        },
+        "type": "object",
+        "required": ["revision", "changes"],
+        "title": "OverridePatch"
       },
       "OverrideUserPermissionsPayload": {
         "properties": {
@@ -15517,10 +15835,55 @@
         "required": ["user_uid"],
         "title": "ResetStaffPasswordModel"
       },
+      "RoleAssignmentPatch": {
+        "properties": {
+          "revision": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 64,
+            "title": "Revision"
+          },
+          "role_uids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Role Uids"
+          }
+        },
+        "type": "object",
+        "required": ["revision", "role_uids"],
+        "title": "RoleAssignmentPatch"
+      },
       "RoleScopeEnum": {
         "type": "string",
         "enum": ["platform", "tenant"],
         "title": "RoleScopeEnum"
+      },
+      "ServerRespModel_AccessSummary_NoneType_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AccessSummary"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "type": "null",
+            "title": "Meta"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[AccessSummary, NoneType]"
       },
       "ServerRespModel_AdmissionItem_NoneType_": {
         "properties": {

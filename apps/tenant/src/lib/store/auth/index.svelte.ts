@@ -1,3 +1,5 @@
+import { decodeJwt } from 'jose';
+import type { QueryClient } from '@tanstack/svelte-query';
 import { goto } from '$app/navigation';
 import ROUTES from '$lib/configs/routes.svelte';
 import {
@@ -46,6 +48,34 @@ const get = <T = string>(key: string, fallback?: T) => {
 
 class AuthStore {
 	rootStore: RootStore;
+	sessionVersion = $state(0);
+	queryClient: Pick<QueryClient, 'clear'> | null = null;
+
+	get sessionKey() {
+		try {
+			const { user } = decodeJwt<{
+				user: { uid: string; tenant_uid?: string; branch_uid?: string };
+			}>(this.accessToken);
+			return user.uid
+				? JSON.stringify([user.uid, user.tenant_uid, user.branch_uid, this.sessionVersion])
+				: '';
+		} catch {
+			return '';
+		}
+	}
+
+	clearSession() {
+		this.sessionVersion += 1;
+		this.queryClient?.clear();
+		this.accessToken = '';
+		this.user = {};
+		this.refreshPromise = null;
+		this.loaders.isRefreshing = false;
+		this.rootStore.PermissionStore.clear();
+		this.rootStore.AppStore.toggleModals({});
+		this.rootStore.AppStore.currentTenant = {};
+		this.active_role = persist<number>(Mangle.ACTIVE_USER_ROLE, 0);
+	}
 
 	accessToken = $state<string>('');
 	active_role: number = $state(get<number>(Mangle.ACTIVE_USER_ROLE, 0));
@@ -62,11 +92,14 @@ class AuthStore {
 	async grantAccess(data: CarivaServerResp<TAuthSchema>, cb?: (url?: string) => void) {
 		const result = data.data.result;
 		if (data.data.access_token) {
+			this.clearSession();
 			this.accessToken = data.data.access_token;
 		}
 		switch (result) {
 			case 'success': {
+				const version = this.sessionVersion;
 				const { data: userData } = await getCurrentUser();
+				if (version !== this.sessionVersion) throw new Error('Session changed.');
 				this.active_role = persist<number>(Mangle.ACTIVE_USER_ROLE, 0);
 				this.user = userData.data;
 				cb?.();
@@ -125,18 +158,22 @@ class AuthStore {
 	async fetchNewToken() {
 		if (this.refreshPromise) return this.refreshPromise;
 
+		const version = this.sessionVersion;
 		this.loaders.isRefreshing = true;
 		this.refreshPromise = (async () => {
 			try {
 				const { data } = (await getNewAccessToken()) as { data: CarivaServerResp<TAuthSchema> };
+				if (version !== this.sessionVersion) throw new Error('Session changed.');
 				this.accessToken = data.data.access_token;
 				return data.data.access_token;
 			} catch (error) {
-				this.errors.isRefreshing = parseError(error);
+				if (version === this.sessionVersion) this.errors.isRefreshing = parseError(error);
 				throw error;
 			} finally {
-				this.loaders.isRefreshing = false;
-				this.refreshPromise = null;
+				if (version === this.sessionVersion) {
+					this.loaders.isRefreshing = false;
+					this.refreshPromise = null;
+				}
 			}
 		})();
 
@@ -144,38 +181,45 @@ class AuthStore {
 	}
 
 	async bootstrap() {
+		const version = this.sessionVersion;
 		try {
 			await this.fetchNewToken();
 		} catch {
-			goto(ROUTES.LOGIN.resolve(), { replaceState: true });
+			if (version === this.sessionVersion) {
+				this.clearSession();
+				await goto(ROUTES.LOGIN.resolve(), { replaceState: true });
+			}
 		}
 	}
 
 	async logout(cb?: () => void) {
+		const version = this.sessionVersion;
 		try {
 			await postLogout();
-			this.rootStore.AppStore.toggleModals({});
 			cb?.();
-			goto(ROUTES.LOGIN.resolve(), { replaceState: true });
 		} catch (error) {
 			this.errors.isLogingOut = parseError(error);
 		} finally {
-			this.accessToken = '';
-			this.user = {};
-			goto(ROUTES.LOGIN.resolve());
+			if (version === this.sessionVersion) {
+				this.clearSession();
+				this.userEmail = '';
+				await goto(ROUTES.LOGIN.resolve(), { replaceState: true });
+			}
 		}
 	}
 
 	async logoutAll() {
+		const version = this.sessionVersion;
 		try {
 			await postLogoutAll();
-			goto(ROUTES.LOGIN.resolve(), { replaceState: true });
 		} catch (error) {
 			this.errors.isLogingOut = parseError(error);
 		} finally {
-			this.accessToken = '';
-			this.user = {};
-			goto(ROUTES.LOGIN.resolve());
+			if (version === this.sessionVersion) {
+				this.clearSession();
+				this.userEmail = '';
+				await goto(ROUTES.LOGIN.resolve(), { replaceState: true });
+			}
 		}
 	}
 

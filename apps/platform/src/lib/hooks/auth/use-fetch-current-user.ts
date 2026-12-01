@@ -1,15 +1,21 @@
+import { stores } from '$lib/store/index.svelte';
 import { createQuery } from '@tanstack/svelte-query';
 import { auth } from './fetch-key-factory';
 
 export function useFetchCurrentUser(enabled = true): QueryHookResponse<UserItem | undefined> {
-	const meta = auth.getCurrentUser();
-
-	const query = createQuery(() => ({
-		queryKey: meta.keys(),
-		meta,
-		enabled,
-		select: (resp: CarivaServerResp<UserItem>) => resp.data
-	}));
+	const query = createQuery(() => {
+		const session = stores.AuthStore.sessionKey;
+		const meta = auth.getCurrentUser(session);
+		return {
+			queryKey: meta.keys(),
+			meta,
+			enabled: enabled && !!session,
+			select: (resp: CarivaServerResp<UserItem>) => {
+				if (session !== stores.AuthStore.sessionKey) throw new Error('Session changed.');
+				return resp.data;
+			}
+		};
+	});
 
 	return {
 		get data() {

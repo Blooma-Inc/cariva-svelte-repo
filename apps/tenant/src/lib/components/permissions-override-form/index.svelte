@@ -1,112 +1,67 @@
-<script lang="ts" module>
-	interface PermissionsOverrideProps {
-		userUid: string;
-	}
-</script>
-
 <script lang="ts">
-	import { Heading, Paragraph } from '@cariva/ui/components/ui/typography/index.js';
-	import { useFetchUserPermissionsOverride } from '$lib/hooks/permissions/use-fetch-user-overrides';
-	import { useFetchStaff } from '$lib/hooks/staff/use-fetch-staff';
-	import { Badge } from '@cariva/ui/components/ui/badge/index.js';
-	import PermissionMatrix from './permission-matrix/index.svelte';
-	import { useFetchRolePermissions } from '$lib/hooks/roles/use-fetch-role-permissions';
-	import ErrorState from '../error-state.svelte';
-	import OverridePermission from './permission-matrix/override-permission.svelte';
-
-	let { userUid }: PermissionsOverrideProps = $props();
-	const userPermOverrideQuery = useFetchUserPermissionsOverride(() => userUid);
-	const staffQuery = useFetchStaff(() => userUid);
-
-	const rolePermissionsQuery = useFetchRolePermissions(
-		() => staffQuery?.data?.user_roles[0].role_uid ?? ''
+	import { onMount, onDestroy, untrack } from 'svelte';
+	import { stores } from '$lib/store/index.svelte';
+	import PermissionEditorStore from '$lib/store/permission-editor/index.svelte';
+	import { canEditPermissions } from '$lib/utils/permission-editor';
+	import { EmptyState } from '@cariva/ui/components/empty-state/index.js';
+	import { Skeleton } from '@cariva/ui/components/ui/skeleton/index.js';
+	import Editor from './editor.svelte';
+	let {
+		userUid,
+		onClose = () => {},
+		dirty = $bindable(false),
+		busy = $bindable(false)
+	}: { userUid: string; onClose?: () => void; dirty?: boolean; busy?: boolean } = $props();
+	const editor = new PermissionEditorStore(
+		stores,
+		untrack(() => stores.AuthStore.sessionKey),
+		untrack(() => userUid)
 	);
-
-	const showMatrix = $derived.by(() => {
-		if (
-			userPermOverrideQuery.status === 'success' &&
-			userPermOverrideQuery.data &&
-			staffQuery.status === 'success' &&
-			staffQuery.data &&
-			rolePermissionsQuery.status === 'success' &&
-			rolePermissionsQuery.data
-		) {
-			return true;
-		}
-		return false;
+	onMount(() => {
+		void editor.load();
+	});
+	onDestroy(() => editor.dispose());
+	$effect(() => {
+		if (busy !== (editor.loading || editor.saving)) busy = editor.loading || editor.saving;
+	});
+	$effect(() => {
+		if (!canEditPermissions(stores) || !editor.allowed || userUid !== editor.userUid)
+			editor.dispose();
 	});
 </script>
 
-<section class="flex flex-col gap-4">
-	{#if staffQuery.status === 'success' && staffQuery.data}
-		<div>
-			<Heading level="h3">{staffQuery.data.first_name} {staffQuery.data.last_name}</Heading>
-
-			<div class="flex items-center justify-start gap-2">
-				<Paragraph size="sm" muted>
-					{staffQuery.data.branch_assignments[0].branch.name}
-				</Paragraph>
-				<Badge>{staffQuery.data.user_roles[0].role.name}</Badge>
+{#if !editor.allowed}
+	<EmptyState
+		title="Permission access restricted"
+		description="You need staff read and management access to edit permissions."
+	/>
+{:else if editor.data}
+	<Editor {editor} {onClose} bind:dirty />
+{:else if editor.loading}
+	<div
+		class="flex min-h-0 flex-1 flex-col gap-4"
+		aria-label="Loading permission editor"
+		aria-busy="true"
+	>
+		<Skeleton class="h-24 w-full" />
+		<div class="flex flex-1 gap-4">
+			<Skeleton class="hidden w-52 shrink-0 md:block" />
+			<div class="flex-1 space-y-3">
+				<Skeleton class="h-12 w-full" />{#each [0, 1, 2, 3, 4, 5] as index (index)}<Skeleton
+						class="h-16 w-full"
+					/>{/each}
 			</div>
 		</div>
-
-		<div>
-			{#if rolePermissionsQuery.status === 'pending'}
-				loading...
-			{/if}
-			{#if rolePermissionsQuery.status === 'success' && rolePermissionsQuery.data}
-				<div class="flex flex-col gap-2">
-					<div class="flex items-center justify-between border-b pb-1">
-						<Paragraph>Role defaults</Paragraph>
-						<Paragraph size="sm" muted
-							>Applies to every {staffQuery.data.user_roles[0].role.name}</Paragraph
-						>
-					</div>
-
-					<div class="flex flex-wrap gap-1">
-						{#each rolePermissionsQuery.data as permission (permission.code)}
-							<Badge variant="secondary">{permission.code}</Badge>
-						{/each}
-					</div>
-				</div>
-			{/if}
-
-			{#if rolePermissionsQuery.status === 'error'}
-				<ErrorState
-					title="Error"
-					description="Unable to get all permissions for this role"
-					onretry={rolePermissionsQuery.refetch}
-				/>
-			{/if}
-		</div>
-	{/if}
-
-	<div class="flex flex-col gap-2">
-		<div class="flex items-center justify-between border-b pb-1">
-			<Paragraph>Active overrides</Paragraph>
-			<Paragraph size="sm" muted>Across all scopes</Paragraph>
-		</div>
-
-		{#if userPermOverrideQuery.status === 'success' && userPermOverrideQuery.data}
-			{#if userPermOverrideQuery.data.length}
-				<div class="flex flex-wrap gap-1">
-					{#each userPermOverrideQuery.data as override (override.uid)}
-						<OverridePermission {override} />
-					{/each}
-				</div>
-			{:else}
-				<Paragraph size="sm" muted
-					>No active overrides anywhere. This user runs on role defaults only.</Paragraph
-				>
-			{/if}
-		{/if}
+		<Skeleton class="h-14 w-full" />
 	</div>
-
-	{#if showMatrix}
-		<PermissionMatrix
-			userUid={staffQuery?.data?.uid ?? ''}
-			defaultPermissions={rolePermissionsQuery.data ?? []}
-			overrides={userPermOverrideQuery?.data ?? []}
-		/>
-	{/if}
-</section>
+{:else}
+	<EmptyState
+		kind="error"
+		title="Unable to load permissions"
+		description={editor.error || 'Please retry loading this staff member’s access.'}
+		actionLabel="Retry"
+		onAction={() => {
+			void editor.load();
+		}}
+	/>
+{/if}

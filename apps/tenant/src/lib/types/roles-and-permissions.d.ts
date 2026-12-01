@@ -48,3 +48,19 @@ interface UserPermissionsOverridePayload {
 		is_granted: boolean;
 	}>;
 }
+
+interface UserAccessSummary {
+	user_uid: string;
+	revision: string;
+	roles: RoleItem[];
+	overrides: UserPermissionOverrideItem[];
+	permissions: {
+		permission: PermissionItem;
+		is_granted: boolean;
+		role_uids: string[];
+		override_uid: string | null;
+		source: 'role' | 'override_allow' | 'override_deny';
+	}[];
+	effective_permissions: string[];
+	branch_uids: string[];
+}

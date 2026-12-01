@@ -5,6 +5,7 @@
 </script>
 
 <script lang="ts">
+	import { canEditPermissions } from '$lib/utils/permission-editor';
 	import { Card, CardContent } from '@cariva/ui/components/ui/card/index.js';
 	import { Heading, Paragraph } from '@cariva/ui/components/ui/typography/index.js';
 	import { Button } from '@cariva/ui/components/ui/button/index.js';
@@ -65,16 +66,16 @@
 				</DropdownMenuTrigger>
 
 				<DropdownMenuContent align="end" class="w-fit!">
-					<DropdownMenuItem
-						onclick={() =>
-							AppStore.toggleModals({
-								open: true,
-								name: AppModals.STAFF_PERMISSION_OVERRIDE_MODAL,
-								user_uid: data.uid
-							})}
-					>
-						Edit Permissions
-					</DropdownMenuItem>
+					{#if canEditPermissions(stores)}<DropdownMenuItem
+							onclick={() =>
+								AppStore.toggleModals({
+									open: true,
+									name: AppModals.STAFF_PERMISSION_OVERRIDE_MODAL,
+									user_uid: data.uid
+								})}
+						>
+							Edit Permissions
+						</DropdownMenuItem>{/if}
 					<DropdownMenuItem>Reset Password</DropdownMenuItem>
 					<DropdownMenuItem>Change Branch</DropdownMenuItem>
 				</DropdownMenuContent>
