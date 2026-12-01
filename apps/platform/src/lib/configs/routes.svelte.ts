@@ -39,6 +39,18 @@ class Route<T extends RouteId = RouteId> {
 }
 
 class Routes {
+	PATIENTS = new Route({
+		path: '/(protected)/patients',
+		title: 'Patients',
+		isProtected: true,
+		requiredPermission: PERMISSIONS.PLATFORM_READ
+	});
+	PATIENT_REQUESTS = new Route({
+		path: '/(protected)/patients/requests',
+		title: 'Requests',
+		isProtected: true,
+		requiredPermission: PERMISSIONS.CORRECTIONS_READ
+	});
 	// auth
 	LOGIN = new Route({
 		path: '/auth/login',
@@ -123,6 +135,8 @@ class Routes {
 			this.DASHBOARD,
 			this.TENANT,
 			this.TENANT_DETAILS,
+			this.PATIENTS,
+			this.PATIENT_REQUESTS,
 			this.SYSTEM_SETTINGS,
 			this.AUDIT_LOGS,
 			this.PLATFORM_ANALYTICS,

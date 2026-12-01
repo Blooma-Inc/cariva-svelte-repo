@@ -100,7 +100,11 @@
 					bind:value={$formData.nin}
 				/>
 			</FormField>
-			<Button type="submit" disabled={!hasChanges} isLoading={false}>Search</Button>
+			<Button
+				type="submit"
+				disabled={!hasChanges || PatientStore.busy}
+				isLoading={PatientStore.busy}>Search</Button
+			>
 		</form>
 
 		<div class="flex flex-col gap-2">

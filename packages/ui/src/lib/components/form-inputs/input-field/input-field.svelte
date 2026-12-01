@@ -59,7 +59,13 @@
           onfocusin={() => (focused = true)}
           onfocusout={() => (focused = false)}
         >
-          <InputGroup class={cn(floatingLabel && label && 'h-14 sm:h-16')}>
+          <InputGroup
+            class={cn(
+              floatingLabel &&
+                label &&
+                'h-[var(--field-height,3.5rem)] sm:h-[var(--field-height,4rem)]'
+            )}
+          >
             <InputGroupInput
               bind:ref
               bind:value
@@ -113,7 +119,7 @@
               class={cn(
                 'text-muted-foreground pointer-events-none absolute left-3 transition-all duration-150 ease-out select-none',
                 isFloating
-                  ? 'text-foreground top-3 text-xs leading-none'
+                  ? 'text-foreground top-2 text-xs leading-none'
                   : 'top-1/2 -translate-y-1/2 text-sm'
               )}
             >

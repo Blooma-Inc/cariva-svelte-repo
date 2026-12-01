@@ -1,3 +1,4 @@
+import UsersIcon from '@lucide/svelte/icons/users';
 import BellDotIcon from '@lucide/svelte/icons/bell-dot';
 import Building2Icon from '@lucide/svelte/icons/building';
 import ChartPieIcon from '@lucide/svelte/icons/chart-pie';
@@ -22,6 +23,22 @@ const ALL_MENU_ITEMS: MenuItem[] = [
 		isNestable: true
 	},
 	{
+		title: 'Patient',
+		icon: UsersIcon,
+		submenu: [
+			{
+				title: ROUTES.PATIENTS.title,
+				url: ROUTES.PATIENTS.path,
+				requiredPermission: ROUTES.PATIENTS.requiredPermission
+			},
+			{
+				title: ROUTES.PATIENT_REQUESTS.title,
+				url: ROUTES.PATIENT_REQUESTS.path,
+				requiredPermission: ROUTES.PATIENT_REQUESTS.requiredPermission
+			}
+		]
+	},
+	{
 		title: ROUTES.SYSTEM_SETTINGS.title,
 		url: ROUTES.SYSTEM_SETTINGS.path,
 		icon: SettingsIcon,
@@ -42,9 +59,14 @@ const ALL_MENU_ITEMS: MenuItem[] = [
 ];
 
 export function getMenuForUser(permissions: string[]): MenuItem[] {
-	return ALL_MENU_ITEMS.filter(
-		(item) => !item.requiredPermission || permissions.includes(item.requiredPermission)
-	);
+	return ALL_MENU_ITEMS.flatMap((item) => {
+		if (item.requiredPermission && !permissions.includes(item.requiredPermission)) return [];
+		if (!item.submenu) return [item];
+		const submenu = item.submenu.filter(
+			(child) => !child.requiredPermission || permissions.includes(child.requiredPermission)
+		);
+		return submenu.length ? [{ ...item, submenu }] : [];
+	});
 }
 
 export const menuCommon: MenuItem[] = [

@@ -22,6 +22,7 @@ it('updates the sidebar menu when permissions arrive, change, and clear', () => 
 	expect(menu()).toEqual([
 		ROUTES.DASHBOARD.title,
 		ROUTES.TENANT.title,
+		'Patient',
 		ROUTES.SYSTEM_SETTINGS.title,
 		ROUTES.AUDIT_LOGS.title,
 		ROUTES.PLATFORM_ANALYTICS.title

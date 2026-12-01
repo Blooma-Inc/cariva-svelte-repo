@@ -84,25 +84,29 @@
 						<Collapsible class="group/collapsible" open={isSubmenuActive(roleItem.submenu)}>
 							<SidebarMenuItem>
 								<CollapsibleTrigger>
-									<SidebarMenuButton
-										tooltipContent={roleItem.title}
-										isActive={isSubmenuActive(roleItem.submenu)}
-									>
-										<roleItem.icon class="size-4 shrink-0" />
-										<span>{roleItem.title}</span>
-										<ChevronRightIcon
-											class="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90"
-										/>
-									</SidebarMenuButton>
+									{#snippet child({ props })}
+										<SidebarMenuButton
+											{...props}
+											tooltipContent={roleItem.title}
+											isActive={isSubmenuActive(roleItem.submenu ?? [])}
+										>
+											<roleItem.icon class="size-4 shrink-0" />
+											<span>{roleItem.title}</span>
+											<ChevronRightIcon
+												class="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90"
+											/>
+										</SidebarMenuButton>
+									{/snippet}
 								</CollapsibleTrigger>
 								<CollapsibleContent>
 									<SidebarMenuSub>
 										{#each roleItem.submenu as subItem (subItem.title)}
 											<SidebarMenuSubItem>
 												<SidebarMenuSubButton
+													href={resolve(subItem.url)}
 													isActive={isCurrentPath(subItem as MenuItem, page.url.pathname)}
 												>
-													<a href={resolve(subItem.url)}>{subItem.title}</a>
+													{subItem.title}
 												</SidebarMenuSubButton>
 											</SidebarMenuSubItem>
 										{/each}

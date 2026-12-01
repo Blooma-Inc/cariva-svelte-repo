@@ -32,7 +32,7 @@ interface LinkedTenantPatientItem extends PatientTenantLinkItem {
 }
 
 interface PatientSearchResultItem extends PatientItem {
-	patient_tenant_links: Array<PatientTenantLinkItem>;
+	patient_tenant_links: Array<PatientTenantLinkItem> | null;
 }
 
 type PatienceMatchConfidence = 'confirmed' | 'possible' | 'ambiguous';
@@ -87,6 +87,8 @@ interface PatientProfileItem extends PatientItem {
 
 interface LinkedTenantPatientDetails extends LinkedTenantPatientItem {
 	patient: PatientProfileItem;
+	identity_revision?: number;
+	profile?: TenantPatientProfile | null;
 }
 
 interface PatientAdmissionSummary {
@@ -98,4 +100,44 @@ interface PatientAdmissionSummary {
 	admission_no: string;
 	status: string;
 	admitted_at: string;
+}
+
+interface PatientRegistrationResult {
+	patient_uid: string;
+	patient_tenant_link_uid: string;
+	patient_no: string;
+	outcome: 'created' | 'linked' | 'already_linked';
+}
+
+type PatientProfileSection = 'contacts' | 'addresses' | 'contact_persons' | 'insurances';
+type PatientProfileRecord<S extends PatientProfileSection = PatientProfileSection> =
+	PatientProfileItem[S][number] & { uid: string };
+interface TenantPatientProfile {
+	uid: string | null;
+	patient_uid: string;
+	patient_tenant_link_uid: string;
+	revision: number;
+	identity_revision: number;
+	legacy_reconciliation_required: boolean;
+	provenance?: 'tenant_link';
+	data: {
+		personal_detail: PatientProfileItem['personal_detail'];
+		contacts: PatientProfileRecord<'contacts'>[];
+		addresses: PatientProfileRecord<'addresses'>[];
+		contact_persons: PatientProfileRecord<'contact_persons'>[];
+		insurances: PatientProfileRecord<'insurances'>[];
+	};
+	updated_at: string | null;
+}
+interface PatientProfileOperation {
+	operation: 'add' | 'update' | 'remove';
+	section: PatientProfileSection;
+	record_uid?: string;
+	values?: Record<string, string | number | boolean | null>;
+}
+interface PatientProfilePatch {
+	expected_revision: number;
+	request_key: string;
+	operations?: PatientProfileOperation[];
+	personal_detail?: PatientProfileItem['personal_detail'];
 }

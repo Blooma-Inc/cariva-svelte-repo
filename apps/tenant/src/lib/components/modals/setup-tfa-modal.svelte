@@ -4,8 +4,14 @@
 	import { stores } from '$lib/store/index.svelte';
 	import { Button } from '@cariva/ui/components/ui/button/index.js';
 	import { Card, CardContent } from '@cariva/ui/components/ui/card/index.js';
-	import { DialogContent, DialogFooter } from '@cariva/ui/components/ui/dialog/index.js';
-	import { Heading, Paragraph } from '@cariva/ui/components/ui/typography/index.js';
+	import {
+		DialogContent,
+		DialogFooter,
+		DialogTitle,
+		DialogDescription,
+		DialogHeader
+	} from '@cariva/ui/components/ui/dialog/index.js';
+	import { Paragraph } from '@cariva/ui/components/ui/typography/index.js';
 	import { qr } from '@svelte-put/qr/svg';
 
 	const { AppStore } = stores;
@@ -22,10 +28,10 @@
 		onInteractOutside={(e) => e.preventDefault()}
 	>
 		<div class="flex flex-col items-center justify-center gap-3 rounded-xl">
-			<div class="text-center">
-				<Heading level="h2" class="text-primary!">Set-up 2FA</Heading>
-				<Paragraph class=" text-neutral-500!">Install an authenticator app.</Paragraph>
-			</div>
+			<DialogHeader class="w-full">
+				<DialogTitle>Set-up 2FA</DialogTitle>
+				<DialogDescription>Install an authenticator app.</DialogDescription></DialogHeader
+			>
 
 			<Paragraph size="sm" class=" text-neutral-500!">Scan QR Code.</Paragraph>
 			<Card>

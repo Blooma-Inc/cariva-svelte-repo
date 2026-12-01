@@ -2,8 +2,13 @@
 	import DialogModal from '$lib/atoms/parent-modals/dialogModal.svelte';
 	import { stores } from '$lib/store/index.svelte';
 	import { Button } from '@cariva/ui/components/ui/button/index.js';
-	import { DialogContent } from '@cariva/ui/components/ui/dialog/index.js';
-	import { Heading, Paragraph } from '@cariva/ui/components/ui/typography/index.js';
+	import {
+		DialogContent,
+		DialogTitle,
+		DialogDescription,
+		DialogHeader
+	} from '@cariva/ui/components/ui/dialog/index.js';
+
 	import CircleCheckBigIcon from '@lucide/svelte/icons/circle-check-big';
 
 	const { AppStore } = stores;
@@ -16,14 +21,14 @@
 				<div class="flex w-full items-center justify-center">
 					<CircleCheckBigIcon size={60} class="text-green-800" />
 				</div>
-				<div class="flex flex-col items-center justify-center space-y-2 text-center">
-					<Heading level="h2">{AppStore.dynamicModal.title}</Heading>
+				<DialogHeader class="w-full">
+					<DialogTitle>{AppStore.dynamicModal.title}</DialogTitle>
 					{#if AppStore.dynamicModal.description}
-						<Paragraph class="text-center text-neutral-500!">
+						<DialogDescription>
 							{AppStore.dynamicModal.description}
-						</Paragraph>
-					{/if}
-				</div>
+						</DialogDescription>
+					{/if}</DialogHeader
+				>
 			</div>
 
 			<Button class="w-full" size="lg" onclick={() => AppStore.dynamicModal.btnFn()}>

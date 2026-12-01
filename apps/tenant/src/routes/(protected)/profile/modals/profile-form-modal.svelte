@@ -51,9 +51,14 @@
 	import { TelField } from '@cariva/ui/components/form-inputs/tel-field/index.js';
 	import { stores } from '$lib/store/index.svelte.js';
 	import SheetModal from '$lib/atoms/parent-modals/sheetModal.svelte';
-	import { SheetContent, SheetHeader, SheetFooter } from '@cariva/ui/components/ui/sheet/index.js';
+	import {
+		SheetContent,
+		SheetHeader,
+		SheetFooter,
+		SheetTitle
+	} from '@cariva/ui/components/ui/sheet/index.js';
 	import { AppModals } from '$lib/store/app/modal-types.js';
-	import { Heading, Paragraph } from '@cariva/ui/components/ui/typography/index.js';
+	import { Paragraph } from '@cariva/ui/components/ui/typography/index.js';
 	import { Button } from '@cariva/ui/components/ui/button/index.js';
 	import { useFetchUserProfile } from '$lib/hooks/user/use-fetch-profile';
 	import { useQueryClient } from '@tanstack/svelte-query';
@@ -148,7 +153,7 @@
 		class="flex h-svh w-full max-w-xl! flex-col overflow-clip"
 	>
 		<SheetHeader class="border">
-			<Heading level="h3">Edit Profile</Heading>
+			<SheetTitle>Edit Profile</SheetTitle>
 		</SheetHeader>
 
 		<section class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-2">

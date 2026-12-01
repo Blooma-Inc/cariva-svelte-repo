@@ -1,4 +1,7 @@
 export const PERMISSIONS = {
+	CORRECTIONS_READ: 'patient_corrections.read',
+	CORRECTIONS_CREATE: 'patient_corrections.create',
+	CORRECTIONS_CANCEL: 'patient_corrections.cancel',
 	PLATFORM_CREATE: 'platform.create',
 	PLATFORM_READ: 'platform.read',
 	PLATFORM_UPDATE: 'platform.update',
@@ -48,6 +51,7 @@ export const PERMISSIONS = {
 	PATIENTS_CREATE: 'patients.create',
 	PATIENTS_READ: 'patients.read',
 	PATIENTS_UPDATE: 'patients.update',
+	PATIENTS_PROFILE_UPDATE: 'patients.profile.update',
 	PATIENTS_DELETE: 'patients.delete',
 	PATIENTS_MANAGE: 'patients.manage',
 	PATIENTS_REGISTRY_SEARCH: 'patient.registry_search',

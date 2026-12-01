@@ -1,3 +1,5 @@
+import { isAxiosError } from 'axios';
+import { z } from 'zod';
 import {
 	getPatientRegistrySearch,
 	postCheckExisting,
@@ -5,98 +7,137 @@ import {
 	postPatientRegistration
 } from '$lib/requests/patient';
 import { parseError } from '$lib/utils/errorHandler';
-import initializer from '$lib/utils/initializers';
+import {
+	canQuickRegister,
+	patientSession,
+	LinkConfirmationSchema,
+	canDismissMatches,
+	type RegistrationBio,
+	type RegistrationPayload,
+	type LinkConfirmation
+} from '$lib/utils/patient-registration';
+import { PERMISSIONS } from '$lib/configs/permissions';
 import type { PatientRegistrySearch } from '$routes/(protected)/patients/register/components/registry-search.svelte';
-import type { PatientBio, PatientReg } from '$routes/(protected)/patients/register/validation';
-import { toast } from '@cariva/ui/components/toast/index.js';
 import type { RootStore } from '../index.svelte';
-
-const INIT_IS_LOADING = {
-	isSearchingPatientRegistry: false,
-	isCheckingExisting: false,
-	isRegisteringPatient: false,
-	isLinking: false
-};
-
+const resultSchema = z.object({
+	patient_uid: z.uuid(),
+	patient_tenant_link_uid: z.uuid(),
+	patient_no: z.string().min(1),
+	outcome: z.enum(['created', 'linked', 'already_linked'])
+});
 class PatientStore {
 	rootStore: RootStore;
-	loaders = $state({ ...INIT_IS_LOADING });
-	errors = $state(initializer(this.loaders, ''));
-
+	busy = $state(false);
+	error = $state('');
+	conflict = $state(false);
+	private intent: { fingerprint: string; key: string } | null = null;
+	private check: { session: string; bio: string; result: PatientExistenceCheckResult } | null =
+		null;
 	constructor(rootStore: RootStore) {
 		this.rootStore = rootStore;
 	}
-
+	clearError() {
+		this.error = '';
+		this.conflict = false;
+	}
+	private key(operation: string, payload: unknown, session: string) {
+		const fingerprint = JSON.stringify([session, operation, payload]);
+		if (this.intent?.fingerprint !== fingerprint)
+			this.intent = { fingerprint, key: crypto.randomUUID() };
+		return this.intent.key;
+	}
+	private async run<T>(
+		session: string,
+		request: () => Promise<T>,
+		quick = true
+	): Promise<T | undefined> {
+		if (this.busy) return;
+		const allowed = () =>
+			!!session &&
+			session === patientSession(this.rootStore) &&
+			(quick
+				? canQuickRegister(this.rootStore)
+				: this.rootStore.PermissionStore.can(PERMISSIONS.PATIENTS_REGISTRY_SEARCH));
+		if (!allowed()) return;
+		this.busy = true;
+		this.clearError();
+		try {
+			const result = await request();
+			if (allowed()) return result;
+		} catch (error) {
+			if (allowed()) {
+				this.error = parseError(error);
+				this.conflict = isAxiosError(error) && error.response?.status === 409;
+				if (this.conflict) {
+					this.check = null;
+					this.intent = null;
+				}
+			}
+		} finally {
+			this.busy = false;
+		}
+	}
 	async searchRegistry(params: PatientRegistrySearch) {
-		this.loaders.isSearchingPatientRegistry = true;
-		this.errors.isSearchingPatientRegistry = '';
-		try {
-			const result = await getPatientRegistrySearch(params);
-			return result.data.data;
-		} catch (error) {
-			this.errors.isSearchingPatientRegistry = parseError(error);
-		} finally {
-			this.loaders.isSearchingPatientRegistry = false;
-		}
+		return this.run(
+			patientSession(this.rootStore),
+			async () => (await getPatientRegistrySearch(params)).data.data,
+			false
+		);
 	}
-
-	async checkExistingPatients(payload: PatientBio) {
-		this.loaders.isCheckingExisting = true;
-		this.errors.isCheckingExisting = '';
-		try {
-			const result = await postCheckExisting(payload);
-			return result.data.data;
-		} catch (error) {
-			this.errors.isCheckingExisting = parseError(error);
-			toast.error(this.errors.isCheckingExisting);
-		} finally {
-			this.loaders.isCheckingExisting = false;
-		}
+	async checkExistingPatients(bio: RegistrationBio, session: string) {
+		this.check = null;
+		const result = await this.run(session, async () => (await postCheckExisting(bio)).data.data);
+		if (result) this.check = { session, bio: JSON.stringify(bio), result };
+		return result;
 	}
-
-	async registerPatient({
-		patientReg,
-		dismissed_candidate_uids,
-		was_ambiguous_check = false,
-		cb
-	}: {
-		patientReg: PatientReg;
-		dismissed_candidate_uids: Array<string>;
-		was_ambiguous_check: boolean;
-		cb?: () => void;
-	}) {
-		this.loaders.isRegisteringPatient = true;
-		this.errors.isRegisteringPatient = '';
-		try {
-			const result = await postPatientRegistration(
-				patientReg,
-				dismissed_candidate_uids,
-				was_ambiguous_check
+	async registerPatient(payload: RegistrationPayload, session: string) {
+		return this.run(session, async () => {
+			const check = this.check;
+			if (!check || check.session !== session || check.bio !== JSON.stringify(payload.bio))
+				throw new Error('Check for existing patients again before registering.');
+			if (check.result.exists || check.result.candidates.length) {
+				if (
+					!canDismissMatches(check.result) ||
+					!payload.dismissal_reason?.trim() ||
+					payload.dismissal_reason.length > 1000 ||
+					check.result.candidates.some((c) => !payload.dismissed_candidate_uids.includes(c.uid))
+				)
+					throw new Error(
+						'Review every possible match and provide a reason before creating a distinct patient.'
+					);
+			}
+			const response = await postPatientRegistration(
+				payload,
+				this.key('register', payload, session)
 			);
-			toast.success(result.data.message);
-			cb?.();
-		} catch (error) {
-			this.errors.isRegisteringPatient = parseError(error);
-			toast.error(this.errors.isRegisteringPatient);
-		} finally {
-			this.loaders.isRegisteringPatient = false;
-		}
+			const result = resultSchema.parse(response.data.data);
+			if (session === patientSession(this.rootStore)) this.intent = null;
+			return result;
+		});
 	}
-
-	async linkPatientToTenant(patient_uid: string, cb?: () => void) {
-		this.loaders.isLinking = true;
-		this.errors.isLinking = '';
-		try {
-			const result = await postLinkPatientToTenant(patient_uid);
-			toast.success(result.data.message);
-			cb?.();
-		} catch (error) {
-			this.errors.isLinking = parseError(error);
-			toast.error(this.errors.isLinking);
-		} finally {
-			this.loaders.isLinking = false;
-		}
+	async linkPatientToTenant(uid: string, payload: LinkConfirmation, session: string) {
+		return this.run(session, async () => {
+			LinkConfirmationSchema.parse(payload);
+			if (
+				!this.check ||
+				this.check.session !== session ||
+				this.check.bio !== JSON.stringify(payload.bio) ||
+				!this.check.result.candidates.some((c) => c.uid === uid)
+			)
+				throw new Error('Check for existing patients again before linking.');
+			const response = await postLinkPatientToTenant(
+				uid,
+				payload,
+				this.key(`link:${uid}`, payload, session)
+			);
+			const result = resultSchema.parse(response.data.data);
+			if (result.patient_uid !== uid)
+				throw new Error(
+					'The registration result does not match the selected patient. Retry to recover the result.'
+				);
+			if (session === patientSession(this.rootStore)) this.intent = null;
+			return result;
+		});
 	}
 }
-
 export default PatientStore;

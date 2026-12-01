@@ -6,9 +6,10 @@
 	import {
 		DialogContent,
 		DialogFooter,
-		DialogHeader
+		DialogHeader,
+		DialogTitle,
+		DialogDescription
 	} from '@cariva/ui/components/ui/dialog/index.js';
-	import { Heading, Paragraph } from '@cariva/ui/components/ui/typography/index.js';
 
 	const { AppStore, AuthStore } = stores;
 
@@ -20,8 +21,8 @@
 <DialogModal isOpen={AppStore.isOpen.REQUEST_EMAIL_VERIFICATION_MODAL} closeModal={handleClose}>
 	<DialogContent showCloseButton={false} onInteractOutside={(e) => e.preventDefault()}>
 		<DialogHeader>
-			<Heading level="h2">Verify Email</Heading>
-			<Paragraph>Request new verification link in your inbox.</Paragraph>
+			<DialogTitle>Verify Email</DialogTitle>
+			<DialogDescription>Request new verification link in your inbox.</DialogDescription>
 		</DialogHeader>
 
 		<DialogFooter>

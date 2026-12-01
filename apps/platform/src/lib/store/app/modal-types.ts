@@ -1,4 +1,5 @@
 export enum AppModals {
+	IDENTITY_CORRECTION_MODAL = 'IDENTITY_CORRECTION_MODAL',
 	TENANT_LIFECYCLE_MODAL = 'TENANT_LIFECYCLE_MODAL',
 	DONE = 'DONE',
 	DYNAMIC = 'DYNAMIC',
@@ -19,6 +20,10 @@ export enum AppModals {
 }
 
 export type TAppModalsAction =
+	| ({ name: AppModals.IDENTITY_CORRECTION_MODAL } & (
+			| { open: true; request_uid: string; patient_uid?: string }
+			| { open?: false }
+	  ))
 	| ({ name: AppModals.TENANT_LIFECYCLE_MODAL } & (
 			| {
 					open: true;

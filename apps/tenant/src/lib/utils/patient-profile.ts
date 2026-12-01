@@ -1,6 +1,7 @@
 import { getLocalTimeZone, parseDate, today } from '@internationalized/date';
 export const patientTabs = [
 	'demographics',
+	'corrections',
 	'appointments',
 	'encounters',
 	'consents',
@@ -11,11 +12,13 @@ export type PatientTab = (typeof patientTabs)[number];
 export function patientTab(
 	value: string | null,
 	encountersAllowed: boolean,
-	appointmentsAllowed = false
+	appointmentsAllowed = false,
+	correctionsAllowed = false
 ): PatientTab {
 	return patientTabs.includes(value as PatientTab) &&
 		(value !== 'encounters' || encountersAllowed) &&
-		(value !== 'appointments' || appointmentsAllowed)
+		(value !== 'appointments' || appointmentsAllowed) &&
+		(value !== 'corrections' || correctionsAllowed)
 		? (value as PatientTab)
 		: 'demographics';
 }
@@ -26,12 +29,12 @@ export function patientAge(value: string, asOf = today(getLocalTimeZone()).toStr
 	try {
 		const born = parseDate(value),
 			date = parseDate(asOf);
-		if (born.compare(date) > 0) return 'Not recorded';
+		if (born.compare(date) > 0) return '-';
 		let years = date.year - born.year;
 		if (date.month < born.month || (date.month === born.month && date.day < born.day)) years--;
 		return `${years} ${years === 1 ? 'year' : 'years'}`;
 	} catch {
-		return 'Not recorded';
+		return '-';
 	}
 }
 export function patientDate(value: string) {
@@ -41,7 +44,7 @@ export function patientDate(value: string) {
 			date.toDate('UTC')
 		);
 	} catch {
-		return 'Not recorded';
+		return '-';
 	}
 }
 export function primaryInsurance(patient: PatientProfileItem) {

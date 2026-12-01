@@ -4,6 +4,14 @@
 	import { stores } from '$lib/store/index.svelte';
 
 	const ModalsMap = {
+		[AppModals.QUICK_REGISTRATION_MODAL]: () =>
+			import('$routes/(protected)/patients/modals/quick-registration-modal.svelte'),
+		[AppModals.IDENTITY_CORRECTION_CREATE_MODAL]: () =>
+			import('$lib/components/identity-corrections/create-modal.svelte'),
+		[AppModals.IDENTITY_CORRECTION_MODAL]: () =>
+			import('$lib/components/identity-corrections/review-modal.svelte'),
+		[AppModals.PATIENT_PROFILE_EDIT_MODAL]: () =>
+			import('$lib/components/patients/profile-edit-modal.svelte'),
 		[AppModals.ENCOUNTER_DETAILS_MODAL]: () =>
 			import('$lib/components/encounters/encounter-details-modal.svelte'),
 		[AppModals.APPOINTMENT_DETAILS_MODAL]: () =>

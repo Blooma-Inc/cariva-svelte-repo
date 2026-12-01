@@ -3,8 +3,13 @@
 	import { AppModals } from '$lib/store/app/modal-types';
 	import { stores } from '$lib/store/index.svelte';
 	import { Button } from '@cariva/ui/components/ui/button/index.js';
-	import { DialogContent, DialogHeader } from '@cariva/ui/components/ui/dialog/index.js';
-	import { Heading, Paragraph } from '@cariva/ui/components/ui/typography/index.js';
+	import {
+		DialogContent,
+		DialogHeader,
+		DialogTitle,
+		DialogDescription
+	} from '@cariva/ui/components/ui/dialog/index.js';
+	import { Paragraph } from '@cariva/ui/components/ui/typography/index.js';
 
 	const { AppStore, AuthStore } = stores;
 
@@ -20,10 +25,10 @@
 		onInteractOutside={(e) => e.preventDefault()}
 	>
 		<DialogHeader>
-			<Heading level="h1" class="text-red-600!">Session expiring soon</Heading>
-			<Paragraph class="text-neutral-500!">
+			<DialogTitle>Session expiring soon</DialogTitle>
+			<DialogDescription>
 				You’ve been inactive for a while. For security reasons, your session will expire soon.
-			</Paragraph>
+			</DialogDescription>
 		</DialogHeader>
 
 		<div class="flex flex-col items-center gap-3 rounded-xl">

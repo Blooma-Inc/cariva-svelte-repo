@@ -41,3 +41,36 @@ describe('platform access configuration', () => {
 		);
 	});
 });
+
+describe('patient navigation', () => {
+	it('guards patient requests independently of general platform access', () => {
+		expect(getRoute('/(protected)/patients/requests')?.requiredPermission).toBe(
+			PERMISSIONS.CORRECTIONS_READ
+		);
+		expect(getRoute('/(protected)/patients')?.requiredPermission).toBe(PERMISSIONS.PLATFORM_READ);
+	});
+	it('shows only Requests when the user only has correction-read access', () => {
+		const group = getMenuForUser([PERMISSIONS.CORRECTIONS_READ]).find(
+			(item) => item.title === 'Patient'
+		);
+		expect(group?.submenu?.map((item) => item.url)).toEqual([ROUTES.PATIENT_REQUESTS.path]);
+	});
+	it('does not expose Requests through general platform-read access', () => {
+		const group = getMenuForUser([PERMISSIONS.PLATFORM_READ]).find(
+			(item) => item.title === 'Patient'
+		);
+		expect(group?.submenu?.map((item) => item.url)).toEqual([ROUTES.PATIENTS.path]);
+	});
+	it('groups Patients and Requests for a user with both grants', () => {
+		const menu = getMenuForUser([PERMISSIONS.PLATFORM_READ, PERMISSIONS.CORRECTIONS_READ]);
+		expect(
+			menu.find((item) => item.title === 'Patient')?.submenu?.map((item) => item.title)
+		).toEqual(['Patients', 'Requests']);
+		expect(menu.some((item) => item.title === 'Patient corrections')).toBe(false);
+	});
+	it('hides the Patient group when none of its children are accessible', () => {
+		expect(
+			getMenuForUser([PERMISSIONS.TENANTS_READ]).some((item) => item.title === 'Patient')
+		).toBe(false);
+	});
+});

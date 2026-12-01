@@ -140,7 +140,7 @@
                 class={cn(
                   'text-muted-foreground pointer-events-none absolute left-3 transition-all duration-150 ease-out select-none',
                   isFloating
-                    ? 'text-foreground top-3 text-xs leading-none'
+                    ? 'text-foreground top-2 text-xs leading-none'
                     : 'top-1/2 left-10 -translate-y-1/2 text-sm'
                 )}
               >

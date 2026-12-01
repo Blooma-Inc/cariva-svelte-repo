@@ -30,6 +30,7 @@
 		overview,
 		encounters,
 		appointments,
+		corrections,
 		readOnly = false,
 		timezone = getLocalTimeZone()
 	}: {
@@ -39,6 +40,7 @@
 		overview: Snippet;
 		encounters?: Snippet;
 		appointments?: Snippet;
+		corrections?: Snippet;
 		readOnly?: boolean;
 		timezone?: string;
 	} = $props();
@@ -130,7 +132,7 @@
 												.filter(Boolean)
 												.join(', ') : null }] as item (item.label)}<div>
 								<dt class="text-muted-foreground">{item.label}</dt>
-								<dd class="mt-1 font-medium break-words">{item.value || 'Not recorded'}</dd>
+								<dd class="mt-1 font-medium break-words">{item.value || '-'}</dd>
 							</div>{/each}
 					</dl>
 				</section>
@@ -155,6 +157,9 @@
 								>{/if}
 							{#if encounters}<TabsTrigger value="encounters"
 									><ClipboardList class="size-3" />Encounters</TabsTrigger
+								>{/if}
+							{#if corrections}<TabsTrigger value="corrections"
+									><IdCard class="size-3" />Requests</TabsTrigger
 								>{/if}
 							<TabsTrigger value="consents"><FileCheck class="size-3" />Consents</TabsTrigger>
 							<TabsTrigger value="insurance"><ShieldCheck class="size-3" />Insurance</TabsTrigger>
@@ -232,6 +237,9 @@
 						>
 						<TabsContent value="encounters"
 							>{#if tab === 'encounters' && encounters}{@render encounters()}{/if}</TabsContent
+						>
+						<TabsContent value="corrections"
+							>{#if tab === 'corrections' && corrections}{@render corrections()}{/if}</TabsContent
 						>
 						<TabsContent value="consents"
 							><EmptyState

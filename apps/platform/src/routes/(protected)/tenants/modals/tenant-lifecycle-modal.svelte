@@ -14,9 +14,11 @@
 	import {
 		DialogContent,
 		DialogHeader,
-		DialogFooter
+		DialogFooter,
+		DialogTitle,
+		DialogDescription
 	} from '@cariva/ui/components/ui/dialog/index.js';
-	import { Heading, Paragraph } from '@cariva/ui/components/ui/typography/index.js';
+	import { Paragraph } from '@cariva/ui/components/ui/typography/index.js';
 	import { FormField } from '@cariva/ui/components/ui/form/index.js';
 	import { TextareaField } from '@cariva/ui/components/form-inputs/textarea-field/index.js';
 	import { superForm } from 'sveltekit-superforms';
@@ -74,9 +76,9 @@
 		}}
 	>
 		<DialogHeader>
-			<Heading level="h2">{label} tenant</Heading>
-			<Paragraph size="sm"
-				>Confirm that you want to {context.action} {context.tenant_name}.</Paragraph
+			<DialogTitle>{label} tenant</DialogTitle>
+			<DialogDescription
+				>Confirm that you want to {context.action} {context.tenant_name}.</DialogDescription
 			>
 		</DialogHeader>
 		<Paragraph size="sm" muted>

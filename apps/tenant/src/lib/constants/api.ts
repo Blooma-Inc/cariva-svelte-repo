@@ -64,6 +64,7 @@ export const PERMISSIONS = {
 
 export const PATIENTS = {
 	ALL: '/patients',
+	PROFILE: '/patients/:patient_uid/profile',
 	SINGLE: '/patients/:uid',
 	REGISTRY_SEARCH: '/patients/registry-search',
 	CHECK_EXISTING: '/patients/check-existing',
@@ -97,3 +98,6 @@ export const APPOINTMENTS = {
 } as const;
 
 export const ADMISSIONS = { BRANCH: '/admissions/branch/:branch_uid' } as const;
+
+export const TENANT_IDENTITY_CORRECTIONS = '/patients/identity-correction-requests';
+export const IDENTITY_CORRECTIONS = '/patients/:patient_uid/identity-correction-requests';

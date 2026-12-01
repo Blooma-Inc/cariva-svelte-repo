@@ -167,7 +167,7 @@
               class={cn(
                 'pointer-events-none absolute left-3 leading-none transition-all duration-150 ease-out select-none',
                 floating
-                  ? 'text-foreground top-3 text-xs'
+                  ? 'text-foreground top-2 text-xs'
                   : 'text-muted-foreground top-1/2 -translate-y-1/2 text-sm'
               )}>{label}</Form.Label
             >{/if}

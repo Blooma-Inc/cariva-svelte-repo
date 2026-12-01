@@ -17,9 +17,11 @@
 	import {
 		DialogContent,
 		DialogFooter,
-		DialogHeader
+		DialogHeader,
+		DialogTitle,
+		DialogDescription
 	} from '@cariva/ui/components/ui/dialog/index.js';
-	import { Heading, Paragraph } from '@cariva/ui/components/ui/typography/index.js';
+
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import { InputField } from '@cariva/ui/components/form-inputs/input-field/index.js';
 	import { FormField } from '@cariva/ui/components/ui/form/index.js';
@@ -60,9 +62,9 @@
 		onInteractOutside={(e) => e.preventDefault()}
 	>
 		<DialogHeader>
-			<Heading level="h2" class="text-primary!">Additional Verification</Heading>
-			<Paragraph class=" text-neutral-500!"
-				>Open your authenticator app and enter the 6-digit verification code.</Paragraph
+			<DialogTitle>Additional Verification</DialogTitle>
+			<DialogDescription
+				>Open your authenticator app and enter the 6-digit verification code.</DialogDescription
 			>
 		</DialogHeader>
 

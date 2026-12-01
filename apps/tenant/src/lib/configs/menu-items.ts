@@ -47,7 +47,15 @@ const ALL_MENU_ITEMS: MenuItem[] = [
 		title: ROUTES.PATIENTS.title,
 		url: ROUTES.PATIENTS.resolve(),
 		requiredPermission: ROUTES.PATIENTS.requiredPermission,
-		icon: ShieldUserIcon
+		icon: ShieldUserIcon,
+		submenu: [
+			{ title: 'Patients', url: ROUTES.PATIENTS.resolve() },
+			{
+				title: 'Requests',
+				url: ROUTES.PATIENT_REQUESTS.resolve(),
+				requiredPermission: ROUTES.PATIENT_REQUESTS.requiredPermission
+			}
+		]
 	},
 	{
 		title: ROUTES.WARDS.title,
@@ -70,7 +78,12 @@ export function getMenuForUser(permissions: Array<string>): MenuItem[] {
 		}
 
 		return true;
-	}).map((item) => item);
+	}).map((item) => ({
+		...item,
+		submenu: item.submenu?.filter(
+			(child) => !child.requiredPermission || permissions.includes(child.requiredPermission)
+		)
+	}));
 }
 
 export const menuCommon: MenuItem[] = [

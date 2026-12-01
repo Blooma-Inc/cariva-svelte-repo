@@ -3,8 +3,13 @@
 	import { AppModals } from '$lib/store/app/modal-types';
 	import { stores } from '$lib/store/index.svelte';
 	import { Button } from '@cariva/ui/components/ui/button/index.js';
-	import { DialogContent, DialogHeader } from '@cariva/ui/components/ui/dialog/index.js';
-	import { Heading, Paragraph } from '@cariva/ui/components/ui/typography/index.js';
+	import {
+		DialogContent,
+		DialogHeader,
+		DialogTitle,
+		DialogDescription
+	} from '@cariva/ui/components/ui/dialog/index.js';
+	import { Paragraph } from '@cariva/ui/components/ui/typography/index.js';
 	import { createCountdown } from '$lib/hooks/app/create-count-down.svelte';
 	const { AppStore } = stores;
 
@@ -22,8 +27,8 @@
 		onInteractOutside={(e) => e.preventDefault()}
 	>
 		<DialogHeader>
-			<Heading level="h1" class="text-red-600!">Account Locked</Heading>
-			<Paragraph class="text-neutral-500!">Your account has been temporarily locked.</Paragraph>
+			<DialogTitle>Account Locked</DialogTitle>
+			<DialogDescription>Your account has been temporarily locked.</DialogDescription>
 		</DialogHeader>
 
 		<div class="flex flex-col gap-3 rounded-xl border p-4">

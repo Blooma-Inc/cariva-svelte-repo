@@ -19,7 +19,7 @@
 		{#each items as item (item.label)}
 			<div class={plain ? 'min-w-0 space-y-1' : 'grid grid-cols-[.9fr_1.1fr] gap-3'}>
 				<dt class="text-muted-foreground">{item.label}</dt>
-				<dd class="min-w-0 font-medium wrap-break-word">{item.value || 'Not recorded'}</dd>
+				<dd class="min-w-0 font-medium wrap-break-word">{item.value || '-'}</dd>
 			</div>
 		{/each}
 	</dl>

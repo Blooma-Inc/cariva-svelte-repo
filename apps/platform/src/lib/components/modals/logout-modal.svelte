@@ -6,9 +6,10 @@
 	import {
 		DialogContent,
 		DialogHeader,
-		DialogFooter
+		DialogFooter,
+		DialogTitle,
+		DialogDescription
 	} from '@cariva/ui/components/ui/dialog/index.js';
-	import { Heading, Paragraph } from '@cariva/ui/components/ui/typography/index.js';
 
 	const { AppStore, AuthStore } = stores;
 
@@ -24,8 +25,8 @@
 		onInteractOutside={(e) => e.preventDefault()}
 	>
 		<DialogHeader>
-			<Heading level="h3">Logout now</Heading>
-			<Paragraph class="text-neutral-500!">Are you sure you want to logout ?</Paragraph>
+			<DialogTitle>Logout now</DialogTitle>
+			<DialogDescription>Are you sure you want to logout ?</DialogDescription>
 		</DialogHeader>
 
 		<DialogFooter>

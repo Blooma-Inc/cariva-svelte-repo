@@ -4,7 +4,13 @@
 	import { Badge } from '@cariva/ui/components/ui/badge/index.js';
 	import { Button } from '@cariva/ui/components/ui/button/index.js';
 	import { Card, CardContent } from '@cariva/ui/components/ui/card/index.js';
-	import { DialogContent, DialogFooter } from '@cariva/ui/components/ui/dialog/index.js';
+	import {
+		DialogContent,
+		DialogFooter,
+		DialogTitle,
+		DialogDescription,
+		DialogHeader
+	} from '@cariva/ui/components/ui/dialog/index.js';
 	import { Heading, Paragraph } from '@cariva/ui/components/ui/typography/index.js';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 	import DownloadIcon from '@lucide/svelte/icons/download';
@@ -43,10 +49,10 @@
 		onInteractOutside={(e) => e.preventDefault()}
 	>
 		<div class="flex flex-col items-center justify-center gap-3 rounded-xl">
-			<div class="text-center">
-				<Heading level="h1" class="text-primary!">Set-up successful</Heading>
-				<Paragraph class="text-neutral-500!">Save your backup codes</Paragraph>
-			</div>
+			<DialogHeader class="w-full">
+				<DialogTitle>Set-up successful</DialogTitle>
+				<DialogDescription>Save your backup codes</DialogDescription></DialogHeader
+			>
 
 			<Paragraph size="sm" class="text-center text-neutral-500!">
 				Store these recovery codes somewhere safe. Each code can only be used once.

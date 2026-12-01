@@ -16,7 +16,7 @@
         info: 'bg-info text-info-foreground hover:bg-info/80',
         warning: 'bg-warning text-white hover:bg-warning/80',
         ghost:
-          'hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 aria-expanded:bg-muted aria-expanded:text-foreground',
+          'bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground active:bg-foreground/10 active:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground aria-disabled:pointer-events-none aria-disabled:opacity-50',
         destructive:
           'bg-destructive/10 hover:bg-destructive/20 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/20 text-destructive focus-visible:border-destructive/40 dark:hover:bg-destructive/30',
         link: 'text-primary underline-offset-4 underline'

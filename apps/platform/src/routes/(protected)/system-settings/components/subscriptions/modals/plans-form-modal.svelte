@@ -59,9 +59,10 @@
 	import {
 		DialogContent,
 		DialogFooter,
-		DialogHeader
+		DialogHeader,
+		DialogTitle
 	} from '@cariva/ui/components/ui/dialog/index.js';
-	import { Heading } from '@cariva/ui/components/ui/typography/index.js';
+
 	import { InputField } from '@cariva/ui/components/form-inputs/input-field/index.js';
 	import { AmountField } from '@cariva/ui/components/form-inputs/amount-field/index.js';
 	import { FormField } from '@cariva/ui/components/ui/form/index.js';
@@ -169,9 +170,7 @@
 		onInteractOutside={(e) => e.preventDefault()}
 	>
 		<DialogHeader>
-			<Heading class="text-primary!"
-				>{AppStore.plansFormModal.plan_uid ? 'Edit' : 'Create'} plan</Heading
-			>
+			<DialogTitle>{AppStore.plansFormModal.plan_uid ? 'Edit' : 'Create'} plan</DialogTitle>
 		</DialogHeader>
 
 		<div class="flex flex-col gap-4 rounded-xl">

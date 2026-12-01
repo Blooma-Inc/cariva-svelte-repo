@@ -58,7 +58,7 @@ export function canPerformEncounter(
 	);
 }
 export function encounterDate(value: string | null, timezone: string) {
-	if (!value) return 'Not recorded';
+	if (!value) return '-';
 	try {
 		return new Intl.DateTimeFormat('en-GB', {
 			timeZone: timezone,

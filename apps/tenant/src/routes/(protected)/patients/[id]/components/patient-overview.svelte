@@ -74,9 +74,7 @@
 		},
 		{
 			label: 'Insurance on file',
-			value:
-				insurance?.provider_name ||
-				(data.patient.insurances.length ? 'Details recorded' : 'Not recorded')
+			value: insurance?.provider_name || (data.patient.insurances.length ? 'Details recorded' : '-')
 		},
 		{ label: 'Branch context', value: branch?.branch_name ?? 'Not selected' }
 	]);
