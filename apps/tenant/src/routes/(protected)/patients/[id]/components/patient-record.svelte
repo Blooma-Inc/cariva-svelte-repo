@@ -31,6 +31,7 @@
 		encounters,
 		appointments,
 		corrections,
+		vitals,
 		readOnly = false,
 		timezone = getLocalTimeZone()
 	}: {
@@ -41,6 +42,7 @@
 		encounters?: Snippet;
 		appointments?: Snippet;
 		corrections?: Snippet;
+		vitals?: Snippet;
 		readOnly?: boolean;
 		timezone?: string;
 	} = $props();
@@ -161,6 +163,8 @@
 							{#if corrections}<TabsTrigger value="corrections"
 									><IdCard class="size-3" />Requests</TabsTrigger
 								>{/if}
+							{#if vitals}<TabsTrigger value="vitals"><History class="size-3" />Vitals</TabsTrigger
+								>{/if}
 							<TabsTrigger value="consents"><FileCheck class="size-3" />Consents</TabsTrigger>
 							<TabsTrigger value="insurance"><ShieldCheck class="size-3" />Insurance</TabsTrigger>
 							<TabsTrigger value="timeline"><History class="size-3" />Timeline</TabsTrigger>
@@ -240,6 +244,9 @@
 						>
 						<TabsContent value="corrections"
 							>{#if tab === 'corrections' && corrections}{@render corrections()}{/if}</TabsContent
+						>
+						<TabsContent value="vitals"
+							>{#if tab === 'vitals' && vitals}{@render vitals()}{/if}</TabsContent
 						>
 						<TabsContent value="consents"
 							><EmptyState

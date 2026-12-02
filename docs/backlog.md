@@ -20,3 +20,16 @@ Prioritize features whose absence blocks or materially disrupts daily healthcare
 - Dependencies: Backend event feed, event definitions, pagination, and permission-aware tenant/branch scope.
 - Current behavior: The Timeline tab shows only available registration and last-updated timestamps, with an explicit limitation notice.
 - Resume only when explicitly reprioritized. This deferral concerns the patient-facing activity view; existing audit logging remains in place.
+
+## NIN verification
+
+- Status: Deferred by product decision on 1 December 2026.
+- Scope: External verification of the patient's NIN identifier.
+- Existing identity capture and correction flows do not establish external verification.
+- Resume only when explicitly reprioritized; not a prerequisite for encounter vitals.
+
+## Global file uploads
+
+- Status: Deferred by product decision on 1 December 2026.
+- Scope: General file upload and attachment workflows across the application.
+- Resume only when explicitly reprioritized; not a prerequisite for encounter vitals.

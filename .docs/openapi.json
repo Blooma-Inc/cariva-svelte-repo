@@ -4281,6 +4281,1034 @@
         }
       }
     },
+    "/api/v1/patients/{patient_uid}/vitals": {
+      "get": {
+        "tags": ["vitals"],
+        "summary": "Patient Vitals History",
+        "description": "Requires `patients.read` AND `encounters.read` AND `vitals.read` AND `vitals.read_tenant_history` (all four required). Returns only this patient’s saved vitals across the authenticated tenant’s branches, including closed encounters. No selected token branch, originating-branch assignment, staff-directory or branch read/manage permission is required. Does not grant access to full cross-branch encounters or writes. Resolves an active patient link in the authenticated tenant first; inaccessible patients return 404. Optional branch_uid must belong to that tenant and only narrows rows and totals; otherwise 404. Offset pagination uses measured_at DESC, uid DESC; authorized empty history returns an empty list. Preserves partial/repeated sets, original Observation units and timestamps; minimal originating branch context includes nullable name/timezone. No cross-tenant or external identity-based sharing is performed.",
+        "operationId": "patient_vitals_history_api_v1_patients__patient_uid__vitals_get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Patient Uid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "branch_uid",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Branch Uid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_list_PatientVitalsItem__OffsetPaginationModel_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query or patient UID."
+          },
+          "403": {
+            "description": "Missing or denied required permission."
+          },
+          "404": {
+            "description": "Patient or selected branch unavailable in the authenticated tenant."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/encounters/branch/{branch_uid}/{encounter_uid}/vitals": {
+      "get": {
+        "tags": ["vitals"],
+        "summary": "List Vitals",
+        "description": "Requires `encounters.read` AND `vitals.read` (both required). Lists reading sets for the encounter, ordered by measured_at DESC, uid DESC with offset pagination, including after closure. Requires `branches.manage` when the selected branch differs from the token branch or the token has none. Quantities use fixed LOINC/UCUM codes in observations; measurements are decimal strings.",
+        "operationId": "list_vitals_api_v1_encounters_branch__branch_uid___encounter_uid__vitals_get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          },
+          {
+            "name": "encounter_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Encounter Uid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_list_VitalsItem__OffsetPaginationModel_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: invalid fields, quantities, time, performer or retry header."
+          },
+          "403": {
+            "description": "FORBIDDEN: missing operation permission or conditional branches.manage."
+          },
+          "404": {
+            "description": "NOT_FOUND: encounter missing, deleted or outside the authorized tenant/branch."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["vitals"],
+        "summary": "Record Vitals",
+        "description": "Requires `encounters.read` AND `vitals.create` (both required). Atomically records a nonempty partial set of final observations in an in_progress encounter. Requires `branches.manage` when the selected branch differs from the token branch or the token has none. Both blood pressure values are required when either is entered. Use an offset-aware measured_at between encounter start and server time plus five minutes. Idempotency-Key is a required UUID scoped to actor, tenant, branch and encounter, retained with the record. Same normalized body replays the original receipt (201), even after closure; changed body returns 409 IDEMPOTENCY_KEY_REUSED. New recording after closure returns 409 VITALS_ENCOUNTER_NOT_WRITABLE. Optional performer_uid must be active and assigned to this branch; recorder is derived from authentication. No correction or deletion is available. Successful recording does not grant history access.",
+        "operationId": "record_vitals_api_v1_encounters_branch__branch_uid___encounter_uid__vitals_post",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          },
+          {
+            "name": "encounter_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Encounter Uid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordVitalsPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_VitalsItem_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: invalid fields, quantities, time, performer or retry header."
+          },
+          "403": {
+            "description": "FORBIDDEN: missing operation permission or conditional branches.manage."
+          },
+          "404": {
+            "description": "NOT_FOUND: encounter missing, deleted or outside the authorized tenant/branch."
+          },
+          "409": {
+            "description": "IDEMPOTENCY_KEY_REUSED or VITALS_ENCOUNTER_NOT_WRITABLE; no new data saved."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/encounters/branch/{branch_uid}/{encounter_uid}/vitals/eligibility": {
+      "get": {
+        "tags": ["vitals"],
+        "summary": "Vitals Eligibility",
+        "description": "Requires `encounters.read` AND `vitals.create` (both required). Returns recording eligibility and measurement time bounds without exposing historical vitals. Requires `branches.manage` when the selected branch differs from the token branch or the token has none. Only in_progress encounters accept ordinary new readings.",
+        "operationId": "vitals_eligibility_api_v1_encounters_branch__branch_uid___encounter_uid__vitals_eligibility_get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          },
+          {
+            "name": "encounter_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Encounter Uid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_VitalsEligibility_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: invalid fields, quantities, time, performer or retry header."
+          },
+          "403": {
+            "description": "FORBIDDEN: missing operation permission or conditional branches.manage."
+          },
+          "404": {
+            "description": "NOT_FOUND: encounter missing, deleted or outside the authorized tenant/branch."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/encounters/branch/{branch_uid}/{encounter_uid}/vitals/performers": {
+      "get": {
+        "tags": ["vitals"],
+        "summary": "Vitals Performers",
+        "description": "Requires `encounters.read` AND `vitals.create` (both required). Lists minimal active branch-assigned observer options for this authorized encounter, with name search and offset pagination. No staff-directory permission is required. Requires `branches.manage` when the branch differs from the token branch or it is absent. Options do not certify clinical credentials; recording revalidates current branch assignment.",
+        "operationId": "vitals_performers_api_v1_encounters_branch__branch_uid___encounter_uid__vitals_performers_get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          },
+          {
+            "name": "encounter_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Encounter Uid"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 10,
+              "default": 10,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_list_EncounterPersonSummary__OffsetPaginationModel_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: invalid fields, quantities, time, performer or retry header."
+          },
+          "403": {
+            "description": "FORBIDDEN: missing operation permission or conditional branches.manage."
+          },
+          "404": {
+            "description": "NOT_FOUND: encounter missing, deleted or outside the authorized tenant/branch."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/encounters/branch/{branch_uid}/{encounter_uid}/clinical-notes/eligibility": {
+      "get": {
+        "tags": ["clinical notes"],
+        "summary": "Note Eligibility",
+        "description": "Requires `encounters.read` AND `clinical_notes.create` (both required). Returns in-progress authoring eligibility without note content. Requires `branches.manage` when the selected branch differs from the token branch or the token has none. Tenant, patient and encounter ownership are resolved server-side; assignment is not authorization.",
+        "operationId": "note_eligibility_api_v1_encounters_branch__branch_uid___encounter_uid__clinical_notes_eligibility_get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          },
+          {
+            "name": "encounter_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Encounter Uid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_NoteEligibility_NoneType_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/encounters/branch/{branch_uid}/{encounter_uid}/clinical-notes/resolve-abandoned-drafts": {
+      "post": {
+        "tags": ["clinical notes"],
+        "summary": "Resolve Abandoned",
+        "description": "Requires `encounters.read` AND `clinical_notes.read` AND `clinical_notes.resolve_abandoned` (all required). Audits and discards only drafts of inactive/deleted authors, retaining original content. Requires a reason; returns only the number resolved, never draft text or authors. Does not attest another author's work. Requires `branches.manage` when the selected branch differs from the token branch or the token has none. Tenant, patient and encounter ownership are resolved server-side; assignment is not authorization.",
+        "operationId": "resolve_abandoned_api_v1_encounters_branch__branch_uid___encounter_uid__clinical_notes_resolve_abandoned_drafts_post",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          },
+          {
+            "name": "encounter_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Encounter Uid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteReason"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_int_NoneType_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/encounters/branch/{branch_uid}/{encounter_uid}/clinical-notes": {
+      "get": {
+        "tags": ["clinical notes"],
+        "summary": "List Notes",
+        "description": "Requires `encounters.read` AND `clinical_notes.read` (both required). Lists finalized notes and only the caller's own active drafts; visibility filters apply before totals. Bodies are excluded. Ordered by created_at DESC, uid DESC. Successful content access is audited. Requires `branches.manage` when the selected branch differs from the token branch or the token has none. Tenant, patient and encounter ownership are resolved server-side; assignment is not authorization.",
+        "operationId": "list_notes_api_v1_encounters_branch__branch_uid___encounter_uid__clinical_notes_get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          },
+          {
+            "name": "encounter_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Encounter Uid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_list_NoteSummary__OffsetPaginationModel_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["clinical notes"],
+        "summary": "Create Note",
+        "description": "Requires `encounters.read` AND `clinical_notes.create` (both required). Creates an own authored draft with meaningful plain-text content in an in_progress encounter. UUID Idempotency-Key is required. Identical retries replay the saved receipt; changed data returns 409 IDEMPOTENCY_KEY_REUSED. The receipt is not history access. No automatic finalization. Requires `branches.manage` when the selected branch differs from the token branch or the token has none. Tenant, patient and encounter ownership are resolved server-side; assignment is not authorization.",
+        "operationId": "create_note_api_v1_encounters_branch__branch_uid___encounter_uid__clinical_notes_post",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          },
+          {
+            "name": "encounter_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Encounter Uid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteContent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_NoteDetail_NoneType_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/encounters/branch/{branch_uid}/{encounter_uid}/clinical-notes/{note_uid}": {
+      "get": {
+        "tags": ["clinical notes"],
+        "summary": "Get Note",
+        "description": "Requires `encounters.read` AND `clinical_notes.read` (both required). Returns finalized content or an own draft/discarded record; another author's non-final record returns scoped 404. Successful access is audited; no staff directory permission is required. Requires `branches.manage` when the selected branch differs from the token branch or the token has none. Tenant, patient and encounter ownership are resolved server-side; assignment is not authorization.",
+        "operationId": "get_note_api_v1_encounters_branch__branch_uid___encounter_uid__clinical_notes__note_uid__get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          },
+          {
+            "name": "encounter_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Encounter Uid"
+            }
+          },
+          {
+            "name": "note_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Note Uid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_NoteDetail_NoneType_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": ["clinical notes"],
+        "summary": "Update Note",
+        "description": "Requires `encounters.read` AND `clinical_notes.update` (both required). Edits only the caller's draft during in_progress, using expected_version. Omitted title/body remain unchanged; null/blank title clears it; body cannot be cleared. Finalized content cannot be overwritten. Stale versions return 409 NOTE_VERSION_CONFLICT. Requires `branches.manage` when the selected branch differs from the token branch or the token has none. Tenant, patient and encounter ownership are resolved server-side; assignment is not authorization.",
+        "operationId": "update_note_api_v1_encounters_branch__branch_uid___encounter_uid__clinical_notes__note_uid__patch",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          },
+          {
+            "name": "encounter_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Encounter Uid"
+            }
+          },
+          {
+            "name": "note_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Note Uid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNote"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_NoteDetail_NoneType_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/encounters/branch/{branch_uid}/{encounter_uid}/clinical-notes/{note_uid}/finalize": {
+      "post": {
+        "tags": ["clinical notes"],
+        "summary": "Finalize Note",
+        "description": "Requires `encounters.read` AND `clinical_notes.read` AND `clinical_notes.finalize` (all required). Attests only the caller's latest saved draft while in_progress. Requires expected_version and UUID Idempotency-Key. Identical retries reauthorize and replay even after closure; altered requests conflict. No cryptographic signature is claimed. Requires `branches.manage` when the selected branch differs from the token branch or the token has none. Tenant, patient and encounter ownership are resolved server-side; assignment is not authorization.",
+        "operationId": "finalize_note_api_v1_encounters_branch__branch_uid___encounter_uid__clinical_notes__note_uid__finalize_post",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          },
+          {
+            "name": "encounter_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Encounter Uid"
+            }
+          },
+          {
+            "name": "note_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Note Uid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteRevision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_NoteDetail_NoneType_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/encounters/branch/{branch_uid}/{encounter_uid}/clinical-notes/{note_uid}/discard": {
+      "post": {
+        "tags": ["clinical notes"],
+        "summary": "Discard Note",
+        "description": "Requires `encounters.read` AND `clinical_notes.update` (both required). Audits discard of only the caller's draft with expected_version and reason. Available after closure for legacy draft reconciliation; final notes cannot be discarded. Original text and prior revisions remain retained. Requires `branches.manage` when the selected branch differs from the token branch or the token has none. Tenant, patient and encounter ownership are resolved server-side; assignment is not authorization.",
+        "operationId": "discard_note_api_v1_encounters_branch__branch_uid___encounter_uid__clinical_notes__note_uid__discard_post",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          },
+          {
+            "name": "encounter_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Encounter Uid"
+            }
+          },
+          {
+            "name": "note_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Note Uid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscardNote"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_NoteDetail_NoneType_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/encounters/branch/{branch_uid}/context": {
       "get": {
         "tags": ["encounters"],
@@ -4750,7 +5778,7 @@
       "patch": {
         "tags": ["encounters"],
         "summary": "Close Encounter",
-        "description": "Requires `encounters.close`. Closes an encounter using the requested status. Requires `branches.manage` when the selected branch differs from the branch in the access token. In-progress encounters can complete or discontinue; discharged encounters can only complete, preserving the clinical end time. Active admissions block closure. Invalid states and domain restrictions return 400; permission failures return 403.",
+        "description": "Requires `encounters.close`. Outstanding clinical-note drafts block closure with 409 ENCOUNTER_HAS_NOTE_DRAFTS. Closes an encounter using the requested status. Requires `branches.manage` when the selected branch differs from the branch in the access token. In-progress encounters can complete or discontinue; discharged encounters can only complete, preserving the clinical end time. Active admissions block closure. Invalid states and domain restrictions return 400; permission failures return 403.",
         "operationId": "close_encounter_api_v1_encounters_branch__branch_uid___encounter_uid__status_patch",
         "security": [
           {
@@ -5367,7 +6395,7 @@
       "post": {
         "tags": ["admissions"],
         "summary": "Discharge Admission",
-        "description": "Requires `discharge.create`. Discharges an admission in the selected branch. Access is limited to the assigned branch unless the caller has the tenant_admin role.",
+        "description": "Requires `discharge.create`. Outstanding stay-note drafts block discharge with 409 ENCOUNTER_HAS_NOTE_DRAFTS. Discharges an admission in the selected branch. Access is limited to the assigned branch unless the caller has the tenant_admin role.",
         "operationId": "discharge_admission_api_v1_admissions_branch__branch_uid___admission_uid__discharge_post",
         "security": [
           {
@@ -11777,6 +12805,25 @@
         "enum": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"],
         "title": "DayOfWeekEnum"
       },
+      "DiscardNote": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Reason"
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Expected Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["reason", "expected_version"],
+        "title": "DiscardNote"
+      },
       "DischargeAdmissionPayload": {
         "properties": {
           "discharge_disposition": {
@@ -13128,6 +14175,440 @@
         "required": ["during"],
         "title": "NotAvailableTime"
       },
+      "NoteContent": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 100000,
+            "minLength": 1,
+            "title": "Body"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["body"],
+        "title": "NoteContent"
+      },
+      "NoteDetail": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          },
+          "tenant_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Uid"
+          },
+          "branch_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Branch Uid"
+          },
+          "encounter_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Encounter Uid"
+          },
+          "patient_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Uid"
+          },
+          "patient_tenant_link_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Tenant Link Uid"
+          },
+          "author_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Author Uid"
+          },
+          "recorder_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Recorder Uid"
+          },
+          "author": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EncounterPersonSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recorder": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EncounterPersonSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "state": {
+            "type": "string",
+            "enum": ["draft", "final", "discarded"],
+            "title": "State"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "finalized_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finalized At"
+          },
+          "finalized_by_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finalized By Uid"
+          },
+          "discarded_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discarded At"
+          },
+          "discarded_by_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discarded By Uid"
+          },
+          "allowed_actions": {
+            "items": {
+              "type": "string",
+              "enum": ["update", "discard", "finalize"]
+            },
+            "type": "array",
+            "title": "Allowed Actions"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "discard_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discard Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "uid",
+          "tenant_uid",
+          "branch_uid",
+          "encounter_uid",
+          "patient_uid",
+          "patient_tenant_link_uid",
+          "author_uid",
+          "recorder_uid",
+          "title",
+          "state",
+          "version",
+          "created_at",
+          "updated_at",
+          "finalized_at",
+          "finalized_by_uid",
+          "discarded_at",
+          "discarded_by_uid",
+          "body",
+          "discard_reason"
+        ],
+        "title": "NoteDetail"
+      },
+      "NoteEligibility": {
+        "properties": {
+          "can_create": {
+            "type": "boolean",
+            "title": "Can Create"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": ["can_create", "reason"],
+        "title": "NoteEligibility"
+      },
+      "NoteReason": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["reason"],
+        "title": "NoteReason"
+      },
+      "NoteRevision": {
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Expected Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["expected_version"],
+        "title": "NoteRevision"
+      },
+      "NoteSummary": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          },
+          "tenant_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Uid"
+          },
+          "branch_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Branch Uid"
+          },
+          "encounter_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Encounter Uid"
+          },
+          "patient_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Uid"
+          },
+          "patient_tenant_link_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Tenant Link Uid"
+          },
+          "author_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Author Uid"
+          },
+          "recorder_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Recorder Uid"
+          },
+          "author": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EncounterPersonSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recorder": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EncounterPersonSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "state": {
+            "type": "string",
+            "enum": ["draft", "final", "discarded"],
+            "title": "State"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "finalized_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finalized At"
+          },
+          "finalized_by_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finalized By Uid"
+          },
+          "discarded_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discarded At"
+          },
+          "discarded_by_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discarded By Uid"
+          },
+          "allowed_actions": {
+            "items": {
+              "type": "string",
+              "enum": ["update", "discard", "finalize"]
+            },
+            "type": "array",
+            "title": "Allowed Actions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "uid",
+          "tenant_uid",
+          "branch_uid",
+          "encounter_uid",
+          "patient_uid",
+          "patient_tenant_link_uid",
+          "author_uid",
+          "recorder_uid",
+          "title",
+          "state",
+          "version",
+          "created_at",
+          "updated_at",
+          "finalized_at",
+          "finalized_by_uid",
+          "discarded_at",
+          "discarded_by_uid"
+        ],
+        "title": "NoteSummary"
+      },
       "OffsetPaginationModel": {
         "properties": {
           "total": {
@@ -14476,6 +15957,147 @@
         ],
         "title": "PatientTenantLinkItem"
       },
+      "PatientVitalsItem": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          },
+          "tenant_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Uid"
+          },
+          "branch_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Branch Uid"
+          },
+          "encounter_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Encounter Uid"
+          },
+          "patient_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Uid"
+          },
+          "patient_tenant_link_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Tenant Link Uid"
+          },
+          "measured_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Measured At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "recorder_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Recorder Uid"
+          },
+          "recorder": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EncounterPersonSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "performer_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Performer Uid"
+          },
+          "measurements": {
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+            },
+            "type": "object",
+            "title": "Measurements"
+          },
+          "observations": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Observations"
+          },
+          "version": {
+            "type": "integer",
+            "const": 1,
+            "title": "Version",
+            "default": 1
+          },
+          "encounter_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Encounter No"
+          },
+          "branch": {
+            "$ref": "#/components/schemas/VitalsBranchSummary"
+          },
+          "performer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EncounterPersonSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "uid",
+          "tenant_uid",
+          "branch_uid",
+          "encounter_uid",
+          "patient_uid",
+          "patient_tenant_link_uid",
+          "measured_at",
+          "created_at",
+          "updated_at",
+          "recorder_uid",
+          "performer_uid",
+          "measurements",
+          "observations",
+          "encounter_no",
+          "branch"
+        ],
+        "title": "PatientVitalsItem"
+      },
       "PermissionItem": {
         "properties": {
           "uid": {
@@ -15720,6 +17342,189 @@
         "required": ["operation", "section"],
         "title": "RecordOperation"
       },
+      "RecordVitalsPayload": {
+        "properties": {
+          "measured_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Measured At",
+            "description": "Measurement instant with UTC offset; encounter start through server time plus five minutes."
+          },
+          "performer_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Performer Uid",
+            "description": "Optional responsible observer from the scoped performer options. Never inferred from recorder."
+          },
+          "systolic_bp": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 999999,
+                "minimum": 0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,6}|(?=[\\d.]{1,9}0*$)\\d{0,6}\\.\\d{0,2}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Systolic Bp",
+            "description": "mmHg (UCUM mm[Hg]); both BP components required. Precision: at most two decimal places."
+          },
+          "diastolic_bp": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 999999,
+                "minimum": 0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,6}|(?=[\\d.]{1,9}0*$)\\d{0,6}\\.\\d{0,2}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diastolic Bp",
+            "description": "mmHg (UCUM mm[Hg]); both BP components required. Precision: at most two decimal places."
+          },
+          "pulse_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 999999,
+                "minimum": 0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,6}|(?=[\\d.]{1,9}0*$)\\d{0,6}\\.\\d{0,2}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pulse Rate",
+            "description": "Heart rate in beats/min (UCUM /min); method unspecified. Precision: at most two decimal places."
+          },
+          "respiratory_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 999999,
+                "minimum": 0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,6}|(?=[\\d.]{1,9}0*$)\\d{0,6}\\.\\d{0,2}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Respiratory Rate",
+            "description": "Breaths/min (UCUM /min). Precision: at most two decimal places."
+          },
+          "temperature_c": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 999999,
+                "minimum": -273.15
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,6}|(?=[\\d.]{1,9}0*$)\\d{0,6}\\.\\d{0,2}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temperature C",
+            "description": "Degrees Celsius (UCUM Cel); site and method unspecified. At most two decimal places."
+          },
+          "spo2_percent": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100,
+                "minimum": 0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,3}|(?=[\\d.]{1,6}0*$)\\d{0,3}\\.\\d{0,2}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spo2 Percent",
+            "description": "Oxygen saturation percent; method and oxygen support unspecified. Two decimal places maximum."
+          },
+          "weight_kg": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 999999,
+                "minimum": 0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,6}|(?=[\\d.]{1,9}0*$)\\d{0,6}\\.\\d{0,2}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Kg",
+            "description": "Body weight in kg. Precision: at most two decimal places."
+          },
+          "height_cm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 999999,
+                "minimum": 0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,6}|(?=[\\d.]{1,9}0*$)\\d{0,6}\\.\\d{0,2}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height Cm",
+            "description": "Body height in cm. Precision: at most two decimal places."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["measured_at"],
+        "title": "RecordVitalsPayload",
+        "examples": [
+          {
+            "measured_at": "2026-12-01T10:00:00+01:00",
+            "temperature_c": "37.25"
+          },
+          {
+            "diastolic_bp": 80,
+            "measured_at": "2026-12-01T10:05:00+01:00",
+            "pulse_rate": 72,
+            "systolic_bp": 120
+          }
+        ]
+      },
       "RejectTenantModel": {
         "properties": {
           "tenant_uid": {
@@ -16428,6 +18233,52 @@
         "required": ["data", "message", "status"],
         "title": "ServerRespModel[List[UserSessionsModel], NoneType]"
       },
+      "ServerRespModel_NoteDetail_NoneType_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/NoteDetail"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "type": "null",
+            "title": "Meta"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[NoteDetail, NoneType]"
+      },
+      "ServerRespModel_NoteEligibility_NoneType_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/NoteEligibility"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "type": "null",
+            "title": "Meta"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[NoteEligibility, NoneType]"
+      },
       "ServerRespModel_PatientExistenceCheckResult_NoneType_": {
         "properties": {
           "data": {
@@ -16719,6 +18570,52 @@
         "required": ["data", "message", "status"],
         "title": "ServerRespModel[UserProfileModel, NoneType]"
       },
+      "ServerRespModel_VitalsEligibility_NoneType_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/VitalsEligibility"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "type": "null",
+            "title": "Meta"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[VitalsEligibility, NoneType]"
+      },
+      "ServerRespModel_VitalsItem_NoneType_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/VitalsItem"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "type": "null",
+            "title": "Meta"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[VitalsItem, NoneType]"
+      },
       "ServerRespModel_WardItem_NoneType_": {
         "properties": {
           "data": {
@@ -16823,6 +18720,30 @@
         "type": "object",
         "required": ["data", "message", "status"],
         "title": "ServerRespModel[frozenset[str], NoneType]"
+      },
+      "ServerRespModel_int_NoneType_": {
+        "properties": {
+          "data": {
+            "type": "integer",
+            "title": "Data"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "type": "null",
+            "title": "Meta"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[int, NoneType]"
       },
       "ServerRespModel_list_AdmissionItem__OffsetPaginationModel_": {
         "properties": {
@@ -17214,6 +19135,39 @@
         "required": ["data", "message", "status"],
         "title": "ServerRespModel[list[LoginAttemptItem], CursorPaginationModel]"
       },
+      "ServerRespModel_list_NoteSummary__OffsetPaginationModel_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/NoteSummary"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OffsetPaginationModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[list[NoteSummary], OffsetPaginationModel]"
+      },
       "ServerRespModel_list_PatientSearchResultItem__NoneType_": {
         "properties": {
           "data": {
@@ -17240,6 +19194,39 @@
         "type": "object",
         "required": ["data", "message", "status"],
         "title": "ServerRespModel[list[PatientSearchResultItem], NoneType]"
+      },
+      "ServerRespModel_list_PatientVitalsItem__OffsetPaginationModel_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/PatientVitalsItem"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OffsetPaginationModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[list[PatientVitalsItem], OffsetPaginationModel]"
       },
       "ServerRespModel_list_PermissionItem__NoneType_": {
         "properties": {
@@ -17420,6 +19407,39 @@
         "type": "object",
         "required": ["data", "message", "status"],
         "title": "ServerRespModel[list[UserPermissionOverrideItem], NoneType]"
+      },
+      "ServerRespModel_list_VitalsItem__OffsetPaginationModel_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/VitalsItem"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OffsetPaginationModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[list[VitalsItem], OffsetPaginationModel]"
       },
       "ServerRespModel_list_WardItem__OffsetPaginationModel_": {
         "properties": {
@@ -18259,6 +20279,44 @@
         "type": "object",
         "title": "UpdateHealthcareServicePayload"
       },
+      "UpdateNote": {
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Expected Version"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "body": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["expected_version"],
+        "title": "UpdateNote"
+      },
       "UpdatePractitionerAvailabilityPayload": {
         "properties": {
           "is_active": {
@@ -19006,6 +21064,187 @@
         "type": "object",
         "required": ["token"],
         "title": "VerifyEmailModel"
+      },
+      "VitalsBranchSummary": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
+          }
+        },
+        "type": "object",
+        "required": ["uid", "name", "timezone"],
+        "title": "VitalsBranchSummary"
+      },
+      "VitalsEligibility": {
+        "properties": {
+          "can_record": {
+            "type": "boolean",
+            "title": "Can Record"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "earliest_measured_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Earliest Measured At"
+          },
+          "latest_measured_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Latest Measured At"
+          }
+        },
+        "type": "object",
+        "required": ["can_record", "reason", "earliest_measured_at", "latest_measured_at"],
+        "title": "VitalsEligibility"
+      },
+      "VitalsItem": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          },
+          "tenant_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Uid"
+          },
+          "branch_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Branch Uid"
+          },
+          "encounter_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Encounter Uid"
+          },
+          "patient_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Uid"
+          },
+          "patient_tenant_link_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Tenant Link Uid"
+          },
+          "measured_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Measured At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "recorder_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Recorder Uid"
+          },
+          "recorder": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EncounterPersonSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "performer_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Performer Uid"
+          },
+          "measurements": {
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+            },
+            "type": "object",
+            "title": "Measurements"
+          },
+          "observations": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Observations"
+          },
+          "version": {
+            "type": "integer",
+            "const": 1,
+            "title": "Version",
+            "default": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "uid",
+          "tenant_uid",
+          "branch_uid",
+          "encounter_uid",
+          "patient_uid",
+          "patient_tenant_link_uid",
+          "measured_at",
+          "created_at",
+          "updated_at",
+          "recorder_uid",
+          "performer_uid",
+          "measurements",
+          "observations"
+        ],
+        "title": "VitalsItem"
       },
       "WardGenderPolicyEnum": {
         "type": "string",

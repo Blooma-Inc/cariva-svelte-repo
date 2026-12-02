@@ -28,6 +28,10 @@
 	import Status from './encounter-status.svelte';
 	import ActionForm from './encounter-action-form.svelte';
 	import History from './encounter-history.svelte';
+	import NotesList from '$lib/components/clinical-notes/notes-list.svelte';
+	import { canAccessNotes, noteSession } from '$lib/utils/clinical-notes';
+	import VitalsList from '$lib/components/vitals/vitals-list.svelte';
+	import { canAccessVitals, vitalsSession } from '$lib/utils/vitals';
 	const { AppStore, EncounterStore } = stores;
 	const context = untrack(() => $state.snapshot(AppStore.encounterDetailsModal));
 	const tenant = untrack(() => AppStore.currentTenant.uid ?? '');
@@ -41,6 +45,49 @@
 	);
 	const record = $derived(detail.data?.data);
 	const timezone = $derived(branch.data?.data.timezone ?? '');
+	const vitalsScope = $derived({
+		tenantUid: tenant,
+		branchUid: context.branch_uid,
+		encounterUid: context.encounter_uid,
+		patientUid: record?.patient_uid ?? ''
+	});
+	const noteContext = $derived<ClinicalNoteContext>({
+		...vitalsScope,
+		linkUid: record?.patient_tenant_link_uid ?? '',
+		patientName: record?.patient?.display_name ?? 'Patient',
+		encounterNo: record?.encounter_no ?? '',
+		timezone,
+		session: noteSession(stores)
+	});
+	const canCreateNote = $derived(
+		record?.status === 'in_progress' && !!timezone && canAccessNotes(stores, noteContext, 'create')
+	);
+	function createNote() {
+		if (!canCreateNote) return;
+		AppStore.toggleModals({
+			name: AppModals.CLINICAL_NOTE_MODAL,
+			open: true,
+			context: { ...noteContext }
+		});
+	}
+	const canRecordVitals = $derived(
+		record?.status === 'in_progress' && !!timezone && canAccessVitals(stores, vitalsScope, 'create')
+	);
+	function recordVitals() {
+		if (!record || !canRecordVitals) return;
+		if (canAccessVitals(stores, vitalsScope, 'read')) tab = 'vitals';
+		AppStore.toggleModals({
+			name: AppModals.VITALS_FORM_MODAL,
+			open: true,
+			context: {
+				...vitalsScope,
+				timezone,
+				patientName: record.patient?.display_name ?? 'Patient',
+				encounterNo: record.encounter_no,
+				session: vitalsSession(stores)
+			}
+		});
+	}
 	const allowed = $derived(canReadEncounters(stores, context.branch_uid));
 	let action = $state<EncounterAction | null>(null);
 	let tab = $state('overview');
@@ -141,11 +188,22 @@
 							}}
 						/>{/if}
 					<Tabs bind:value={tab}
-						><TabsList
+						><TabsList class="max-w-full overflow-x-auto"
 							><TabsTrigger value="overview">Overview</TabsTrigger><TabsTrigger value="history"
 								>History</TabsTrigger
-							><TabsTrigger value="practitioners">Practitioners</TabsTrigger></TabsList
+							><TabsTrigger value="practitioners">Practitioners</TabsTrigger>
+							{#if canAccessNotes(stores, noteContext)}<TabsTrigger value="notes">Notes</TabsTrigger
+								>{/if}
+							{#if stores.PermissionStore.can(PERMISSIONS.VITALS_READ)}<TabsTrigger value="vitals"
+									>Vitals</TabsTrigger
+								>{/if}</TabsList
 						>
+						{#if canAccessNotes(stores, noteContext)}<TabsContent value="notes"
+								>{#if tab === 'notes'}<NotesList
+										context={noteContext}
+										onCreate={canCreateNote ? createNote : undefined}
+									/>{/if}</TabsContent
+							>{/if}
 						<TabsContent value="overview"
 							><dl class="mt-4 space-y-4 rounded-xl border p-4 text-sm">
 								{#each [{ label: 'Care setting', value: record.encounter_class }, { label: 'Visit type', value: record.encounter_types.join(', ') || 'Not specified' }, { label: 'Practitioner', value: record.primary_practitioner?.display_name ?? (record.primary_practitioner_uid ? 'Practitioner unavailable' : 'Unassigned') }, { label: 'Reason for visit', value: record.reason_for_visit || 'No reason recorded' }, { label: 'Started', value: encounterDate(record.started_at, timezone) }, { label: 'Ended', value: record.ended_at ? encounterDate(record.ended_at, timezone) : 'Not ended' }, { label: 'Created by', value: record.created_by?.display_name ?? 'Staff details unavailable' }, { label: 'Timezone', value: timezone || 'Unavailable' }] as item (item.label)}<div
@@ -188,9 +246,21 @@
 									kind="practitioner-history"
 								/>{/if}</TabsContent
 						>
+						{#if stores.PermissionStore.can(PERMISSIONS.VITALS_READ)}<TabsContent value="vitals">
+								{#if tab === 'vitals'}<VitalsList
+										scope={vitalsScope}
+										onRecord={canRecordVitals ? recordVitals : undefined}
+										{timezone}
+									/>{/if}
+							</TabsContent>{/if}
 					</Tabs>
 				</div>
 				<div class="flex shrink-0 flex-wrap justify-end gap-2">
+					{#if canCreateNote}<Button variant="secondary" onclick={createNote}>Write note</Button
+						>{/if}
+					{#if canRecordVitals}<Button variant="secondary" onclick={recordVitals}
+							>Record vitals</Button
+						>{/if}
 					{#each permitted as a (a)}<Button
 							variant={a === 'discontinue'
 								? 'destructive'

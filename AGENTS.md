@@ -8,6 +8,12 @@ These rules apply to all work in this repository.
 4. Before implementing any feature, present a plan describing the approach, scope, and small implementation chunks. Plan before executing.
 5. Leave changes uncommitted for user review. Commit only after the user approves the reviewed changes.
 
+## Patient data and access baseline
+
+- Follow [CARIVA-ACCESS-001](docs/patient-data-access-policy.md) for patient ownership, clinical history, branch operations and staff eligibility. Treat it as the accepted baseline; document concrete gaps and proposed revisions instead of re-deciding it per feature.
+- Patient-related records belong to the tenant and patient, retaining source branch/encounter. Clinical reads require their specific permissions and restrictions; tenant administration alone does not grant clinical access. Branch operations and selected staff remain subject to the operation's branch scope and eligibility.
+- Distinguish agreed policy from current API delivery. Do not silently broaden existing authorization or grant administrative permissions to enable clinical history. Update the baseline and affected handoffs when an approved revision changes it.
+
 ## Frontend design and loading conventions
 
 - Use `packages/ui` as the design system and the relevant Figma design for feature layouts when one exists. Reuse comparable existing screens when no design exists.

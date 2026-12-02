@@ -9,6 +9,8 @@ const INIT_IS_LOADING = {
 };
 
 class AppStore {
+	clinicalNoteModal = $state<ClinicalNoteContext | null>(null);
+	vitalsFormModal = $state<VitalsFormContext | null>(null);
 	quickRegistrationModal = $state({ session: '' });
 	identityCorrectionCreateModal = $state({ patient_uid: '' });
 	identityCorrectionModal = $state({ request_uid: '', patient_uid: '' });
@@ -120,6 +122,12 @@ class AppStore {
 	 */
 	toggleModals(modal: TAppModalsAction = {}) {
 		switch (modal.name) {
+			case AppModals.CLINICAL_NOTE_MODAL:
+				this.clinicalNoteModal = modal.open ? { ...modal.context } : null;
+				break;
+			case AppModals.VITALS_FORM_MODAL:
+				this.vitalsFormModal = modal.open ? { ...modal.context } : null;
+				break;
 			case AppModals.QUICK_REGISTRATION_MODAL:
 				if (modal.open) this.quickRegistrationModal = { session: modal.session };
 				break;
@@ -262,6 +270,8 @@ class AppStore {
 				break;
 			default:
 				if (!modal.name) {
+					this.clinicalNoteModal = null;
+					this.vitalsFormModal = null;
 					this.isOpen = { ...INIT_IS_OPEN };
 				}
 				break;
