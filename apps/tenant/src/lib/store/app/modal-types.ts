@@ -1,4 +1,5 @@
 export enum AppModals {
+	DIAGNOSIS_MODAL = 'DIAGNOSIS_MODAL',
 	CLINICAL_NOTE_MODAL = 'CLINICAL_NOTE_MODAL',
 	VITALS_FORM_MODAL = 'VITALS_FORM_MODAL',
 	QUICK_REGISTRATION_MODAL = 'QUICK_REGISTRATION_MODAL',
@@ -35,6 +36,10 @@ export enum AppModals {
 }
 
 export type TAppModalsAction =
+	| ({ name: AppModals.DIAGNOSIS_MODAL } & (
+			| { open: true; context: DiagnosisContext }
+			| { open?: false }
+	  ))
 	| ({ name: AppModals.CLINICAL_NOTE_MODAL } & (
 			| { open: true; context: ClinicalNoteContext }
 			| { open?: false }

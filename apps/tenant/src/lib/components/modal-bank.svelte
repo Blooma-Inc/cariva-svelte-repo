@@ -17,6 +17,7 @@
 			import('$lib/components/patients/profile-edit-modal.svelte'),
 		[AppModals.ENCOUNTER_DETAILS_MODAL]: () =>
 			import('$lib/components/encounters/encounter-details-modal.svelte'),
+		[AppModals.DIAGNOSIS_MODAL]: () => import('$lib/components/diagnoses/diagnosis-modal.svelte'),
 		[AppModals.APPOINTMENT_DETAILS_MODAL]: () =>
 			import('$lib/components/appointments/appointment-details-modal.svelte'),
 		[AppModals.APPOINTMENT_FORM_MODAL]: () =>
