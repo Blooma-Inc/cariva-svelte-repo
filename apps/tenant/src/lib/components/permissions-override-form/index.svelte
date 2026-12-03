@@ -5,6 +5,7 @@
 	import { stores } from '$lib/store/index.svelte';
 	import PermissionEditorStore from '$lib/store/permission-editor/index.svelte';
 	import { canEditPermissions } from '$lib/utils/permission-editor';
+	import { Button } from '@cariva/ui/components/ui/button/index.js';
 	import { EmptyState } from '@cariva/ui/components/empty-state/index.js';
 	import { Skeleton } from '@cariva/ui/components/ui/skeleton/index.js';
 	import Editor from './editor.svelte';
@@ -64,6 +65,7 @@
 
 {#if !editor.allowed}
 	<EmptyState
+		class="min-h-0 flex-1 overflow-y-auto overscroll-contain"
 		title="Permission access restricted"
 		description="You need staff read and management access to edit permissions."
 	/>
@@ -71,7 +73,7 @@
 	<Editor {editor} {onClose} bind:dirty />
 {:else if loading && !queryError}
 	<div
-		class="flex min-h-0 flex-1 flex-col gap-4"
+		class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 sm:p-6"
 		aria-label="Loading permission editor"
 		aria-busy="true"
 	>
@@ -84,13 +86,14 @@
 					/>{/each}
 			</div>
 		</div>
-		<Skeleton class="h-14 w-full" />
 	</div>
 {:else}
 	<EmptyState
+		class="min-h-0 flex-1 overflow-y-auto overscroll-contain"
 		kind="error"
 		title="Unable to load permissions"
-		description={editor.error ||
+		description={editor.saveError ||
+			editor.error ||
 			(queryError && parseError(queryError)) ||
 			'Please retry loading this staff member’s access.'}
 		actionLabel="Retry"
@@ -98,4 +101,10 @@
 			void editor.load();
 		}}
 	/>
+{/if}
+
+{#if !editor.allowed || !editor.data}
+	<div class="flex shrink-0 justify-end border-t p-4 sm:p-6">
+		<Button variant="secondary" disabled={busy} onclick={onClose}>Close</Button>
+	</div>
 {/if}

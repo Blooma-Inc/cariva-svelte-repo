@@ -103,8 +103,11 @@
 	const saving = $derived(stores.EncounterStore.actionLoading);
 </script>
 
-<form use:enhance class="flex min-h-0 flex-1 flex-col gap-4">
-	<fieldset disabled={saving} class="min-h-0 flex-1 space-y-4 overflow-y-auto">
+<form use:enhance class="flex min-h-0 flex-1 flex-col overflow-hidden">
+	<fieldset
+		disabled={saving}
+		class="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-6"
+	>
 		<h3 class="font-medium">{encounterActionLabels[action]}</h3>
 		{#if action === 'assign_practitioner'}
 			<p class="text-sm text-muted-foreground">
@@ -145,7 +148,7 @@
 					: 'Confirm this encounter began but could not be completed. The visit will be closed as discontinued.'}
 			</p>{/if}
 	</fieldset>
-	<div class="flex shrink-0 justify-end gap-2">
+	<div class="flex shrink-0 flex-wrap justify-end gap-2 border-t p-4 sm:p-6">
 		<Button type="button" variant="secondary" disabled={saving} onclick={onCancel}>Cancel</Button
 		><Button
 			type="submit"

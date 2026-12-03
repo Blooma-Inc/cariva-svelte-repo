@@ -178,7 +178,7 @@
 <SheetModal isOpen={stores.AppStore.isOpen.CLINICAL_NOTE_MODAL} closeModal={() => close()}>
 	<SheetContent
 		showCloseButton={false}
-		class="gap-5 overflow-hidden p-4 data-[side=right]:h-dvh data-[side=right]:w-full sm:p-6 data-[side=right]:sm:max-w-2xl"
+		class="gap-0 overflow-hidden p-0 data-[side=right]:h-dvh data-[side=right]:w-full data-[side=right]:sm:max-w-2xl"
 		onInteractOutside={(e) => {
 			if (mutation.busy || refreshing || dirty || mutation.pending) {
 				e.preventDefault();
@@ -200,7 +200,7 @@
 			disabled={mutation.busy || refreshing}
 			onclick={() => close()}><X class="size-3" /></Button
 		>
-		<SheetHeader class="shrink-0 pr-6"
+		<SheetHeader class="shrink-0 border-b p-2 pr-12"
 			><SheetTitle>{editing ? 'Write clinical note' : 'Clinical note'}</SheetTitle><SheetDescription
 				>{context.patientName} · {context.encounterNo}</SheetDescription
 			></SheetHeader
@@ -212,64 +212,72 @@
 				description="Your session or permissions changed. Close this view and reopen the encounter."
 			/>
 		{:else}
-			{#if closeRequested}
-				<div class="space-y-4 rounded-xl border p-4">
-					<h3 class="font-semibold">Close this note?</h3>
-					<p class="text-sm text-muted-foreground">
-						Unsaved changes will be lost. If a save is unconfirmed, the note may already be saved;
-						check the notes list before creating another.
-					</p>
-					<div class="flex justify-end gap-2">
-						<Button variant="secondary" onclick={() => (closeRequested = false)}
-							>Keep working</Button
-						><Button variant="destructive" onclick={() => close(true)}>Close note</Button>
+			<div class="max-h-[40dvh] shrink-0 space-y-4 overflow-y-auto overscroll-contain empty:hidden">
+				{#if closeRequested}
+					<div class="m-4 space-y-4 rounded-xl border p-4 sm:mx-6">
+						<h3 class="font-semibold">Close this note?</h3>
+						<p class="text-sm text-muted-foreground">
+							Unsaved changes will be lost. If a save is unconfirmed, the note may already be saved;
+							check the notes list before creating another.
+						</p>
+						<div class="flex justify-end gap-2">
+							<Button variant="secondary" onclick={() => (closeRequested = false)}
+								>Keep working</Button
+							><Button variant="destructive" onclick={() => close(true)}>Close note</Button>
+						</div>
 					</div>
-				</div>
-			{/if}
-			{#if notice}<p role="status" class="text-sm text-primary">{notice}</p>{/if}
-			{#if mutation.error}<p role="alert" class="text-sm text-destructive">{mutation.error}</p>{/if}
-			{#if mutation.pending && !mutation.busy && !mutation.needsReload}
-				<div class="space-y-3 rounded-xl border p-4">
-					<p class="text-sm">
-						The save could not be confirmed. Retry the same request to retrieve its result without
-						creating a duplicate.
-					</p>
-					<Button
-						onclick={() => {
-							void run();
-						}}>Retry save</Button
-					>
-				</div>
-			{/if}
-			{#if mutation.needsReload}
-				<div class="space-y-3 rounded-xl border p-4">
-					<p class="text-sm">
-						The note may have changed. Reload the saved version before making further changes.
-					</p>
-					{#if canAccessNotes(stores, context) && uid}
-						{#if reloadRequested}<p class="text-xs text-muted-foreground">
-								Reloading replaces any unsaved text. Copy anything you need before continuing.
-							</p>
-							<Button
-								disabled={refreshing}
-								onclick={() => {
-									void reloadSaved();
-								}}>Use latest saved version</Button
-							><Button variant="secondary" onclick={() => (reloadRequested = false)}
-								>Cancel reload</Button
-							>
-						{:else}<Button variant="secondary" onclick={() => (reloadRequested = true)}
-								>Reload saved note</Button
-							>{/if}
-					{:else}<p class="text-sm">
-							Close this form and reopen the encounter to refresh access and eligibility.
-						</p>{/if}
-					{#if refreshError}<p role="alert" class="text-sm text-destructive">{refreshError}</p>{/if}
-				</div>
-			{/if}
+				{/if}
+				{#if notice}<p role="status" class="px-4 pt-4 text-sm text-primary sm:px-6">
+						{notice}
+					</p>{/if}
+				{#if mutation.error}<p role="alert" class="px-4 pt-4 text-sm text-destructive sm:px-6">
+						{mutation.error}
+					</p>{/if}
+				{#if mutation.pending && !mutation.busy && !mutation.needsReload}
+					<div class="m-4 space-y-3 rounded-xl border p-4 sm:mx-6">
+						<p class="text-sm">
+							The save could not be confirmed. Retry the same request to retrieve its result without
+							creating a duplicate.
+						</p>
+						<Button
+							onclick={() => {
+								void run();
+							}}>Retry save</Button
+						>
+					</div>
+				{/if}
+				{#if mutation.needsReload}
+					<div class="m-4 space-y-3 rounded-xl border p-4 sm:mx-6">
+						<p class="text-sm">
+							The note may have changed. Reload the saved version before making further changes.
+						</p>
+						{#if canAccessNotes(stores, context) && uid}
+							{#if reloadRequested}<p class="text-xs text-muted-foreground">
+									Reloading replaces any unsaved text. Copy anything you need before continuing.
+								</p>
+								<Button
+									disabled={refreshing}
+									onclick={() => {
+										void reloadSaved();
+									}}>Use latest saved version</Button
+								><Button variant="secondary" onclick={() => (reloadRequested = false)}
+									>Cancel reload</Button
+								>
+							{:else}<Button variant="secondary" onclick={() => (reloadRequested = true)}
+									>Reload saved note</Button
+								>{/if}
+						{:else}<p class="text-sm">
+								Close this form and reopen the encounter to refresh access and eligibility.
+							</p>{/if}
+						{#if refreshError}<p role="alert" class="px-4 pt-4 text-sm text-destructive sm:px-6">
+								{refreshError}
+							</p>{/if}
+					</div>
+				{/if}
+			</div>
 			{#if editing}
 				{#if !editNote && eligibility.isPending}<div
-						class="space-y-4"
+						class="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-6"
 						aria-label="Loading note editor"
 					>
 						<Skeleton class="h-14 w-full" /><Skeleton class="h-72 w-full" />
@@ -296,7 +304,10 @@
 							onCancel={cancelEdit}
 							onDirty={(value) => (dirty = value)}
 						/>{/key}{/if}
-			{:else if !note && detail.isPending}<div class="space-y-4" aria-label="Loading clinical note">
+			{:else if !note && detail.isPending}<div
+					class="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-6"
+					aria-label="Loading clinical note"
+				>
 					<Skeleton class="h-6 w-56" /><Skeleton class="h-4 w-40" /><Skeleton class="h-72 w-full" />
 				</div>
 			{:else if !note && detail.isError}<EmptyState
@@ -309,7 +320,7 @@
 					}}
 				/>
 			{:else if note}
-				<div class="min-h-0 flex-1 space-y-4 overflow-y-auto">
+				<div class="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-6">
 					<div class="space-y-2">
 						<Badge variant="secondary"
 							>{note.state === 'final'
@@ -340,10 +351,31 @@
 								{action}
 								{locked}
 								onConfirm={perform}
-								onCancel={() => (action = null)}
 							/>{/key}{/if}
 				</div>
-				<div class="flex shrink-0 flex-wrap justify-end gap-2">
+				<div class="flex shrink-0 flex-wrap justify-end gap-2 border-t p-4 sm:p-6">
+					{#if action}
+						<Button variant="secondary" disabled={locked} onclick={() => (action = null)}
+							>Cancel</Button
+						>
+						{#if action === 'discard'}
+							<Button
+								type="submit"
+								form="clinical-note-confirm"
+								variant="destructive"
+								disabled={locked}
+								isLoading={mutation.busy}>Discard draft</Button
+							>
+						{:else}
+							<Button
+								disabled={locked}
+								isLoading={mutation.busy}
+								onclick={() => {
+									void perform();
+								}}>Finalize note</Button
+							>
+						{/if}
+					{/if}
 					{#if !action && canActOnNote(stores, context, note, 'update')}<Button
 							variant="secondary"
 							disabled={locked}

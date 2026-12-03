@@ -7,6 +7,7 @@
 		SheetHeader,
 		SheetTitle
 	} from '@cariva/ui/components/ui/sheet/index.js';
+	import X from '@lucide/svelte/icons/x';
 	import { Button } from '@cariva/ui/components/ui/button/index.js';
 	import { AppModals } from '$lib/store/app/modal-types';
 	import PermissionsOverrideForm from '$lib/components/permissions-override-form/index.svelte';
@@ -27,20 +28,29 @@
 <SheetModal isOpen={AppStore.isOpen.STAFF_PERMISSION_OVERRIDE_MODAL} closeModal={handleClose}>
 	<SheetContent
 		side="right"
+		showCloseButton={false}
 		onEscapeKeydown={(event) => {
 			event.preventDefault();
 			handleClose();
 		}}
 		onInteractOutside={(event) => event.preventDefault()}
-		class="flex h-svh w-full! max-w-[100rem]! flex-col overflow-hidden md:w-[96vw]!"
+		class="flex h-dvh w-full! max-w-[100rem]! flex-col gap-0 overflow-hidden p-0 md:w-[96vw]!"
 	>
-		<SheetHeader
+		<Button
+			variant="ghost"
+			size="icon-sm"
+			class="absolute top-2 right-2"
+			aria-label="Close permissions"
+			disabled={busy}
+			onclick={handleClose}><X class="size-3" /></Button
+		>
+		<SheetHeader class="shrink-0 border-b p-2 pr-12"
 			><SheetTitle>Permissions &amp; access</SheetTitle><SheetDescription
 				>Review role defaults and manage overrides for this staff member.</SheetDescription
 			></SheetHeader
 		>
 		{#if discardPrompt}<div
-				class="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/30 bg-warning/5 p-3"
+				class="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-warning/30 bg-warning/5 p-3"
 				role="alert"
 			>
 				<p class="text-sm">Discard your unsaved permission changes?</p>
@@ -53,7 +63,7 @@
 					><Button variant="destructive" onclick={close}>Discard changes</Button>
 				</div>
 			</div>{/if}
-		<section class="flex min-h-0 flex-1 flex-col overflow-hidden p-2">
+		<section class="flex min-h-0 flex-1 flex-col overflow-hidden">
 			{#key AppStore.userModal.user_uid}<PermissionsOverrideForm
 					userUid={AppStore.userModal.user_uid}
 					onClose={handleClose}

@@ -211,13 +211,13 @@
 
 <SheetModal isOpen={AppStore.isOpen.APPOINTMENT_FORM_MODAL} closeModal={close}>
 	<SheetContent
-		class="gap-5 overflow-hidden p-4 data-[side=right]:h-dvh data-[side=right]:w-full sm:p-6 data-[side=right]:sm:max-w-2xl"
+		class="gap-0 overflow-hidden p-0 data-[side=right]:h-dvh data-[side=right]:w-full data-[side=right]:sm:max-w-2xl"
 		onInteractOutside={(event) => event.preventDefault()}
 		onEscapeKeydown={(event) => {
 			if (AppointmentStore.loading) event.preventDefault();
 		}}
 	>
-		<SheetHeader class="shrink-0 p-0 pr-6">
+		<SheetHeader class="shrink-0 border-b p-2 pr-12">
 			<SheetTitle>Book appointment</SheetTitle>
 			<SheetDescription
 				>{bookingContext.data?.branch.name ?? context?.branch_name ?? 'Branch appointment booking'} ·
@@ -232,8 +232,8 @@
 				availability, branch services, practitioner schedules, and patients.
 			</p>
 		{:else}
-			<form use:enhance class="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden">
-				<div class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+			<form use:enhance class="flex min-h-0 flex-1 flex-col overflow-hidden">
+				<div class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
 					<fieldset disabled={AppointmentStore.loading} class="flex min-w-0 flex-col gap-4">
 						{#if step === 1}
 							{#if bookingContext.isPending || bookingContext.isFetching}
@@ -418,10 +418,13 @@
 						{/if}
 					</fieldset>
 				</div>
-				{#if AppointmentStore.error}<p role="alert" class="shrink-0 text-sm text-destructive">
+				{#if AppointmentStore.error}<p
+						role="alert"
+						class="shrink-0 px-4 pb-4 text-sm text-destructive sm:px-6"
+					>
 						{AppointmentStore.error}
 					</p>{/if}
-				<div class="flex shrink-0 justify-end gap-2">
+				<div class="flex shrink-0 justify-end gap-2 border-t p-4 sm:p-6">
 					<Button
 						type="button"
 						variant="outline"

@@ -152,14 +152,20 @@ export default class PermissionEditorStore {
 	}
 	private async recover(error: unknown) {
 		if (!this.allowed) return null;
+		const adminExists =
+			isAxiosError<{ code?: string }>(error) &&
+			error.response?.status === 409 &&
+			error.response.data?.code === 'TENANT_ADMIN_ALREADY_EXISTS';
 		const conflict = isAxiosError(error) && error.response?.status === 409;
-		this.saveError = conflict
-			? 'Access changed since you opened this editor. No submitted changes were applied. Review your draft against the refreshed access before saving again.'
-			: `Could not confirm the save. ${parseError(error)} Review the refreshed access before trying again.`;
+		this.saveError = adminExists
+			? parseError(error)
+			: conflict
+				? 'Access changed since you opened this editor. No submitted changes were applied. Review your draft against the refreshed access before saving again.'
+				: `Could not confirm the save. ${parseError(error)} Review the refreshed access before trying again.`;
 		const latest = await this.load();
 		if (!latest) {
 			this.data = null;
-			this.saveError = 'Unable to confirm the latest access. Reload before editing again.';
+			this.saveError = `${adminExists ? `${this.saveError} ` : ''}Unable to confirm the latest access. Reload before editing again.`;
 		}
 		return latest;
 	}

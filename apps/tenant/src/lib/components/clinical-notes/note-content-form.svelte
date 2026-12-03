@@ -36,8 +36,11 @@
 	$effect(() => onDirty($data.title !== initial.title || $data.body !== initial.body));
 </script>
 
-<form use:enhance class="flex min-h-0 flex-1 flex-col gap-4">
-	<fieldset disabled={locked} class="min-h-0 space-y-4 overflow-y-auto px-1 pb-2">
+<form use:enhance class="flex min-h-0 flex-1 flex-col overflow-hidden">
+	<fieldset
+		disabled={locked}
+		class="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-6"
+	>
 		<FormField {form} name="title"
 			><InputField label="Title (optional)" maxlength={200} bind:value={$data.title} /></FormField
 		>
@@ -53,7 +56,7 @@
 			Save a draft to continue later. Finalization is a separate step.
 		</p>
 	</fieldset>
-	<div class="flex shrink-0 justify-end gap-2">
+	<div class="flex shrink-0 flex-wrap justify-end gap-2 border-t p-4 sm:p-6">
 		<Button type="button" variant="secondary" disabled={locked} onclick={onCancel}>Cancel</Button>
 		<Button type="submit" disabled={locked}>Save draft</Button>
 	</div>

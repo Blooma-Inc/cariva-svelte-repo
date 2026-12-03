@@ -41,7 +41,7 @@
 
 <SheetModal isOpen={stores.AppStore.isOpen.VITALS_FORM_MODAL} closeModal={close}>
 	<SheetContent
-		class="gap-5 overflow-hidden p-4 data-[side=right]:h-dvh data-[side=right]:w-full sm:p-6 data-[side=right]:sm:max-w-xl"
+		class="gap-0 overflow-hidden p-0 data-[side=right]:h-dvh data-[side=right]:w-full data-[side=right]:sm:max-w-xl"
 		onInteractOutside={(e) => {
 			if (mutation.busy) e.preventDefault();
 		}}
@@ -49,7 +49,7 @@
 			if (mutation.busy) e.preventDefault();
 		}}
 	>
-		<SheetHeader class="shrink-0 pr-6"
+		<SheetHeader class="shrink-0 border-b p-2 pr-12"
 			><SheetTitle>Record vitals</SheetTitle><SheetDescription
 				>{context.patientName} · {context.encounterNo}</SheetDescription
 			></SheetHeader
@@ -60,18 +60,25 @@
 				title="Recording unavailable"
 				description="Your session or permission changed. Close this form and reopen the encounter."
 			/>
-		{:else if mutation.receipt}
-			<div role="status" class="space-y-3 rounded-xl border p-4">
-				<h3 class="font-semibold">Vitals recorded</h3>
-				<p class="text-sm text-muted-foreground">
-					Your measurements have been saved for this encounter.
-				</p>
-				<p class="text-xs break-all text-muted-foreground">Reference: {mutation.receipt.uid}</p>
-				{#if !canAccessVitals(stores, context, 'read')}<p class="text-sm text-muted-foreground">
-						Your account can record vitals but cannot view the reading history.
-					</p>{/if}
+			<div class="flex shrink-0 justify-end border-t p-4 sm:p-6">
+				<Button variant="secondary" onclick={close}>Close</Button>
 			</div>
-			<div class="flex justify-end"><Button onclick={close}>Done</Button></div>
+		{:else if mutation.receipt}
+			<div class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
+				<div role="status" class="space-y-3 rounded-xl border p-4">
+					<h3 class="font-semibold">Vitals recorded</h3>
+					<p class="text-sm text-muted-foreground">
+						Your measurements have been saved for this encounter.
+					</p>
+					<p class="text-xs break-all text-muted-foreground">Reference: {mutation.receipt.uid}</p>
+					{#if !canAccessVitals(stores, context, 'read')}<p class="text-sm text-muted-foreground">
+							Your account can record vitals but cannot view the reading history.
+						</p>{/if}
+				</div>
+			</div>
+			<div class="flex shrink-0 justify-end border-t p-4 sm:p-6">
+				<Button onclick={close}>Done</Button>
+			</div>
 		{:else}
 			<VitalsForm {context} {mutation} onSave={save} onCancel={close} />
 		{/if}

@@ -165,27 +165,34 @@
 </script>
 
 {#if mutation.pending && !mutation.busy}
-	<div role="alert" class="space-y-3 rounded-xl border p-4 text-sm">
-		<p>
-			The save could not be confirmed. Retry this same entry to check the result without creating a
-			duplicate.
-		</p>
-		<p class="text-muted-foreground">{mutation.error}</p>
-		<div class="flex justify-end gap-2">
-			<Button variant="secondary" onclick={onCancel}>Close</Button><Button
-				onclick={() => {
-					void onSave();
-				}}>Retry save</Button
-			>
+	<div class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
+		<div role="alert" class="space-y-3 rounded-xl border p-4 text-sm">
+			<p>
+				The save could not be confirmed. Retry this same entry to check the result without creating
+				a duplicate.
+			</p>
+			<p class="text-muted-foreground">{mutation.error}</p>
 		</div>
 	</div>
+	<div class="flex shrink-0 flex-wrap justify-end gap-2 border-t p-4 sm:p-6">
+		<Button variant="secondary" onclick={onCancel}>Close</Button>
+		<Button
+			onclick={() => {
+				void onSave();
+			}}>Retry save</Button
+		>
+	</div>
 {:else if eligibility.isPending}
-	<div class="grid grid-cols-2 gap-4" aria-label="Loading recording form">
+	<div
+		class="grid min-h-0 flex-1 grid-cols-2 gap-4 overflow-y-auto p-4 sm:p-6"
+		aria-label="Loading recording form"
+	>
 		<Skeleton class="col-span-2 h-10 w-full" />
 		{#each vitalFields as field (field.key)}<Skeleton class="h-16 w-full" />{/each}
 	</div>
 {:else if eligibility.isError}
 	<EmptyState
+		class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6"
 		compact
 		kind="error"
 		title="Couldn’t check recording access"
@@ -196,14 +203,18 @@
 	/>
 {:else if !eligibility.data?.data.can_record}
 	<EmptyState
+		class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6"
 		compact
 		title="Recording unavailable"
 		description={eligibility.data?.data.reason ??
 			'New vitals can only be recorded while the encounter is in progress.'}
 	/>
 {:else}
-	<form use:enhance class="flex min-h-0 flex-1 flex-col gap-4">
-		<fieldset disabled={locked} class="min-h-0 flex-1 space-y-5 overflow-y-auto px-1 pb-2">
+	<form use:enhance class="flex min-h-0 flex-1 flex-col overflow-hidden">
+		<fieldset
+			disabled={locked}
+			class="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-6"
+		>
 			<p class="text-sm text-muted-foreground">
 				Enter the measurements taken during this encounter. Leave unmeasured fields empty. Times use {context.timezone}.
 			</p>
@@ -279,10 +290,16 @@
 			</div>
 			{#if mutation.error}<p role="alert" class="text-sm text-destructive">{mutation.error}</p>{/if}
 		</fieldset>
-		<div class="flex shrink-0 justify-end gap-2">
+		<div class="flex shrink-0 flex-wrap justify-end gap-2 border-t p-4 sm:p-6">
 			<Button type="button" variant="secondary" disabled={mutation.busy} onclick={onCancel}
 				>Cancel</Button
 			><Button type="submit" isLoading={mutation.busy} disabled={locked}>Save vitals</Button>
 		</div>
 	</form>
+{/if}
+
+{#if !(mutation.pending && !mutation.busy) && (eligibility.isPending || eligibility.isError || !eligibility.data?.data.can_record)}
+	<div class="flex shrink-0 justify-end border-t p-4 sm:p-6">
+		<Button variant="secondary" onclick={onCancel}>Close</Button>
+	</div>
 {/if}

@@ -73,10 +73,10 @@
 	const changed = $derived(JSON.stringify(initial) !== JSON.stringify($data));
 </script>
 
-<form use:enhance class="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden">
+<form use:enhance class="flex min-h-0 flex-1 flex-col overflow-hidden">
 	<fieldset
 		disabled={!canWrite || serviceStore.loading}
-		class="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-hidden"
+		class="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-4 sm:p-6"
 	>
 		<div class="shrink-0">
 			<FormField {form} name="is_active"
@@ -87,11 +87,7 @@
 				/></FormField
 			>
 		</div>
-		<div
-			class="min-h-0 flex-1 overflow-y-auto overscroll-contain"
-			role="region"
-			aria-label="Availability"
-		>
+		<div class="space-y-4" role="region" aria-label="Availability">
 			<AvailabilityFields
 				{form}
 				{timezone}
@@ -107,7 +103,7 @@
 			You do not have permission to edit this schedule, or its branch assignment is no longer
 			active.
 		</p>{/if}
-	<div class="flex shrink-0 justify-end gap-2">
+	<div class="flex shrink-0 flex-wrap justify-end gap-2 border-t p-4 sm:p-6">
 		<Button
 			type="button"
 			variant="outline"

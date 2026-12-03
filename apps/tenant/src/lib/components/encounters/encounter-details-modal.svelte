@@ -130,7 +130,7 @@
 
 <SheetModal isOpen={AppStore.isOpen.ENCOUNTER_DETAILS_MODAL} closeModal={close}>
 	<SheetContent
-		class="gap-5 overflow-hidden p-4 data-[side=right]:h-dvh data-[side=right]:w-full sm:p-6 data-[side=right]:sm:max-w-xl"
+		class="gap-0 overflow-hidden p-0 data-[side=right]:h-dvh data-[side=right]:w-full data-[side=right]:sm:max-w-xl"
 		onInteractOutside={(e) => {
 			if (saving) e.preventDefault();
 		}}
@@ -138,14 +138,19 @@
 			if (saving) e.preventDefault();
 		}}
 	>
-		<SheetHeader class="shrink-0 p-0 pr-6"
+		<SheetHeader class="shrink-0 border-b p-2 pr-12"
 			><SheetTitle>Encounter details</SheetTitle><SheetDescription
 				>{record?.encounter_no ?? 'Visit details'} · {branch.data?.data.name ??
 					'Current branch'}</SheetDescription
 			></SheetHeader
 		>
-		{#if !allowed}<p role="alert">Your branch session or encounter access changed.</p>
-		{:else if detail.isPending}<div class="space-y-4" aria-label="Loading encounter">
+		{#if !allowed}<p role="alert" class="p-4 sm:p-6">
+				Your branch session or encounter access changed.
+			</p>
+		{:else if detail.isPending}<div
+				class="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-6"
+				aria-label="Loading encounter"
+			>
 				<Skeleton class="h-8 w-2/3" /><Skeleton class="h-5 w-32" /><Skeleton class="h-56 w-full" />
 			</div>
 		{:else if detail.isError}<EmptyState
@@ -158,7 +163,10 @@
 				}}
 			/>
 		{:else if record}
-			{#if EncounterStore.actionError}<p role="alert" class="text-sm text-destructive">
+			{#if EncounterStore.actionError}<p
+					role="alert"
+					class="shrink-0 px-4 pt-4 text-sm text-destructive sm:px-6"
+				>
 					{EncounterStore.actionError}
 				</p>{/if}
 			{#if action}{#key action}<ActionForm
@@ -168,7 +176,7 @@
 						onCancel={() => (action = null)}
 					/>{/key}
 			{:else}
-				<div class="min-h-0 flex-1 space-y-5 overflow-y-auto">
+				<div class="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4 sm:p-6">
 					<div class="space-y-2">
 						<h3 class="text-xl font-semibold">
 							{record.patient?.display_name ?? 'Patient details unavailable'}
@@ -255,7 +263,7 @@
 							</TabsContent>{/if}
 					</Tabs>
 				</div>
-				<div class="flex shrink-0 flex-wrap justify-end gap-2">
+				<div class="flex shrink-0 flex-wrap justify-end gap-2 border-t p-4 sm:p-6">
 					{#if canCreateNote}<Button variant="secondary" onclick={createNote}>Write note</Button
 						>{/if}
 					{#if canRecordVitals}<Button variant="secondary" onclick={recordVitals}

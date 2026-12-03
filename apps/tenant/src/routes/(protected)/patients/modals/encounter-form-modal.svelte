@@ -123,7 +123,7 @@
 
 <DialogModal isOpen={AppStore.isOpen.ENCOUNTER_FORM_MODAL} closeModal={handleClose}>
 	<Dialog.Content
-		class="max-h-[calc(100dvh-2rem)] overflow-y-auto"
+		class="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 [&>[data-slot=dialog-close]]:top-2 [&>[data-slot=dialog-close]]:right-2"
 		showCloseButton={!saving}
 		onInteractOutside={(event) => {
 			if (saving) event.preventDefault();
@@ -132,112 +132,114 @@
 			if (saving) event.preventDefault();
 		}}
 	>
-		<Dialog.Header
+		<Dialog.Header class="shrink-0 border-b p-2 pr-12"
 			><Dialog.Title>Create encounter</Dialog.Title><Dialog.Description
 				>{branchName
 					? `Start a visit at ${branchName}.`
 					: 'Choose a branch to start a visit.'}</Dialog.Description
 			></Dialog.Header
 		>
-		<form use:enhance class="flex flex-col gap-5">
-			<fieldset disabled={saving || !canWrite} class="flex flex-col gap-5">
-				{#if !initialBranchUid}
-					{#if PermissionStore.can(PERMISSIONS.BRANCHES_READ)}
-						<FormField {form} name="branch_uid"
-							><SearchableSelectField
-								label="Branch"
-								placeholder="Select branch"
-								options={branchOptions}
-								bind:value={$formData.branch_uid}
-								required
-								filterMode="remote"
-								search={branchSearch}
-								onSearchChange={(next) => (branchSearch = next)}
-								isLoading={branchesQuery.isPending && !branchSearch.trim()}
-								isSearching={branchSearch.trim() !== debouncedBranch.value ||
-									(branchesQuery.isFetching && !branchesQuery.isFetchingNextPage)}
-								isLoadingMore={branchesQuery.isFetchingNextPage}
-								hasMore={!!branchesQuery.hasNextPage}
-								onLoadMore={() => {
-									void branchesQuery.fetchNextPage();
-								}}
-								error={branchesQuery.isError ? parseError(branchesQuery.error) : ''}
-								onRetry={() => {
-									if (branchesQuery.isFetchNextPageError) void branchesQuery.fetchNextPage();
-									else void branchesQuery.refetch();
-								}}
-							/></FormField
-						>
-					{:else}
-						<Paragraph size="sm"
-							>Ask your administrator to assign you to a branch to create encounters.</Paragraph
-						>
-					{/if}
-				{/if}
-				<FormField {form} name="encounter_class">
-					<SelectField
-						label="Care setting"
-						placeholder="Select care setting"
-						type="single"
-						selectables={careSettings}
-						bind:value={$formData.encounter_class}
-						required
-					/>
-				</FormField>
-				{#if stores.PermissionStore.can(PERMISSIONS.ENCOUNTERS_READ)}
-					<fieldset disabled={saving} class="space-y-2">
-						<legend class="mb-2 text-sm font-medium"
-							>Encounter types <span class="font-normal text-muted-foreground">(optional)</span
-							></legend
-						>
-						{#if types.status === 'pending'}<Paragraph size="sm" muted
-								>Loading encounter types…</Paragraph
+		<form use:enhance class="flex min-h-0 flex-1 flex-col overflow-hidden">
+			<div class="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4 sm:p-6">
+				<fieldset disabled={saving || !canWrite} class="flex flex-col gap-5">
+					{#if !initialBranchUid}
+						{#if PermissionStore.can(PERMISSIONS.BRANCHES_READ)}
+							<FormField {form} name="branch_uid"
+								><SearchableSelectField
+									label="Branch"
+									placeholder="Select branch"
+									options={branchOptions}
+									bind:value={$formData.branch_uid}
+									required
+									filterMode="remote"
+									search={branchSearch}
+									onSearchChange={(next) => (branchSearch = next)}
+									isLoading={branchesQuery.isPending && !branchSearch.trim()}
+									isSearching={branchSearch.trim() !== debouncedBranch.value ||
+										(branchesQuery.isFetching && !branchesQuery.isFetchingNextPage)}
+									isLoadingMore={branchesQuery.isFetchingNextPage}
+									hasMore={!!branchesQuery.hasNextPage}
+									onLoadMore={() => {
+										void branchesQuery.fetchNextPage();
+									}}
+									error={branchesQuery.isError ? parseError(branchesQuery.error) : ''}
+									onRetry={() => {
+										if (branchesQuery.isFetchNextPageError) void branchesQuery.fetchNextPage();
+										else void branchesQuery.refetch();
+									}}
+								/></FormField
 							>
-						{:else if types.status === 'error'}<EmptyState
-								compact
-								kind="error"
-								title="Couldn’t load encounter types"
-								description={parseError(types.error)}
-								onAction={() => {
-									void types.refetch();
-								}}
-							/>
 						{:else}
-							<div class="grid max-h-48 gap-2 overflow-y-auto sm:grid-cols-2">
-								{#each types.data ?? [] as item (item.value)}
-									<FormField {form} name="encounter_types">
-										<CheckField
-											label={item.label}
-											aria-label={item.label}
-											bind:checked={
-												() => $formData.encounter_types.includes(item.value),
-												(checked: boolean) => {
-													$formData.encounter_types = checked
-														? [...$formData.encounter_types, item.value]
-														: $formData.encounter_types.filter((value) => value !== item.value);
-												}
-											}
-										/>
-									</FormField>
-								{/each}
-							</div>
+							<Paragraph size="sm"
+								>Ask your administrator to assign you to a branch to create encounters.</Paragraph
+							>
 						{/if}
-					</fieldset>
+					{/if}
+					<FormField {form} name="encounter_class">
+						<SelectField
+							label="Care setting"
+							placeholder="Select care setting"
+							type="single"
+							selectables={careSettings}
+							bind:value={$formData.encounter_class}
+							required
+						/>
+					</FormField>
+					{#if stores.PermissionStore.can(PERMISSIONS.ENCOUNTERS_READ)}
+						<fieldset disabled={saving} class="space-y-2">
+							<legend class="mb-2 text-sm font-medium"
+								>Encounter types <span class="font-normal text-muted-foreground">(optional)</span
+								></legend
+							>
+							{#if types.status === 'pending'}<Paragraph size="sm" muted
+									>Loading encounter types…</Paragraph
+								>
+							{:else if types.status === 'error'}<EmptyState
+									compact
+									kind="error"
+									title="Couldn’t load encounter types"
+									description={parseError(types.error)}
+									onAction={() => {
+										void types.refetch();
+									}}
+								/>
+							{:else}
+								<div class="grid max-h-48 gap-2 overflow-y-auto sm:grid-cols-2">
+									{#each types.data ?? [] as item (item.value)}
+										<FormField {form} name="encounter_types">
+											<CheckField
+												label={item.label}
+												aria-label={item.label}
+												bind:checked={
+													() => $formData.encounter_types.includes(item.value),
+													(checked: boolean) => {
+														$formData.encounter_types = checked
+															? [...$formData.encounter_types, item.value]
+															: $formData.encounter_types.filter((value) => value !== item.value);
+													}
+												}
+											/>
+										</FormField>
+									{/each}
+								</div>
+							{/if}
+						</fieldset>
+					{/if}
+					<FormField {form} name="reason_for_visit">
+						<TextareaField
+							label="Reason for visit (optional)"
+							bind:value={$formData.reason_for_visit}
+							rows={3}
+						/>
+					</FormField>
+				</fieldset>
+				{#if EncounterStore.errors.isEncounterLoading}
+					<p role="alert" class="text-sm text-destructive">
+						{EncounterStore.errors.isEncounterLoading}
+					</p>
 				{/if}
-				<FormField {form} name="reason_for_visit">
-					<TextareaField
-						label="Reason for visit (optional)"
-						bind:value={$formData.reason_for_visit}
-						rows={3}
-					/>
-				</FormField>
-			</fieldset>
-			{#if EncounterStore.errors.isEncounterLoading}
-				<p role="alert" class="text-sm text-destructive">
-					{EncounterStore.errors.isEncounterLoading}
-				</p>
-			{/if}
-			<Dialog.Footer
+			</div>
+			<Dialog.Footer class="shrink-0 border-t p-4 sm:p-6"
 				><Button type="button" variant="outline" disabled={saving} onclick={handleClose}
 					>Cancel</Button
 				><Button

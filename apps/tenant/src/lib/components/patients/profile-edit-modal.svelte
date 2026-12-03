@@ -107,7 +107,7 @@
 
 <SheetModal isOpen={AppStore.isOpen.PATIENT_PROFILE_EDIT_MODAL} closeModal={close}>
 	<SheetContent
-		class="gap-4 overflow-hidden p-4 data-[side=right]:h-dvh data-[side=right]:w-full sm:p-6 data-[side=right]:sm:max-w-xl"
+		class="gap-0 overflow-hidden p-0 data-[side=right]:h-dvh data-[side=right]:w-full data-[side=right]:sm:max-w-xl"
 		onInteractOutside={(event) => {
 			if (mutation.busy) event.preventDefault();
 		}}
@@ -115,7 +115,7 @@
 			if (mutation.busy) event.preventDefault();
 		}}
 	>
-		<SheetHeader class="shrink-0 pr-6"
+		<SheetHeader class="shrink-0 border-b p-2 pr-12"
 			><SheetTitle
 				>{selected ? profileSections[selected.section] : 'Update patient details'}</SheetTitle
 			><SheetDescription
@@ -129,7 +129,7 @@
 				description="Your session or profile editing permission changed."
 			/>
 		{:else if query.isPending}<div
-				class="min-h-0 flex-1 space-y-5 overflow-y-auto"
+				class="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4 sm:p-6"
 				aria-label="Loading patient profile"
 			>
 				{#each Object.keys(profileSections) as section (section)}<Card class="gap-3 p-4"
@@ -161,22 +161,22 @@
 							}}>Reload profile</Button
 						>{/if}
 				</div>{/if}
-			{#if removal}<div class="space-y-4">
+			{#if removal}<div class="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
 					<p>
 						Remove “{summary(removal.record)}” from {profileSections[
 							removal.section
 						].toLowerCase()}?
 					</p>
-					<div class="flex justify-end gap-2">
-						<Button variant="secondary" onclick={back} disabled={mutation.busy}>Keep record</Button
-						><Button
-							variant="destructive"
-							disabled={mutation.busy || mutation.conflict}
-							onclick={() => {
-								void save();
-							}}>{mutation.busy ? 'Removing…' : 'Remove record'}</Button
-						>
-					</div>
+				</div>
+				<div class="flex shrink-0 flex-wrap justify-end gap-2 border-t p-4 sm:p-6">
+					<Button variant="secondary" onclick={back} disabled={mutation.busy}>Keep record</Button
+					><Button
+						variant="destructive"
+						disabled={mutation.busy || mutation.conflict}
+						onclick={() => {
+							void save();
+						}}>{mutation.busy ? 'Removing…' : 'Remove record'}</Button
+					>
 				</div>
 			{:else if selected}<RecordForm
 					section={selected.section}
@@ -188,7 +188,7 @@
 					onSave={save}
 					onBack={back}
 				/>
-			{:else}<div class="min-h-0 flex-1 space-y-4 overflow-y-auto px-1">
+			{:else}<div class="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-6">
 					{#each Object.entries(profileSections) as [section, label] (section)}
 						<Card class="gap-3 p-4"
 							><div class="flex items-center justify-between gap-3">
@@ -246,7 +246,7 @@
 						</Card>
 					{/each}
 				</div>
-				<div class="flex shrink-0 justify-end border-t pt-4">
+				<div class="flex shrink-0 justify-end border-t p-4 sm:p-6">
 					<Button variant="secondary" onclick={close}>Done</Button>
 				</div>{/if}
 		{/if}

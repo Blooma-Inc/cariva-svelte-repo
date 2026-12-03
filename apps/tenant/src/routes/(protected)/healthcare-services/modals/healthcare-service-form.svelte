@@ -57,28 +57,32 @@
 	);
 </script>
 
-<form use:enhance class="flex flex-col gap-4">
-	<fieldset disabled={serviceStore.loading || !canWrite} class="flex flex-col gap-4">
-		<FormField {form} name="name"
-			><InputField
-				label="Service name"
-				maxlength={255}
-				bind:value={$data.name}
-				required
-			/></FormField
+<form use:enhance class="flex min-h-0 flex-1 flex-col overflow-hidden">
+	<div class="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-6">
+		<fieldset disabled={serviceStore.loading || !canWrite} class="flex flex-col gap-4">
+			<FormField {form} name="name"
+				><InputField
+					label="Service name"
+					maxlength={255}
+					bind:value={$data.name}
+					required
+				/></FormField
+			>
+			<FormField {form} name="description"
+				><TextareaField label="Description (optional)" bind:value={$data.description} /></FormField
+			>
+		</fieldset>
+		{#if serviceStore.error}<p role="alert" class="text-sm text-destructive">
+				{serviceStore.error}
+			</p>{/if}
+		{#if !canWrite}<p role="alert">You do not have permission to save this service.</p>{/if}
+	</div>
+	<div class="flex shrink-0 justify-end border-t p-4 sm:p-6">
+		<Button
+			type="submit"
+			isLoading={serviceStore.loading}
+			disabled={!canWrite || serviceStore.loading || (!!service && !changed)}
+			>{service ? 'Save changes' : 'Create service'}</Button
 		>
-		<FormField {form} name="description"
-			><TextareaField label="Description (optional)" bind:value={$data.description} /></FormField
-		>
-	</fieldset>
-	{#if serviceStore.error}<p role="alert" class="text-sm text-destructive">
-			{serviceStore.error}
-		</p>{/if}
-	{#if !canWrite}<p role="alert">You do not have permission to save this service.</p>{/if}
-	<Button
-		type="submit"
-		isLoading={serviceStore.loading}
-		disabled={!canWrite || serviceStore.loading || (!!service && !changed)}
-		>{service ? 'Save changes' : 'Create service'}</Button
-	>
+	</div>
 </form>

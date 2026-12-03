@@ -85,13 +85,15 @@
 			if (isLoading) e.preventDefault();
 		}}
 		onInteractOutside={(e) => e.preventDefault()}
-		class="flex max-h-[85vh] w-full max-w-full! flex-col overflow-clip md:max-w-3xl!"
+		class="flex max-h-[85dvh] w-full max-w-[calc(100%-2rem)]! flex-col gap-0 overflow-hidden p-0 md:max-w-3xl! [&>[data-slot=dialog-close]]:top-2 [&>[data-slot=dialog-close]]:right-2"
 	>
-		<DialogHeader>
+		<DialogHeader class="shrink-0 border-b p-2 pr-12">
 			<DialogTitle>Edit Operating Hours</DialogTitle>
 			<DialogDescription>Set the branch's local working hours.</DialogDescription>
 		</DialogHeader>
-		<section class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-2">
+		<section
+			class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-4 sm:p-6"
+		>
 			<form id="branch-operating-hours-form" use:enhance class="flex w-full flex-col gap-4">
 				<fieldset disabled={isLoading || !canEdit} class="flex min-w-0 flex-col gap-4">
 					<FormField {form} name="timezone">
@@ -168,7 +170,7 @@
 				{/if}
 			</form>
 		</section>
-		<DialogFooter class="border-t p-2">
+		<DialogFooter class="shrink-0 border-t p-4 sm:p-6">
 			<Button
 				size="lg"
 				type="button"

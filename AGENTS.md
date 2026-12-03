@@ -23,6 +23,8 @@ These rules apply to all work in this repository.
 
 - Use `DialogTitle` for dialog titles and `SheetTitle` for sheet titles, inside their corresponding header components. Shared title typography in `packages/ui` is 20px semibold with a 28px line height, foreground colour and left alignment. Use `DialogDescription`/`SheetDescription` for 14px regular muted subtitles with the shared 6px header gap. Do not replace overlay titles with `Heading` or add local size, weight, colour or alignment overrides.
 
+- Form and detail modals use a bounded flex layout: a non-scrolling header with a full-width bottom border, a `min-h-0` scrolling body, and a non-scrolling action footer with a full-width top border. Apply padding to these regions instead of the outer content. Keep submit actions outside the scrolling body, including confirmation steps and nested forms. Match the branch form header’s `p-2` padding and `top-2 right-2` close-button position, reserving space for the close button beside the title. Preserve close guards and check narrow viewports.
+
 - Every `TelField` must occupy its own full-width row within its form section, including on desktop. Apply the full-row span to its enclosing `FormField` or layout container; keep the country selector beside its number input as one field.
 
 - Tenant staff have at most one active role. Use a single-choice role selector; replacing or removing a role must preserve explicit permission overrides and must not display revoked assignment history as current roles.

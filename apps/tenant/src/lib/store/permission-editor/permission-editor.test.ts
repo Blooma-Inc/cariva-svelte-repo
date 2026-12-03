@@ -373,3 +373,39 @@ it('fetches again when the cached access has expired', async () => {
 	expect(server.get).toHaveBeenCalledTimes(5);
 	reopened.close();
 });
+
+it('shows the active tenant admin rejection and retains the saved role without replaying', async () => {
+	const editor = setup();
+	await editor.load();
+	const savedRole = editor.data?.access.role;
+	const message = 'An active tenant admin already exists for this tenant.';
+	vi.mocked(server.put).mockRejectedValue(
+		new AxiosError('Conflict', '409', undefined, undefined, {
+			status: 409,
+			data: { code: 'TENANT_ADMIN_ALREADY_EXISTS', message }
+		} as never)
+	);
+	expect(await editor.saveRole('role-b', false)).toBe(false);
+	expect(server.put).toHaveBeenCalledTimes(1);
+	expect(editor.saveError).toBe(message);
+	expect(editor.data?.access.role).toEqual(savedRole);
+	expect(editor.saving).toBe(false);
+});
+
+it('keeps the tenant admin rejection visible when refreshing saved access fails', async () => {
+	const editor = setup();
+	await editor.load();
+	const message = 'An active tenant admin already exists for this tenant.';
+	vi.mocked(server.put).mockRejectedValue(
+		new AxiosError('Conflict', '409', undefined, undefined, {
+			status: 409,
+			data: { code: 'TENANT_ADMIN_ALREADY_EXISTS', message }
+		} as never)
+	);
+	vi.mocked(server.get).mockRejectedValue(new Error('Network unavailable'));
+	expect(await editor.saveRole('role-b', false)).toBe(false);
+	expect(editor.saveError).toContain(message);
+	expect(editor.saveError).toContain('Reload before editing again');
+	expect(editor.data).toBeNull();
+	expect(editor.saving).toBe(false);
+});

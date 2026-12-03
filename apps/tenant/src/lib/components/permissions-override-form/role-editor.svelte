@@ -56,7 +56,10 @@
 		if (saved) {
 			toast.success('Staff role saved. Existing overrides were preserved.');
 			onSaved();
-		} else $values.confirmEmpty = false;
+		} else {
+			$values.role_uid = editor.data?.access.role?.uid ?? null;
+			$values.confirmEmpty = false;
+		}
 	}
 </script>
 
@@ -107,6 +110,12 @@
 				This revokes role-based access. Saved explicit overrides remain in place.
 			</p>
 		</div>{/if}
+	{#if editor.saveError}<p
+			role="alert"
+			class="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm"
+		>
+			{editor.saveError}
+		</p>{/if}
 	<div class="flex flex-wrap items-center justify-between gap-3">
 		<p class="text-xs text-muted-foreground">
 			{changed ? 'Unsaved role change' : 'No role change'}
