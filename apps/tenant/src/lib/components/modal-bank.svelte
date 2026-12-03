@@ -4,6 +4,9 @@
 	import { stores } from '$lib/store/index.svelte';
 
 	const ModalsMap = {
+		[AppModals.CLINICAL_NOTE_MODAL]: () =>
+			import('$lib/components/clinical-notes/note-modal.svelte'),
+		[AppModals.VITALS_FORM_MODAL]: () => import('$lib/components/vitals/vitals-form-modal.svelte'),
 		[AppModals.QUICK_REGISTRATION_MODAL]: () =>
 			import('$routes/(protected)/patients/modals/quick-registration-modal.svelte'),
 		[AppModals.IDENTITY_CORRECTION_CREATE_MODAL]: () =>
@@ -63,6 +66,18 @@
 	};
 
 	let { AppStore } = stores;
+	const modalImports: Partial<Record<string, Promise<{ default: Component }>>> = {};
+	function loadModal(name: string, load: () => Promise<{ default: Component }>) {
+		let pending = modalImports[name];
+		if (!pending) {
+			pending = load().catch((error) => {
+				delete modalImports[name];
+				throw error;
+			});
+			modalImports[name] = pending;
+		}
+		return pending;
+	}
 
 	const openModalsComponent = $derived.by(() => {
 		return Object.entries(ModalsMap).reduce(
@@ -81,7 +96,7 @@
 </script>
 
 {#each openModalsComponent as { Render, name }, index (name)}
-	{#await Render() then { default: Modal }}
+	{#await loadModal(name, Render) then { default: Modal }}
 		<Modal key="{name}_{index}" />
 	{/await}
 {/each}

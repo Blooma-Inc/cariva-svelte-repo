@@ -35,14 +35,14 @@
 
 <SheetModal isOpen={stores.AppStore.isOpen.IDENTITY_CORRECTION_CREATE_MODAL} closeModal={close}
 	><SheetContent
-		class="gap-4 overflow-hidden p-4 data-[side=right]:h-dvh data-[side=right]:w-full sm:p-6 data-[side=right]:sm:max-w-xl"
+		class="gap-0 overflow-hidden p-0 data-[side=right]:h-dvh data-[side=right]:w-full data-[side=right]:sm:max-w-xl"
 		onInteractOutside={(event) => {
 			if (busy) event.preventDefault();
 		}}
 		onEscapeKeydown={(event) => {
 			if (busy) event.preventDefault();
 		}}
-		><SheetHeader class="shrink-0 pr-6"
+		><SheetHeader class="shrink-0 border-b p-2 pr-12"
 			><SheetTitle>Request identity correction</SheetTitle><SheetDescription
 				>Changes to shared patient identity require internal review.</SheetDescription
 			></SheetHeader

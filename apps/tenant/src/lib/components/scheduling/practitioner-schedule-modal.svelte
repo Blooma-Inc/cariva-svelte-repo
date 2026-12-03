@@ -86,13 +86,13 @@
 
 <SheetModal isOpen={AppStore.isOpen.PRACTITIONER_SCHEDULE_MODAL} closeModal={close}>
 	<SheetContent
-		class="gap-4 overflow-hidden p-4 data-[side=right]:h-dvh data-[side=right]:w-full sm:p-6 data-[side=right]:sm:max-w-2xl"
+		class="gap-0 overflow-hidden p-0 data-[side=right]:h-dvh data-[side=right]:w-full data-[side=right]:sm:max-w-2xl"
 		onInteractOutside={(event) => event.preventDefault()}
 		onEscapeKeydown={(event) => {
 			if (serviceStore.loading) event.preventDefault();
 		}}
 	>
-		<SheetHeader class="shrink-0 p-0 pr-6"
+		<SheetHeader class="shrink-0 border-b p-2 pr-12"
 			><SheetTitle
 				>{mode === 'view'
 					? 'Practitioner schedule'
@@ -102,13 +102,13 @@
 			><SheetDescription>{context.practitioner_name} · {context.branch_name}</SheetDescription
 			></SheetHeader
 		>
-		<div class="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden">
+		<div class="flex min-h-0 flex-1 flex-col overflow-hidden">
 			{#if !canRead || (!modal.record_uid && !canCreate)}<p role="alert">
 					You do not have permission to manage this schedule, or an active practitioner and branch
 					assignment are required.
 				</p>
 			{:else}
-				{#if !modal.record_uid}<div class="shrink-0">
+				{#if !modal.record_uid}<div class="shrink-0 p-4 sm:px-6">
 						<ContextPicker
 							branchUid={context.branch_uid}
 							bind:value={offeringUid}
@@ -138,7 +138,7 @@
 									<Skeleton class="h-12 w-full" /><Skeleton class="h-12 w-full" />
 								</div>
 							</div>
-							<div class="flex shrink-0 justify-end gap-2">
+							<div class="flex shrink-0 justify-end gap-2 border-t p-4 sm:p-6">
 								<Skeleton class="h-9 w-28" /><Skeleton class="h-9 w-36" />
 							</div>
 						{/if}
@@ -154,8 +154,10 @@
 					/>
 				{:else if query.isSuccess}
 					{#if record}
-						<p class="shrink-0 font-medium">{record.service_name ?? 'General working hours'}</p>
-						<div class="flex shrink-0 flex-wrap gap-2">
+						<p class="shrink-0 px-4 pt-4 font-medium sm:px-6">
+							{record.service_name ?? 'General working hours'}
+						</p>
+						<div class="flex shrink-0 flex-wrap gap-2 px-4 py-3 sm:px-6">
 							<Badge variant={record.is_active ? 'default' : 'secondary'}
 								>{record.is_active ? 'Active' : 'Inactive'}</Badge
 							>{#if !record.assignment_is_active}<Badge variant="secondary"
@@ -166,7 +168,7 @@
 						</div>
 					{/if}
 					{#if mode === 'view' || (record && !canEdit)}
-						{#if record}<div class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+						{#if record}<div class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
 								<AvailabilitySummary
 									availability={record.availability}
 									timezone={record.timezone}
@@ -176,7 +178,7 @@
 						{#if serviceStore.error}<p role="alert" class="text-destructive">
 								{serviceStore.error}
 							</p>{/if}
-						<div class="flex shrink-0 justify-end gap-2">
+						<div class="flex shrink-0 justify-end gap-2 border-t p-4 sm:p-6">
 							{#if canToggle}<Button
 									variant={record?.is_active ? 'destructive' : 'outline'}
 									isLoading={serviceStore.loading}

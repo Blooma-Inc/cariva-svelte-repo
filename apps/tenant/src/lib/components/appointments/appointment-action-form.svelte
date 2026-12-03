@@ -63,10 +63,10 @@
 	const { form: data, enhance } = form;
 </script>
 
-<form use:enhance class="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden">
+<form use:enhance class="flex min-h-0 flex-1 flex-col overflow-hidden">
 	<fieldset
 		disabled={AppointmentStore.actionLoading}
-		class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto"
+		class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-4 sm:p-6"
 	>
 		<h3 class="font-medium">{appointmentActionLabels[action]}</h3>
 		{#if action === 'cancel' || action === 'mark_no_show'}<p class="text-sm text-muted-foreground">
@@ -123,7 +123,7 @@
 					: 'Check this arrived patient in for their appointment.'}
 			</p>{/if}
 	</fieldset>
-	<div class="flex shrink-0 justify-end gap-2">
+	<div class="flex shrink-0 flex-wrap justify-end gap-2 border-t p-4 sm:p-6">
 		<Button
 			type="button"
 			variant="outline"

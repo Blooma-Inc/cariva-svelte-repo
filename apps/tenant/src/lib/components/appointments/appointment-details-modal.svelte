@@ -101,7 +101,7 @@
 
 <SheetModal isOpen={AppStore.isOpen.APPOINTMENT_DETAILS_MODAL} closeModal={close}>
 	<SheetContent
-		class="gap-5 overflow-hidden p-4 data-[side=right]:h-dvh data-[side=right]:w-full sm:p-6 data-[side=right]:sm:max-w-xl"
+		class="gap-0 overflow-hidden p-0 data-[side=right]:h-dvh data-[side=right]:w-full data-[side=right]:sm:max-w-xl"
 		onInteractOutside={(event) => {
 			if (AppointmentStore.actionLoading) event.preventDefault();
 		}}
@@ -109,14 +109,16 @@
 			if (AppointmentStore.actionLoading) event.preventDefault();
 		}}
 	>
-		<SheetHeader class="shrink-0 p-0 pr-6"
+		<SheetHeader class="shrink-0 border-b p-2 pr-12"
 			><SheetTitle>Appointment details</SheetTitle><SheetDescription
 				>{booking.data?.branch.name ?? 'Branch appointment'}</SheetDescription
 			></SheetHeader
 		>
-		{#if !allowed}<p role="alert">Your branch session or appointment access changed.</p>
+		{#if !allowed}<p role="alert" class="p-4 sm:p-6">
+				Your branch session or appointment access changed.
+			</p>
 		{:else if detail.isPending}<div
-				class="flex flex-col gap-4"
+				class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 sm:p-6"
 				aria-label="Loading appointment"
 				aria-busy="true"
 			>
@@ -132,7 +134,10 @@
 				}}
 			/>
 		{:else if record}
-			{#if AppointmentStore.actionError}<p role="alert" class="shrink-0 text-sm text-destructive">
+			{#if AppointmentStore.actionError}<p
+					role="alert"
+					class="shrink-0 px-4 pt-4 text-sm text-destructive sm:px-6"
+				>
 					{AppointmentStore.actionError}
 				</p>{/if}
 			{#if action === 'reschedule' && isTimezone(timezone)}<Reschedule
@@ -147,7 +152,7 @@
 						onCancel={() => (action = null)}
 					/>{/key}
 			{:else}
-				<div class="min-h-0 flex-1 space-y-5 overflow-y-auto">
+				<div class="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4 sm:p-6">
 					<div class="space-y-2">
 						<h3 class="text-xl font-semibold">
 							{record.patient?.display_name ?? 'Patient details unavailable'}
@@ -188,7 +193,7 @@
 							}}
 						/>{/if}
 				</div>
-				<div class="flex shrink-0 flex-wrap justify-end gap-2">
+				<div class="flex shrink-0 flex-wrap justify-end gap-2 border-t p-4 sm:p-6">
 					{#each permitted as item (item)}<Button
 							type="button"
 							variant={item === 'arrive'

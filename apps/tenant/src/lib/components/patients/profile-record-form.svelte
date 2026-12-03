@@ -48,10 +48,10 @@
 <form
 	use:enhance
 	method="POST"
-	class="flex min-h-0 flex-1 flex-col gap-4"
+	class="flex min-h-0 flex-1 flex-col overflow-hidden"
 	style="--field-height:3.5rem;--field-padding-y:.625rem"
 >
-	<div class="min-h-0 flex-1 space-y-4 overflow-y-auto px-1 py-1">
+	<div class="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-6">
 		<fieldset disabled={busy || blocked} class="space-y-4">
 			{#if section === 'contact_persons'}
 				<FormField {form} name="role"
@@ -106,7 +106,7 @@
 				>{/if}
 		</fieldset>
 	</div>
-	<div class="flex shrink-0 justify-end gap-2 border-t pt-4">
+	<div class="flex shrink-0 flex-wrap justify-end gap-2 border-t p-4 sm:p-6">
 		<Button type="button" variant="secondary" disabled={busy} onclick={onBack}
 			><ArrowLeft class="size-3" aria-hidden="true" />Back</Button
 		>

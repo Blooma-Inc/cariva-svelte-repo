@@ -90,55 +90,59 @@
 	);
 </script>
 
-<form use:enhance class="flex flex-col gap-4">
-	<fieldset disabled={serviceStore.loading || !canWrite} class="flex min-w-0 flex-col gap-4">
-		{#if !service}
-			<FormField {form} name="service_uid"
-				><SearchableSelectField
-					label="Service"
-					placeholder="Select a catalogue service"
-					bind:value={$data.service_uid}
-					{options}
-					filterMode="remote"
-					{search}
-					onSearchChange={(next) => (search = next)}
-					isLoading={catalog.isPending && !search.trim()}
-					isSearching={search.trim() !== debounced.value ||
-						(catalog.isFetching && !catalog.isFetchingNextPage)}
-					isLoadingMore={catalog.isFetchingNextPage}
-					hasMore={!!catalog.hasNextPage}
-					onLoadMore={() => {
-						void catalog.fetchNextPage();
-					}}
-					error={catalog.isError ? parseError(catalog.error) : ''}
-					onRetry={() => {
-						if (catalog.isFetchNextPageError) void catalog.fetchNextPage();
-						else void catalog.refetch();
-					}}
-					labels={{
-						empty: 'No active catalogue services available.',
-						noResults: 'No matching catalogue services.'
-					}}
-					description="Choose an active tenant service. A service can only be assigned once to this branch."
+<form use:enhance class="flex min-h-0 flex-1 flex-col overflow-hidden">
+	<div class="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-6">
+		<fieldset disabled={serviceStore.loading || !canWrite} class="flex min-w-0 flex-col gap-4">
+			{#if service}<p class="font-medium">{service.name}</p>{/if}
+			{#if !service}
+				<FormField {form} name="service_uid"
+					><SearchableSelectField
+						label="Service"
+						placeholder="Select a catalogue service"
+						bind:value={$data.service_uid}
+						{options}
+						filterMode="remote"
+						{search}
+						onSearchChange={(next) => (search = next)}
+						isLoading={catalog.isPending && !search.trim()}
+						isSearching={search.trim() !== debounced.value ||
+							(catalog.isFetching && !catalog.isFetchingNextPage)}
+						isLoadingMore={catalog.isFetchingNextPage}
+						hasMore={!!catalog.hasNextPage}
+						onLoadMore={() => {
+							void catalog.fetchNextPage();
+						}}
+						error={catalog.isError ? parseError(catalog.error) : ''}
+						onRetry={() => {
+							if (catalog.isFetchNextPageError) void catalog.fetchNextPage();
+							else void catalog.refetch();
+						}}
+						labels={{
+							empty: 'No active catalogue services available.',
+							noResults: 'No matching catalogue services.'
+						}}
+						description="Choose an active tenant service. A service can only be assigned once to this branch."
+					/></FormField
+				>
+			{/if}
+			<FormField {form} name="is_active"
+				><CheckField
+					label="Active at this branch"
+					disabled={(!branchIsActive || (service && !service.catalog_is_active)) &&
+						!$data.is_active}
+					bind:checked={$data.is_active}
 				/></FormField
 			>
-		{/if}
-		<FormField {form} name="is_active"
-			><CheckField
-				label="Active at this branch"
-				disabled={(!branchIsActive || (service && !service.catalog_is_active)) && !$data.is_active}
-				bind:checked={$data.is_active}
-			/></FormField
-		>
-		<AvailabilityFields {form} {timezone} />
-	</fieldset>
-	{#if !canWrite}<p role="alert">
-			You do not have permission to configure services for this branch, or the branch is inactive.
-		</p>{/if}
-	{#if serviceStore.error}<p role="alert" class="text-sm text-destructive">
-			{serviceStore.error}
-		</p>{/if}
-	<div class="flex justify-end gap-2">
+			<AvailabilityFields {form} {timezone} />
+		</fieldset>
+		{#if !canWrite}<p role="alert">
+				You do not have permission to configure services for this branch, or the branch is inactive.
+			</p>{/if}
+		{#if serviceStore.error}<p role="alert" class="text-sm text-destructive">
+				{serviceStore.error}
+			</p>{/if}
+	</div>
+	<div class="flex shrink-0 flex-wrap justify-end gap-2 border-t p-4 sm:p-6">
 		<Button
 			type="button"
 			variant="outline"

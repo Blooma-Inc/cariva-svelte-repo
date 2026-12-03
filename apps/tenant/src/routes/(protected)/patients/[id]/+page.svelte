@@ -24,6 +24,8 @@
 	import Appointments from './components/patient-appointments.svelte';
 	import Encounters from './components/patient-encounter-workspace.svelte';
 	import PatientRecord from './components/patient-record.svelte';
+	import PatientVitals from '$lib/components/vitals/patient-vitals.svelte';
+	import { canReadPatientVitals } from '$lib/utils/patient-vitals';
 	import Overview from './components/patient-overview.svelte';
 	import Loading from './components/patient-record-skeleton.svelte';
 	const patientUid = $derived(page.params.id ?? '');
@@ -39,12 +41,14 @@
 	);
 	const canSeeAppointments = $derived(stores.PermissionStore.can(PERMISSIONS.APPOINTMENTS_READ));
 	const canSeeCorrections = $derived(canReadCorrections(stores));
+	const canSeeVitals = $derived(canReadPatientVitals(stores));
 	const tab = $derived(
 		patientTab(
 			page.url.searchParams.get('tab'),
 			canSeeEncounters,
 			canSeeAppointments,
-			canSeeCorrections
+			canSeeCorrections,
+			canSeeVitals
 		)
 	);
 	const canCreate = $derived(!!branch && stores.PermissionStore.can(PERMISSIONS.ENCOUNTERS_CREATE));
@@ -64,7 +68,7 @@
 		const url = new URL(page.url);
 		url.searchParams.set(
 			'tab',
-			patientTab(value, canSeeEncounters, canSeeAppointments, canSeeCorrections)
+			patientTab(value, canSeeEncounters, canSeeAppointments, canSeeCorrections, canSeeVitals)
 		);
 		void goto(
 			resolve(`/(protected)/patients/[id]?${url.searchParams.toString()}`, { id: patientUid }),
@@ -147,6 +151,13 @@
 			{#snippet appointmentContent()}<Appointments data={query.data!} />{/snippet}
 			{#snippet correctionContent()}<RequestList patient={patientUid} />{/snippet}
 			{#snippet encounterContent()}<Encounters {patientUid} />{/snippet}
+			{#snippet vitalsContent()}<PatientVitals
+					scope={{
+						tenantUid: stores.AppStore.currentTenant.uid ?? '',
+						patientUid,
+						linkUid: query.data!.uid
+					}}
+				/>{/snippet}
 			<PatientRecord
 				data={query.data}
 				{tab}
@@ -155,6 +166,7 @@
 				appointments={canSeeAppointments ? appointmentContent : undefined}
 				encounters={canSeeEncounters ? encounterContent : undefined}
 				corrections={canSeeCorrections ? correctionContent : undefined}
+				vitals={canSeeVitals ? vitalsContent : undefined}
 				{readOnly}
 				{timezone}
 			/>

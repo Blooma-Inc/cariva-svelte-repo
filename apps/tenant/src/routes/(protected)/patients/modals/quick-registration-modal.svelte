@@ -28,7 +28,7 @@
 
 <DialogModal isOpen={AppStore.isOpen.QUICK_REGISTRATION_MODAL} closeModal={close}>
 	<DialogContent
-		class="flex max-h-[85dvh] flex-col overflow-hidden p-4 sm:max-w-2xl sm:p-6"
+		class="flex max-h-[85dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl [&>[data-slot=dialog-close]]:top-2 [&>[data-slot=dialog-close]]:right-2"
 		onInteractOutside={(event) => {
 			if (PatientStore.busy) event.preventDefault();
 		}}
@@ -36,13 +36,13 @@
 			if (PatientStore.busy) event.preventDefault();
 		}}
 	>
-		<DialogHeader class="shrink-0 pr-8"
+		<DialogHeader class="shrink-0 border-b p-2 pr-12"
 			><DialogTitle>Quick registration</DialogTitle><DialogDescription
 				>Essential identity details for a walk-in or appointment. We’ll check for an existing
 				patient first.</DialogDescription
 			></DialogHeader
 		>
-		<div class="min-h-0 flex-1 overflow-y-auto px-1">
+		<div class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
 			{#if allowed}{#key session}<NewPatientForm
 						embedded
 						onNavigate={close}
@@ -52,7 +52,7 @@
 					description="Your session or registration permissions changed. Close this window and try again in your current tenant."
 				/>{/if}
 		</div>
-		<DialogFooter class="shrink-0 border-t pt-4"
+		<DialogFooter class="shrink-0 border-t p-4 sm:p-6"
 			><Button variant="secondary" disabled={PatientStore.busy} onclick={close}
 				><X class="size-3" aria-hidden="true" />Close</Button
 			></DialogFooter

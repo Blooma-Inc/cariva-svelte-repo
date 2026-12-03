@@ -95,10 +95,13 @@
 <form
 	method="POST"
 	use:enhance
-	class="flex min-h-0 flex-1 flex-col gap-4"
+	class="flex min-h-0 flex-1 flex-col overflow-hidden"
 	style="--field-height:3.5rem;--field-padding-y:.625rem"
 >
-	{#if submitted}<div class="min-h-0 flex-1 space-y-5 overflow-y-auto px-1" role="status">
+	{#if submitted}<div
+			class="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-6"
+			role="status"
+		>
 			<CircleCheck class="size-8 text-primary" aria-hidden="true" />
 			<div>
 				<h2 class="text-lg font-semibold">Request submitted</h2>
@@ -117,7 +120,7 @@
 					administrator to enable tracking.
 				</p>{/if}
 		</div>
-		<div class="flex shrink-0 flex-wrap justify-end gap-2 border-t pt-4">
+		<div class="flex shrink-0 flex-wrap justify-end gap-2 border-t p-4 sm:p-6">
 			<Button variant="secondary" onclick={close}>Close</Button>{#if canTrack}<Button
 					variant="secondary"
 					href={resolve('/(protected)/patients/requests')}
@@ -129,7 +132,7 @@
 				>{/if}
 		</div>
 	{:else}
-		<div class="min-h-0 flex-1 space-y-5 overflow-y-auto px-1">
+		<div class="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-6">
 			<p class="text-sm text-muted-foreground">
 				Select the fields that need correcting. Your request goes to the internal review team; the
 				patient identity stays unchanged until approval.
@@ -200,7 +203,7 @@
 			</fieldset>
 		</div>
 		{#if mutation.error}<p role="alert" class="text-sm text-destructive">{mutation.error}</p>{/if}
-		<div class="flex shrink-0 justify-end gap-2 border-t pt-4">
+		<div class="flex shrink-0 flex-wrap justify-end gap-2 border-t p-4 sm:p-6">
 			<Button type="button" variant="secondary" disabled={mutation.busy} onclick={close}
 				>Close</Button
 			><Button

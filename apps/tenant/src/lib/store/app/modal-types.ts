@@ -1,4 +1,6 @@
 export enum AppModals {
+	CLINICAL_NOTE_MODAL = 'CLINICAL_NOTE_MODAL',
+	VITALS_FORM_MODAL = 'VITALS_FORM_MODAL',
 	QUICK_REGISTRATION_MODAL = 'QUICK_REGISTRATION_MODAL',
 	IDENTITY_CORRECTION_CREATE_MODAL = 'IDENTITY_CORRECTION_CREATE_MODAL',
 	IDENTITY_CORRECTION_MODAL = 'IDENTITY_CORRECTION_MODAL',
@@ -33,6 +35,14 @@ export enum AppModals {
 }
 
 export type TAppModalsAction =
+	| ({ name: AppModals.CLINICAL_NOTE_MODAL } & (
+			| { open: true; context: ClinicalNoteContext }
+			| { open?: false }
+	  ))
+	| ({ name: AppModals.VITALS_FORM_MODAL } & (
+			| { open: true; context: VitalsFormContext }
+			| { open?: false }
+	  ))
 	| ({ name: AppModals.QUICK_REGISTRATION_MODAL } & (
 			| { open: true; session: string }
 			| { open?: false }

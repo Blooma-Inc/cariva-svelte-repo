@@ -113,7 +113,7 @@
 
 <SheetModal isOpen={stores.AppStore.isOpen.IDENTITY_CORRECTION_MODAL} closeModal={close}>
 	<SheetContent
-		class="gap-4 overflow-hidden p-4 data-[side=right]:h-dvh data-[side=right]:w-full sm:p-6 data-[side=right]:sm:max-w-2xl"
+		class="gap-0 overflow-hidden p-0 data-[side=right]:h-dvh data-[side=right]:w-full data-[side=right]:sm:max-w-2xl"
 		onInteractOutside={(event) => {
 			if (review.busy) event.preventDefault();
 		}}
@@ -121,7 +121,7 @@
 			if (review.busy) event.preventDefault();
 		}}
 	>
-		<SheetHeader class="shrink-0 pr-6"
+		<SheetHeader class="shrink-0 border-b p-2 pr-12"
 			><SheetTitle>Identity correction request</SheetTitle><SheetDescription
 				>Review the proposed identity changes and verification details.</SheetDescription
 			></SheetHeader
@@ -137,7 +137,7 @@
 				/>
 			</div>
 		{:else if review.record}
-			<div class="min-h-0 flex-1 space-y-5 overflow-y-auto px-1">
+			<div class="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4 sm:p-6">
 				<div class="flex flex-wrap items-center gap-2">
 					<StatusBadge status={review.record.status} />{#if review.record.stale}<Badge
 							variant="destructive">Identity changed since submission</Badge
@@ -212,7 +212,7 @@
 							}}>Reload request</Button
 						>{/if}
 				</div>{/if}
-			<div class="flex shrink-0 flex-wrap justify-end gap-2 border-t pt-4">
+			<div class="flex shrink-0 flex-wrap justify-end gap-2 border-t p-4 sm:p-6">
 				{#if action}<Button
 						variant="secondary"
 						disabled={review.busy}

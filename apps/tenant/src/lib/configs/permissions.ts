@@ -1,4 +1,7 @@
 export const PERMISSIONS = {
+	CLINICAL_NOTES_FINALIZE: 'clinical_notes.finalize',
+	CLINICAL_NOTES_RESOLVE_ABANDONED: 'clinical_notes.resolve_abandoned',
+	VITALS_READ_TENANT_HISTORY: 'vitals.read_tenant_history',
 	CORRECTIONS_READ: 'patient_corrections.read',
 	CORRECTIONS_CREATE: 'patient_corrections.create',
 	CORRECTIONS_CANCEL: 'patient_corrections.cancel',

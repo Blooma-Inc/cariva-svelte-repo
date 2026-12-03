@@ -79,58 +79,17 @@
 
 <DialogModal isOpen={AppStore.isOpen.BRANCH_HEALTHCARE_SERVICE_MODAL} closeModal={close}>
 	<DialogContent
-		class="max-h-[90svh] overflow-y-auto sm:max-w-2xl"
+		class="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl [&>[data-slot=dialog-close]]:top-2 [&>[data-slot=dialog-close]]:right-2"
 		onInteractOutside={(event) => event.preventDefault()}
 		onEscapeKeydown={(event) => {
 			if (serviceStore.loading) event.preventDefault();
 		}}
 	>
-		<DialogHeader
+		<DialogHeader class="shrink-0 border-b p-2 pr-12"
 			><DialogTitle>{title}</DialogTitle><DialogDescription>{context.branch_name}</DialogDescription
 			></DialogHeader
 		>
-		{#if !canRead}<p role="alert">You do not have permission to view services for this branch.</p>
-		{:else if context.service_uid && (query.isPending || query.isFetching)}
-			<div aria-label="Loading branch service" aria-busy="true" class="flex flex-col gap-4">
-				<Skeleton class="h-6 w-48" />
-				{#if context.mode === 'status'}
-					<Skeleton class="h-16 w-full" /><Skeleton class="h-9 w-40" />
-				{:else if context.mode === 'form'}
-					<Skeleton class="h-5 w-40" />
-					<div class="flex flex-col gap-3 rounded-xl border p-3">
-						<Skeleton class="h-6 w-32" /><Skeleton class="h-4 w-full" /><Skeleton
-							class="h-5 w-48"
-						/>
-						<div class="flex flex-col gap-3 rounded-lg border p-3">
-							<Skeleton class="h-4 w-24" /><Skeleton class="h-12 w-full" /><Skeleton
-								class="h-5 w-24"
-							/>
-							<div class="grid grid-cols-2 gap-3">
-								<Skeleton class="h-12 w-full" /><Skeleton class="h-12 w-full" />
-							</div>
-						</div>
-					</div>
-					<div class="flex justify-end gap-2">
-						<Skeleton class="h-9 w-28" /><Skeleton class="h-9 w-40" />
-					</div>
-				{:else}
-					<Skeleton class="h-6 w-20 rounded-full" /><Skeleton class="h-4 w-40" /><Skeleton
-						class="h-24 w-full"
-					/><Skeleton class="h-24 w-full" />
-				{/if}
-			</div>
-		{:else if context.service_uid && query.isError}
-			<EmptyState
-				compact
-				kind="error"
-				title="Couldn’t load service details"
-				description={parseError(query.error)}
-				onAction={() => {
-					void query.refetch();
-				}}
-			/>
-		{:else if context.mode === 'form'}
-			{#if query.data}<p class="font-medium">{query.data.name}</p>{/if}
+		{#if context.mode === 'form' && canRead && (!context.service_uid || (!query.isPending && !query.isFetching && !query.isError))}
 			<ServiceForm
 				service={query.data}
 				branchUid={context.branch_uid}
@@ -138,40 +97,93 @@
 				branchIsActive={query.data?.branch_is_active ?? context.branch_is_active}
 				onSuccess={success}
 			/>
-		{:else if query.data}
-			<p class="font-medium">{query.data.name}</p>
-			{#if context.mode === 'status'}
-				<p>
-					{query.data.is_active
-						? 'Deactivate this service at this branch? Saved hours and exceptions will be preserved.'
-						: 'Activate this service at this branch? Configured service hours, branch hours, and practitioner schedules still determine booking availability.'}
-				</p>
-				{#if blockedActivation}<p role="alert">
-						Activate the branch and catalogue service before enabling this offering.
-					</p>{/if}
-				{#if serviceStore.error}<p role="alert" class="text-destructive">
-						{serviceStore.error}
-					</p>{/if}
-				<Button
-					disabled={!canUpdate || serviceStore.loading || Boolean(blockedActivation)}
-					isLoading={serviceStore.loading}
-					onclick={changeStatus}
-					>{query.data.is_active ? 'Deactivate service' : 'Activate service'}</Button
-				>
-			{:else}
-				<div class="flex flex-wrap gap-2">
-					<Badge variant={query.data.is_active ? 'default' : 'secondary'}
-						>{query.data.is_active ? 'Active at branch' : 'Inactive at branch'}</Badge
+		{:else}
+			<div class="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-6">
+				{#if !canRead}<p role="alert">
+						You do not have permission to view services for this branch.
+					</p>
+				{:else if context.service_uid && (query.isPending || query.isFetching)}
+					<div aria-label="Loading branch service" aria-busy="true" class="flex flex-col gap-4">
+						<Skeleton class="h-6 w-48" />
+						{#if context.mode === 'status'}
+							<Skeleton class="h-16 w-full" /><Skeleton class="h-9 w-40" />
+						{:else if context.mode === 'form'}
+							<Skeleton class="h-5 w-40" />
+							<div class="flex flex-col gap-3 rounded-xl border p-3">
+								<Skeleton class="h-6 w-32" /><Skeleton class="h-4 w-full" /><Skeleton
+									class="h-5 w-48"
+								/>
+								<div class="flex flex-col gap-3 rounded-lg border p-3">
+									<Skeleton class="h-4 w-24" /><Skeleton class="h-12 w-full" /><Skeleton
+										class="h-5 w-24"
+									/>
+									<div class="grid grid-cols-2 gap-3">
+										<Skeleton class="h-12 w-full" /><Skeleton class="h-12 w-full" />
+									</div>
+								</div>
+							</div>
+							<div class="flex justify-end gap-2">
+								<Skeleton class="h-9 w-28" /><Skeleton class="h-9 w-40" />
+							</div>
+						{:else}
+							<Skeleton class="h-6 w-20 rounded-full" /><Skeleton class="h-4 w-40" /><Skeleton
+								class="h-24 w-full"
+							/><Skeleton class="h-24 w-full" />
+						{/if}
+					</div>
+				{:else if context.service_uid && query.isError}
+					<EmptyState
+						compact
+						kind="error"
+						title="Couldn’t load service details"
+						description={parseError(query.error)}
+						onAction={() => {
+							void query.refetch();
+						}}
+					/>
+				{:else if query.data}
+					<p class="font-medium">{query.data.name}</p>
+					{#if context.mode === 'status'}
+						<p>
+							{query.data.is_active
+								? 'Deactivate this service at this branch? Saved hours and exceptions will be preserved.'
+								: 'Activate this service at this branch? Configured service hours, branch hours, and practitioner schedules still determine booking availability.'}
+						</p>
+						{#if blockedActivation}<p role="alert">
+								Activate the branch and catalogue service before enabling this offering.
+							</p>{/if}
+						{#if serviceStore.error}<p role="alert" class="text-destructive">
+								{serviceStore.error}
+							</p>{/if}
+					{:else}
+						<div class="flex flex-wrap gap-2">
+							<Badge variant={query.data.is_active ? 'default' : 'secondary'}
+								>{query.data.is_active ? 'Active at branch' : 'Inactive at branch'}</Badge
+							>
+							{#if !query.data.catalog_is_active}<Badge variant="secondary"
+									>Catalogue inactive</Badge
+								>{/if}
+							{#if !query.data.branch_is_active}<Badge variant="secondary">Branch inactive</Badge
+								>{/if}
+						</div>
+						<AvailabilitySummary
+							availability={query.data.availability}
+							timezone={query.data.timezone}
+						/>
+					{/if}
+				{/if}
+			</div>
+			<div class="flex shrink-0 flex-wrap justify-end gap-2 border-t p-4 sm:p-6">
+				<Button variant="secondary" disabled={serviceStore.loading} onclick={close}>Close</Button>
+				{#if context.mode === 'status' && query.data && canRead && (!context.service_uid || (!query.isPending && !query.isFetching && !query.isError))}
+					<Button
+						disabled={!canUpdate || serviceStore.loading || Boolean(blockedActivation)}
+						isLoading={serviceStore.loading}
+						onclick={changeStatus}
+						>{query.data.is_active ? 'Deactivate service' : 'Activate service'}</Button
 					>
-					{#if !query.data.catalog_is_active}<Badge variant="secondary">Catalogue inactive</Badge
-						>{/if}
-					{#if !query.data.branch_is_active}<Badge variant="secondary">Branch inactive</Badge>{/if}
-				</div>
-				<AvailabilitySummary
-					availability={query.data.availability}
-					timezone={query.data.timezone}
-				/>
-			{/if}
+				{/if}
+			</div>
 		{/if}
 	</DialogContent>
 </DialogModal>
