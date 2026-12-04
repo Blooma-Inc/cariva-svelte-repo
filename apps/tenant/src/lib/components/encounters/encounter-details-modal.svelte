@@ -28,6 +28,8 @@
 	import Status from './encounter-status.svelte';
 	import ActionForm from './encounter-action-form.svelte';
 	import History from './encounter-history.svelte';
+	import DiagnosesList from '$lib/components/diagnoses/diagnoses-list.svelte';
+	import { canAccessDiagnoses, diagnosisSession } from '$lib/utils/diagnoses';
 	import NotesList from '$lib/components/clinical-notes/notes-list.svelte';
 	import { canAccessNotes, noteSession } from '$lib/utils/clinical-notes';
 	import VitalsList from '$lib/components/vitals/vitals-list.svelte';
@@ -59,6 +61,27 @@
 		timezone,
 		session: noteSession(stores)
 	});
+	const diagnosisContext = $derived<DiagnosisContext>({
+		...noteContext,
+		session: diagnosisSession(stores),
+		mode: 'create'
+	});
+	const canCreateDiagnosis = $derived(
+		record?.status === 'in_progress' &&
+			!!timezone &&
+			canAccessDiagnoses(stores, diagnosisContext, 'create') &&
+			canAccessDiagnoses(stores, diagnosisContext)
+	);
+	function createDiagnosis() {
+		if (!canCreateDiagnosis) return;
+		const next = { ...diagnosisContext };
+		AppStore.toggleModals({ name: AppModals.ENCOUNTER_DETAILS_MODAL, open: false });
+		AppStore.toggleModals({
+			name: AppModals.DIAGNOSIS_MODAL,
+			open: true,
+			context: next
+		});
+	}
 	const canCreateNote = $derived(
 		record?.status === 'in_progress' && !!timezone && canAccessNotes(stores, noteContext, 'create')
 	);
@@ -90,7 +113,7 @@
 	}
 	const allowed = $derived(canReadEncounters(stores, context.branch_uid));
 	let action = $state<EncounterAction | null>(null);
-	let tab = $state('overview');
+	let tab = $state(untrack(() => context.tab));
 	EncounterStore.actionError = '';
 	const saving = $derived(EncounterStore.actionLoading);
 	const permitted = $derived(
@@ -200,12 +223,21 @@
 							><TabsTrigger value="overview">Overview</TabsTrigger><TabsTrigger value="history"
 								>History</TabsTrigger
 							><TabsTrigger value="practitioners">Practitioners</TabsTrigger>
+							{#if canAccessDiagnoses(stores, diagnosisContext)}<TabsTrigger value="diagnoses"
+									>Diagnoses</TabsTrigger
+								>{/if}
 							{#if canAccessNotes(stores, noteContext)}<TabsTrigger value="notes">Notes</TabsTrigger
 								>{/if}
 							{#if stores.PermissionStore.can(PERMISSIONS.VITALS_READ)}<TabsTrigger value="vitals"
 									>Vitals</TabsTrigger
 								>{/if}</TabsList
 						>
+						{#if canAccessDiagnoses(stores, diagnosisContext)}<TabsContent value="diagnoses"
+								>{#if tab === 'diagnoses'}<DiagnosesList
+										context={diagnosisContext}
+										onCreate={canCreateDiagnosis ? createDiagnosis : undefined}
+									/>{/if}</TabsContent
+							>{/if}
 						{#if canAccessNotes(stores, noteContext)}<TabsContent value="notes"
 								>{#if tab === 'notes'}<NotesList
 										context={noteContext}
@@ -264,6 +296,9 @@
 					</Tabs>
 				</div>
 				<div class="flex shrink-0 flex-wrap justify-end gap-2 border-t p-4 sm:p-6">
+					{#if canCreateDiagnosis}<Button variant="secondary" onclick={createDiagnosis}
+							>Add diagnosis</Button
+						>{/if}
 					{#if canCreateNote}<Button variant="secondary" onclick={createNote}>Write note</Button
 						>{/if}
 					{#if canRecordVitals}<Button variant="secondary" onclick={recordVitals}

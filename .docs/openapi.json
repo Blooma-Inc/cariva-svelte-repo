@@ -5309,6 +5309,453 @@
         }
       }
     },
+    "/api/v1/encounters/branch/{branch_uid}/{encounter_uid}/diagnoses": {
+      "get": {
+        "tags": ["diagnoses"],
+        "summary": "List Diagnoses",
+        "description": "Requires `encounters.read` AND `diagnoses.read` (both required). Lists saved diagnoses, including after encounter closure, ordered primary first, then created_at DESC and uid ASC. Includes immutable-at-creation terminology snapshots, separate condition/relationship revisions and authenticated author UID. Encounter closure does not resolve conditions. Includes entered-in-error entries and correction provenance. allowed_actions reflects in-progress status, correction state and the caller's update permission. Longitudinal problem-list management is not exposed. Requires `branches.manage` when the selected branch differs from the token branch or the token has none. Tenant and patient are derived from the encounter; recording/correction actors come from authentication. Original authorship is preserved on edits. Practitioner assignment is not an authorization condition.",
+        "operationId": "list_diagnoses_api_v1_encounters_branch__branch_uid___encounter_uid__diagnoses_get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          },
+          {
+            "name": "encounter_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Encounter Uid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_list_DiagnosisItem__OffsetPaginationModel_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: invalid request or missing UUID Idempotency-Key; INVALID_DIAGNOSIS_CODE: unknown, deleted or non-selectable code."
+          },
+          "403": {
+            "description": "FORBIDDEN: missing required permission or conditional branches.manage."
+          },
+          "404": {
+            "description": "NOT_FOUND: encounter or diagnosis missing or outside the authorized scope."
+          },
+          "409": {
+            "description": "DIAGNOSIS_ENCOUNTER_NOT_WRITABLE: encounter is not in_progress; IDEMPOTENCY_KEY_REUSED: changed request; DIAGNOSIS_PRIMARY_EXISTS: another primary; DIAGNOSIS_CODE_VERSION_CHANGED: catalog changed since selection; DIAGNOSIS_REVISION_CONFLICT: stale condition or relationship; DIAGNOSIS_PRIMARY_CONFLICT: missing or changed primary replacement baseline; DIAGNOSIS_NOT_EDITABLE: entry already entered in error."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["diagnoses"],
+        "summary": "Create Diagnosis",
+        "description": "Requires `encounters.read` AND `diagnoses.create` (both required). Records a diagnosis only during in_progress, atomically with its encounter relationship and audit receipt. Requires UUID Idempotency-Key and the selected code_uid/code_version. Clinical and verification statuses must be explicitly supplied; entered-in-error is unavailable on creation. Only active selectable ICD-11 catalog entries are accepted. Snapshots system/version/code/display, derives author server-side, and locks the encounter against closure and the code against catalog replacement. Priority belongs to the relationship; a second primary returns 409 DIAGNOSIS_PRIMARY_EXISTS without demoting the existing entry. Matching retries reauthorize and return the original receipt even after closure or catalog change; changed data returns 409 IDEMPOTENCY_KEY_REUSED. The receipt does not grant history access. Does not add to the ongoing problem list or require diagnosis for completion. An idempotent replay has no allowed_actions because its receipt may be historical. No hard-delete operation is exposed. Requires `branches.manage` when the selected branch differs from the token branch or the token has none. Tenant and patient are derived from the encounter; recording/correction actors come from authentication. Original authorship is preserved on edits. Practitioner assignment is not an authorization condition.",
+        "operationId": "create_diagnosis_api_v1_encounters_branch__branch_uid___encounter_uid__diagnoses_post",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          },
+          {
+            "name": "encounter_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Encounter Uid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDiagnosis"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_DiagnosisItem_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: invalid request or missing UUID Idempotency-Key; INVALID_DIAGNOSIS_CODE: unknown, deleted or non-selectable code."
+          },
+          "403": {
+            "description": "FORBIDDEN: missing required permission or conditional branches.manage."
+          },
+          "404": {
+            "description": "NOT_FOUND: encounter or diagnosis missing or outside the authorized scope."
+          },
+          "409": {
+            "description": "DIAGNOSIS_ENCOUNTER_NOT_WRITABLE: encounter is not in_progress; IDEMPOTENCY_KEY_REUSED: changed request; DIAGNOSIS_PRIMARY_EXISTS: another primary; DIAGNOSIS_CODE_VERSION_CHANGED: catalog changed since selection; DIAGNOSIS_REVISION_CONFLICT: stale condition or relationship; DIAGNOSIS_PRIMARY_CONFLICT: missing or changed primary replacement baseline; DIAGNOSIS_NOT_EDITABLE: entry already entered in error."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/encounters/branch/{branch_uid}/{encounter_uid}/diagnoses/{diagnosis_uid}": {
+      "patch": {
+        "tags": ["diagnoses"],
+        "summary": "Update Diagnosis",
+        "description": "Requires `encounters.read` AND `diagnoses.update` (both required). Updates a scoped diagnosis only while in_progress and not entered-in-error; authorship is preserved and another author may be updated. Requires expected_revision and expected_relationship_revision. Omitted fields remain unchanged; only supporting_notes accepts null to clear it. Terminology changes require code_uid and code_version together, using an active selectable catalog row; unrelated edits retain historical terminology without revalidation. Setting priority=primary when another primary exists requires replace_primary with its diagnosis_uid and both expected revisions. Both links change atomically; stale baselines leave every change unapplied. A priority-only change increments only affected relationship revisions; clinical/term changes increment the condition revision. No-op saves preserve revisions. Returns the saved target and minimal changed relationship identities/revisions, without exposing the other diagnosis's clinical content. Changes retain before/after audit snapshots. No automatic condition resolution or problem-list promotion. Requires `branches.manage` when the selected branch differs from the token branch or the token has none. Tenant and patient are derived from the encounter; recording/correction actors come from authentication. Original authorship is preserved on edits. Practitioner assignment is not an authorization condition.",
+        "operationId": "update_diagnosis_api_v1_encounters_branch__branch_uid___encounter_uid__diagnoses__diagnosis_uid__patch",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          },
+          {
+            "name": "encounter_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Encounter Uid"
+            }
+          },
+          {
+            "name": "diagnosis_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Diagnosis Uid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDiagnosis"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_DiagnosisMutationResult_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: invalid request or missing UUID Idempotency-Key; INVALID_DIAGNOSIS_CODE: unknown, deleted or non-selectable code."
+          },
+          "403": {
+            "description": "FORBIDDEN: missing required permission or conditional branches.manage."
+          },
+          "404": {
+            "description": "NOT_FOUND: encounter or diagnosis missing or outside the authorized scope."
+          },
+          "409": {
+            "description": "DIAGNOSIS_ENCOUNTER_NOT_WRITABLE: encounter is not in_progress; IDEMPOTENCY_KEY_REUSED: changed request; DIAGNOSIS_PRIMARY_EXISTS: another primary; DIAGNOSIS_CODE_VERSION_CHANGED: catalog changed since selection; DIAGNOSIS_REVISION_CONFLICT: stale condition or relationship; DIAGNOSIS_PRIMARY_CONFLICT: missing or changed primary replacement baseline; DIAGNOSIS_NOT_EDITABLE: entry already entered in error."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/encounters/branch/{branch_uid}/{encounter_uid}/diagnoses/{diagnosis_uid}/entered-in-error": {
+      "post": {
+        "tags": ["diagnoses"],
+        "summary": "Enter Diagnosis In Error",
+        "description": "Requires `encounters.read` AND `diagnoses.update` (both required); diagnoses.manage is not a substitute. Marks a scoped diagnosis entered-in-error only while in_progress. Requires expected_revision, expected_relationship_revision and a nonblank reason. Records authenticated correction actor/time and preserves the original author, terminology, notes, clinical status and before/after audit history. If primary, demotes its relationship to secondary in the same transaction without selecting a replacement. The corrected record remains readable and is terminal for ordinary editing/correction. Stale revisions leave all changes unapplied. Closed encounters require a future separately defined correction workflow. The saved response includes changed relationship revisions and no further allowed_actions. Requires `branches.manage` when the selected branch differs from the token branch or the token has none. Tenant and patient are derived from the encounter; recording/correction actors come from authentication. Original authorship is preserved on edits. Practitioner assignment is not an authorization condition.",
+        "operationId": "enter_diagnosis_in_error_api_v1_encounters_branch__branch_uid___encounter_uid__diagnoses__diagnosis_uid__entered_in_error_post",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          },
+          {
+            "name": "encounter_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Encounter Uid"
+            }
+          },
+          {
+            "name": "diagnosis_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Diagnosis Uid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnterDiagnosisInError"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_DiagnosisMutationResult_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: invalid request or missing UUID Idempotency-Key; INVALID_DIAGNOSIS_CODE: unknown, deleted or non-selectable code."
+          },
+          "403": {
+            "description": "FORBIDDEN: missing required permission or conditional branches.manage."
+          },
+          "404": {
+            "description": "NOT_FOUND: encounter or diagnosis missing or outside the authorized scope."
+          },
+          "409": {
+            "description": "DIAGNOSIS_ENCOUNTER_NOT_WRITABLE: encounter is not in_progress; IDEMPOTENCY_KEY_REUSED: changed request; DIAGNOSIS_PRIMARY_EXISTS: another primary; DIAGNOSIS_CODE_VERSION_CHANGED: catalog changed since selection; DIAGNOSIS_REVISION_CONFLICT: stale condition or relationship; DIAGNOSIS_PRIMARY_CONFLICT: missing or changed primary replacement baseline; DIAGNOSIS_NOT_EDITABLE: entry already entered in error."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/diagnosis-codes": {
+      "get": {
+        "tags": ["diagnoses"],
+        "summary": "Search Diagnosis Codes",
+        "description": "Requires `diagnoses.read`. Searches the shared, verified English ICD-11 MMS catalog by code or name; no patient data or branch permission is involved. Exact code matches appear first, then code and uid. Defaults to active selectable entries; selectable_only=false includes imported non-selectable entries. Legacy entries with unknown release/provenance are excluded. Returns system, release version, stable uid, WHO source URI and selection flags. DSM mappings and ICD-11 postcoordination are not supported. An unpopulated catalog returns 409 DIAGNOSIS_CATALOG_NOT_READY; a search with no matches returns an empty page.",
+        "operationId": "search_diagnosis_codes_api_v1_diagnosis_codes_get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Search"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "selectable_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Selectable Only"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_list_DiagnosisCodeItem__OffsetPaginationModel_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: invalid pagination or search parameters."
+          },
+          "403": {
+            "description": "FORBIDDEN: diagnoses.read is missing."
+          },
+          "409": {
+            "description": "DIAGNOSIS_CATALOG_NOT_READY: no active selectable verified terminology is available."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/encounters/branch/{branch_uid}/context": {
       "get": {
         "tags": ["encounters"],
@@ -8794,7 +9241,7 @@
       "put": {
         "tags": ["staff"],
         "summary": "Assign Staff Role",
-        "description": "Requires `staff.read` and `staff.manage` (both). Atomically replaces the target's single tenant role against the supplied access revision; null revokes the current role. Preserves all explicit overrides. The role must be an enabled tenant system role. Assigning a role with `branches.manage` also requires `branches.manage`. Roles containing enabled platform grants are excluded. Without `branches.manage`, the caller must be assigned to the current branch and the target exclusively assigned there without tenant-wide management. Platform targets and roles are excluded. Stale revisions return 409 ACCESS_REVISION_CONFLICT without changes.",
+        "description": "Requires `staff.read` and `staff.manage` (both). Atomically replaces the target's single tenant role against the supplied access revision; null revokes the current role. Preserves all explicit overrides. The role must be an enabled tenant system role. Assigning a role with `branches.manage` also requires `branches.manage`. Roles containing enabled platform grants are excluded. Without `branches.manage`, the caller must be assigned to the current branch and the target exclusively assigned there without tenant-wide management. Platform targets and roles are excluded. Stale revisions return 409 ACCESS_REVISION_CONFLICT without changes. Assigning tenant_admin returns 409 TENANT_ADMIN_ALREADY_EXISTS if another active, non-deleted staff member currently holds that role in this tenant. Inactive users and revoked assignments do not block the change.",
         "operationId": "assign_staff_role_api_v1_staff__staff_uid__role_put",
         "security": [
           {
@@ -8835,7 +9282,7 @@
             }
           },
           "409": {
-            "description": "ACCESS_REVISION_CONFLICT: access changed; no role changes applied."
+            "description": "ACCESS_REVISION_CONFLICT or TENANT_ADMIN_ALREADY_EXISTS; no role changes applied."
           },
           "422": {
             "description": "Validation Error",
@@ -12126,6 +12573,71 @@
         "required": ["name", "address", "city", "state", "country"],
         "title": "CreateBranchModel"
       },
+      "CreateDiagnosis": {
+        "properties": {
+          "code_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Code Uid"
+          },
+          "code_version": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Code Version"
+          },
+          "clinical_status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "recurrence",
+              "relapse",
+              "inactive",
+              "remission",
+              "resolved",
+              "unknown"
+            ],
+            "title": "Clinical Status"
+          },
+          "verification_status": {
+            "type": "string",
+            "enum": ["unconfirmed", "provisional", "differential", "confirmed", "refuted"],
+            "title": "Verification Status"
+          },
+          "priority": {
+            "type": "string",
+            "enum": ["primary", "secondary"],
+            "title": "Priority",
+            "default": "secondary"
+          },
+          "supporting_notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supporting Notes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["code_uid", "code_version", "clinical_status", "verification_status"],
+        "title": "CreateDiagnosis",
+        "examples": [
+          {
+            "clinical_status": "active",
+            "code_uid": "8186b124-f8f4-41df-90c8-f8260d039fc1",
+            "code_version": "2026-01",
+            "priority": "secondary",
+            "supporting_notes": "Assessment documented in the clinical note.",
+            "verification_status": "provisional"
+          }
+        ]
+      },
       "CreateEncounterPayload": {
         "properties": {
           "encounter_class": {
@@ -12804,6 +13316,359 @@
         "type": "string",
         "enum": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"],
         "title": "DayOfWeekEnum"
+      },
+      "DiagnosisCodeItem": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "display": {
+            "type": "string",
+            "title": "Display"
+          },
+          "system": {
+            "type": "string",
+            "const": "http://id.who.int/icd/release/11/mms",
+            "title": "System",
+            "default": "http://id.who.int/icd/release/11/mms"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "source_uri": {
+            "type": "string",
+            "title": "Source Uri"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "is_selectable": {
+            "type": "boolean",
+            "title": "Is Selectable"
+          }
+        },
+        "type": "object",
+        "required": [
+          "uid",
+          "code",
+          "display",
+          "version",
+          "source_uri",
+          "is_active",
+          "is_selectable"
+        ],
+        "title": "DiagnosisCodeItem",
+        "examples": [
+          {
+            "code": "1A00",
+            "display": "Cholera",
+            "is_active": true,
+            "is_selectable": true,
+            "source_uri": "http://id.who.int/icd/release/11/2026-01/mms/257068234",
+            "system": "http://id.who.int/icd/release/11/mms",
+            "uid": "8186b124-f8f4-41df-90c8-f8260d039fc1",
+            "version": "2026-01"
+          }
+        ]
+      },
+      "DiagnosisItem": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          },
+          "tenant_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Uid"
+          },
+          "branch_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Branch Uid"
+          },
+          "encounter_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Encounter Uid"
+          },
+          "source_encounter_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Source Encounter Uid"
+          },
+          "patient_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Uid"
+          },
+          "patient_tenant_link_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Tenant Link Uid"
+          },
+          "code_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Code Uid"
+          },
+          "system": {
+            "type": "string",
+            "title": "System"
+          },
+          "code_version": {
+            "type": "string",
+            "title": "Code Version"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "display": {
+            "type": "string",
+            "title": "Display"
+          },
+          "source_uri": {
+            "type": "string",
+            "title": "Source Uri"
+          },
+          "clinical_status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "recurrence",
+              "relapse",
+              "inactive",
+              "remission",
+              "resolved",
+              "unknown"
+            ],
+            "title": "Clinical Status"
+          },
+          "verification_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["unconfirmed", "provisional", "differential", "confirmed", "refuted"]
+              },
+              {
+                "type": "string",
+                "const": "entered-in-error"
+              }
+            ],
+            "title": "Verification Status"
+          },
+          "supporting_notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supporting Notes"
+          },
+          "author_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Author Uid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "encounter_diagnosis_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Encounter Diagnosis Uid"
+          },
+          "relationship_revision": {
+            "type": "integer",
+            "title": "Relationship Revision"
+          },
+          "relationship_updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relationship Updated At"
+          },
+          "priority": {
+            "type": "string",
+            "enum": ["primary", "secondary"],
+            "title": "Priority"
+          },
+          "entered_in_error_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entered In Error At"
+          },
+          "entered_in_error_by_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entered In Error By Uid"
+          },
+          "entered_in_error_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entered In Error Reason"
+          },
+          "allowed_actions": {
+            "items": {
+              "type": "string",
+              "enum": ["update", "entered_in_error"]
+            },
+            "type": "array",
+            "title": "Allowed Actions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "uid",
+          "tenant_uid",
+          "branch_uid",
+          "encounter_uid",
+          "source_encounter_uid",
+          "patient_uid",
+          "patient_tenant_link_uid",
+          "code_uid",
+          "system",
+          "code_version",
+          "code",
+          "display",
+          "source_uri",
+          "clinical_status",
+          "verification_status",
+          "supporting_notes",
+          "author_uid",
+          "created_at",
+          "updated_at",
+          "revision",
+          "encounter_diagnosis_uid",
+          "relationship_revision",
+          "priority"
+        ],
+        "title": "DiagnosisItem",
+        "examples": [
+          {
+            "allowed_actions": [],
+            "author_uid": "8186b124-f8f4-41df-90c8-f8260d039fc8",
+            "branch_uid": "8186b124-f8f4-41df-90c8-f8260d039fc4",
+            "clinical_status": "active",
+            "code": "1A00",
+            "code_uid": "8186b124-f8f4-41df-90c8-f8260d039fc1",
+            "code_version": "2026-01",
+            "created_at": "2026-12-03T12:00:00Z",
+            "display": "Cholera",
+            "encounter_diagnosis_uid": "8186b124-f8f4-41df-90c8-f8260d039fc9",
+            "encounter_uid": "8186b124-f8f4-41df-90c8-f8260d039fc5",
+            "patient_tenant_link_uid": "8186b124-f8f4-41df-90c8-f8260d039fc7",
+            "patient_uid": "8186b124-f8f4-41df-90c8-f8260d039fc6",
+            "priority": "secondary",
+            "relationship_revision": 1,
+            "revision": 1,
+            "source_encounter_uid": "8186b124-f8f4-41df-90c8-f8260d039fc5",
+            "source_uri": "http://id.who.int/icd/release/11/2026-01/mms/257068234",
+            "system": "http://id.who.int/icd/release/11/mms",
+            "tenant_uid": "8186b124-f8f4-41df-90c8-f8260d039fc3",
+            "uid": "8186b124-f8f4-41df-90c8-f8260d039fc2",
+            "updated_at": "2026-12-03T12:00:00Z",
+            "verification_status": "provisional"
+          }
+        ]
+      },
+      "DiagnosisMutationResult": {
+        "properties": {
+          "diagnosis": {
+            "$ref": "#/components/schemas/DiagnosisItem"
+          },
+          "affected_relationships": {
+            "items": {
+              "$ref": "#/components/schemas/DiagnosisRelationshipChange"
+            },
+            "type": "array",
+            "title": "Affected Relationships"
+          }
+        },
+        "type": "object",
+        "required": ["diagnosis", "affected_relationships"],
+        "title": "DiagnosisMutationResult"
+      },
+      "DiagnosisRelationshipChange": {
+        "properties": {
+          "diagnosis_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Diagnosis Uid"
+          },
+          "encounter_diagnosis_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Encounter Diagnosis Uid"
+          },
+          "priority": {
+            "type": "string",
+            "enum": ["primary", "secondary"],
+            "title": "Priority"
+          },
+          "relationship_revision": {
+            "type": "integer",
+            "title": "Relationship Revision"
+          }
+        },
+        "type": "object",
+        "required": [
+          "diagnosis_uid",
+          "encounter_diagnosis_uid",
+          "priority",
+          "relationship_revision"
+        ],
+        "title": "DiagnosisRelationshipChange"
       },
       "DiscardNote": {
         "properties": {
@@ -13618,6 +14483,37 @@
         "type": "object",
         "required": ["value", "label"],
         "title": "EncounterTypeItem"
+      },
+      "EnterDiagnosisInError": {
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Expected Revision"
+          },
+          "expected_relationship_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Expected Relationship Revision"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["expected_revision", "expected_relationship_revision", "reason"],
+        "title": "EnterDiagnosisInError",
+        "examples": [
+          {
+            "expected_relationship_revision": 1,
+            "expected_revision": 1,
+            "reason": "Recorded against the wrong encounter."
+          }
+        ]
       },
       "FacilityOverview": {
         "properties": {
@@ -16968,6 +17864,29 @@
         ],
         "title": "PractitionerAvailabilityItem"
       },
+      "PrimaryDiagnosisRevision": {
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Expected Revision"
+          },
+          "expected_relationship_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Expected Relationship Revision"
+          },
+          "diagnosis_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Diagnosis Uid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["expected_revision", "expected_relationship_revision", "diagnosis_uid"],
+        "title": "PrimaryDiagnosisRevision"
+      },
       "ProfileAddressRecord": {
         "properties": {
           "address": {
@@ -18008,6 +18927,52 @@
         "required": ["data", "message", "status"],
         "title": "ServerRespModel[CurrentUserItem, NoneType]"
       },
+      "ServerRespModel_DiagnosisItem_NoneType_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DiagnosisItem"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "type": "null",
+            "title": "Meta"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[DiagnosisItem, NoneType]"
+      },
+      "ServerRespModel_DiagnosisMutationResult_NoneType_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DiagnosisMutationResult"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "type": "null",
+            "title": "Meta"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[DiagnosisMutationResult, NoneType]"
+      },
       "ServerRespModel_EncounterBranchContext_NoneType_": {
         "properties": {
           "data": {
@@ -18876,6 +19841,72 @@
         "type": "object",
         "required": ["data", "message", "status"],
         "title": "ServerRespModel[list[BranchHealthcareServiceDetail], OffsetPaginationModel]"
+      },
+      "ServerRespModel_list_DiagnosisCodeItem__OffsetPaginationModel_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/DiagnosisCodeItem"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OffsetPaginationModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[list[DiagnosisCodeItem], OffsetPaginationModel]"
+      },
+      "ServerRespModel_list_DiagnosisItem__OffsetPaginationModel_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/DiagnosisItem"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OffsetPaginationModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[list[DiagnosisItem], OffsetPaginationModel]"
       },
       "ServerRespModel_list_EncounterHistoryItem__OffsetPaginationModel_": {
         "properties": {
@@ -20223,6 +21254,89 @@
         },
         "type": "object",
         "title": "UpdateBranchModel"
+      },
+      "UpdateDiagnosis": {
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Expected Revision"
+          },
+          "expected_relationship_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Expected Relationship Revision"
+          },
+          "code_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Code Uid"
+          },
+          "code_version": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Code Version"
+          },
+          "clinical_status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "recurrence",
+              "relapse",
+              "inactive",
+              "remission",
+              "resolved",
+              "unknown"
+            ],
+            "title": "Clinical Status"
+          },
+          "verification_status": {
+            "type": "string",
+            "enum": ["unconfirmed", "provisional", "differential", "confirmed", "refuted"],
+            "title": "Verification Status"
+          },
+          "supporting_notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supporting Notes"
+          },
+          "priority": {
+            "type": "string",
+            "enum": ["primary", "secondary"],
+            "title": "Priority"
+          },
+          "replace_primary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PrimaryDiagnosisRevision"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional replacement baseline; null is treated as no baseline, not a priority change."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["expected_revision", "expected_relationship_revision"],
+        "title": "UpdateDiagnosis",
+        "examples": [
+          {
+            "expected_relationship_revision": 1,
+            "expected_revision": 1,
+            "supporting_notes": "Assessment reviewed.",
+            "verification_status": "confirmed"
+          }
+        ]
       },
       "UpdateEncounterPractitionerPayload": {
         "properties": {

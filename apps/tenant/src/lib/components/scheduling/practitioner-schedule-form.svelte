@@ -22,11 +22,13 @@
 		context,
 		record,
 		offeringUid,
+		showExistingNotice = false,
 		onSuccess
 	}: {
 		context: PractitionerScheduleContext;
 		record?: PractitionerAvailabilityItem;
 		offeringUid: string | null;
+		showExistingNotice?: boolean;
 		onSuccess: () => void;
 	} = $props();
 	const { PractitionerAvailabilityStore: serviceStore } = stores;
@@ -78,6 +80,9 @@
 		disabled={!canWrite || serviceStore.loading}
 		class="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-4 sm:p-6"
 	>
+		{#if showExistingNotice}<p class="shrink-0 text-sm text-muted-foreground">
+				This schedule already exists for the current assignment. Saving will update it.
+			</p>{/if}
 		<div class="shrink-0">
 			<FormField {form} name="is_active"
 				><CheckField

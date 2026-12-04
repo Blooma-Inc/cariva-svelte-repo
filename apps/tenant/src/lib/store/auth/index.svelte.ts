@@ -1,9 +1,11 @@
+import { ChangePasswordSchema, type TChangePasswordSchema } from '$routes/auth/validator';
 import { decodeJwt } from 'jose';
 import type { QueryClient } from '@tanstack/svelte-query';
 import { goto } from '$app/navigation';
 import ROUTES from '$lib/configs/routes.svelte';
 import {
 	getCurrentUser,
+	postChangePwd,
 	postLogout,
 	postLogoutAll,
 	getNewAccessToken,
@@ -31,6 +33,7 @@ const INIT_IS_LOADING = {
 	isLogingOut: false,
 	isRefreshing: false,
 	isUpdatingProfile: false,
+	isChangingPassword: false,
 	isEnablingTFA: false,
 	isVerifyingEmail: false
 };
@@ -54,6 +57,8 @@ class AuthStore {
 	}
 
 	clearSession() {
+		this.loaders.isChangingPassword = false;
+		this.errors.isChangingPassword = '';
 		this.sessionVersion += 1;
 		this.queryClient?.clear();
 		this.accessToken = '';
@@ -206,6 +211,30 @@ class AuthStore {
 				this.userEmail = '';
 				await goto(ROUTES.LOGIN.resolve(), { replaceState: true });
 			}
+		}
+	}
+
+	async changePassword(payload: TChangePasswordSchema) {
+		if (this.loaders.isChangingPassword) return false;
+		const session = this.sessionKey;
+		this.errors.isChangingPassword = '';
+		if (!session) {
+			this.errors.isChangingPassword = 'Sign in again before changing your password.';
+			return false;
+		}
+		this.loaders.isChangingPassword = true;
+		try {
+			const validated = ChangePasswordSchema.parse(payload);
+			const { data } = await postChangePwd(validated);
+			if (session !== this.sessionKey) return false;
+			if (data.data !== true) throw new Error('The password change could not be confirmed.');
+			toast.success('Password changed successfully.');
+			return true;
+		} catch (error) {
+			if (session === this.sessionKey) this.errors.isChangingPassword = parseError(error);
+			return false;
+		} finally {
+			if (session === this.sessionKey) this.loaders.isChangingPassword = false;
 		}
 	}
 

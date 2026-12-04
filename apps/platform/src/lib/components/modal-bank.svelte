@@ -4,6 +4,8 @@
 	import { stores } from '$lib/store/index.svelte';
 
 	const ModalsMap = {
+		[AppModals.CHANGE_PASSWORD_MODAL]: () =>
+			import('$lib/components/modals/change-password-modal.svelte'),
 		[AppModals.IDENTITY_CORRECTION_MODAL]: () =>
 			import('$lib/components/identity-corrections/review-modal.svelte'),
 		[AppModals.TENANT_LIFECYCLE_MODAL]: () =>

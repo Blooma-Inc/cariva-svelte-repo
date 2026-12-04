@@ -1,4 +1,5 @@
 <script>
+	import { AppModals } from '$lib/store/app/modal-types';
 	import { Card, CardContent } from '@cariva/ui/components/ui/card/index.js';
 	import { Button } from '@cariva/ui/components/ui/button/index.js';
 	import { Heading, Paragraph } from '@cariva/ui/components/ui/typography/index.js';
@@ -30,7 +31,13 @@
 						: '-'}</Paragraph
 				>
 			{/if}
-			<Button variant="info" class="w-fit">Change Password</Button>
+			<Button
+				variant="info"
+				class="w-fit"
+				onclick={() =>
+					stores.AppStore.toggleModals({ name: AppModals.CHANGE_PASSWORD_MODAL, open: true })}
+				>Change Password</Button
+			>
 		</div>
 		<div class="flex flex-col gap-2 pb-3">
 			<Paragraph size="sm" muted>Two-Factor Authentication</Paragraph>
