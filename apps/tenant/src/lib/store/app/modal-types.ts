@@ -1,4 +1,5 @@
 export enum AppModals {
+	ALLERGY_MODAL = 'ALLERGY_MODAL',
 	CHANGE_PASSWORD_MODAL = 'CHANGE_PASSWORD_MODAL',
 	DIAGNOSIS_MODAL = 'DIAGNOSIS_MODAL',
 	CLINICAL_NOTE_MODAL = 'CLINICAL_NOTE_MODAL',
@@ -37,6 +38,10 @@ export enum AppModals {
 }
 
 export type TAppModalsAction =
+	| ({ name: AppModals.ALLERGY_MODAL } & (
+			| { open: true; context: AllergyContext }
+			| { open?: false }
+	  ))
 	| ({ name: AppModals.DIAGNOSIS_MODAL } & (
 			| { open: true; context: DiagnosisContext }
 			| { open?: false }
@@ -66,7 +71,12 @@ export type TAppModalsAction =
 			| { open?: false }
 	  ))
 	| ({ name: AppModals.ENCOUNTER_DETAILS_MODAL } & (
-			| { open: true; branch_uid: string; encounter_uid: string; tab?: 'overview' | 'diagnoses' }
+			| {
+					open: true;
+					branch_uid: string;
+					encounter_uid: string;
+					tab?: 'overview' | 'diagnoses' | 'allergies';
+			  }
 			| { open?: false }
 	  ))
 	| ({ name: AppModals.APPOINTMENT_DETAILS_MODAL } & (

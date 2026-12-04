@@ -24,6 +24,8 @@
 	import Appointments from './components/patient-appointments.svelte';
 	import Encounters from './components/patient-encounter-workspace.svelte';
 	import PatientRecord from './components/patient-record.svelte';
+	import PatientAllergies from '$lib/components/allergies/patient-allergies.svelte';
+	import { canReadAllergies } from '$lib/utils/allergies';
 	import PatientVitals from '$lib/components/vitals/patient-vitals.svelte';
 	import { canReadPatientVitals } from '$lib/utils/patient-vitals';
 	import Overview from './components/patient-overview.svelte';
@@ -41,6 +43,7 @@
 	);
 	const canSeeAppointments = $derived(stores.PermissionStore.can(PERMISSIONS.APPOINTMENTS_READ));
 	const canSeeCorrections = $derived(canReadCorrections(stores));
+	const canSeeAllergies = $derived(canReadAllergies(stores));
 	const canSeeVitals = $derived(canReadPatientVitals(stores));
 	const tab = $derived(
 		patientTab(
@@ -48,7 +51,8 @@
 			canSeeEncounters,
 			canSeeAppointments,
 			canSeeCorrections,
-			canSeeVitals
+			canSeeVitals,
+			canSeeAllergies
 		)
 	);
 	const canCreate = $derived(!!branch && stores.PermissionStore.can(PERMISSIONS.ENCOUNTERS_CREATE));
@@ -68,7 +72,14 @@
 		const url = new URL(page.url);
 		url.searchParams.set(
 			'tab',
-			patientTab(value, canSeeEncounters, canSeeAppointments, canSeeCorrections, canSeeVitals)
+			patientTab(
+				value,
+				canSeeEncounters,
+				canSeeAppointments,
+				canSeeCorrections,
+				canSeeVitals,
+				canSeeAllergies
+			)
 		);
 		void goto(
 			resolve(`/(protected)/patients/[id]?${url.searchParams.toString()}`, { id: patientUid }),
@@ -158,6 +169,14 @@
 						linkUid: query.data!.uid
 					}}
 				/>{/snippet}
+			{#snippet allergyContent()}<PatientAllergies
+					scope={{
+						tenantUid: stores.AppStore.currentTenant.uid ?? '',
+						patientUid,
+						linkUid: query.data!.uid
+					}}
+					{timezone}
+				/>{/snippet}
 			<PatientRecord
 				data={query.data}
 				{tab}
@@ -167,6 +186,7 @@
 				encounters={canSeeEncounters ? encounterContent : undefined}
 				corrections={canSeeCorrections ? correctionContent : undefined}
 				vitals={canSeeVitals ? vitalsContent : undefined}
+				allergies={canSeeAllergies ? allergyContent : undefined}
 				{readOnly}
 				{timezone}
 			/>

@@ -5,6 +5,7 @@ export const patientTabs = [
 	'appointments',
 	'encounters',
 	'vitals',
+	'allergies',
 	'consents',
 	'insurance',
 	'timeline'
@@ -15,12 +16,14 @@ export function patientTab(
 	encountersAllowed: boolean,
 	appointmentsAllowed = false,
 	correctionsAllowed = false,
-	vitalsAllowed = false
+	vitalsAllowed = false,
+	allergiesAllowed = false
 ): PatientTab {
 	return patientTabs.includes(value as PatientTab) &&
 		(value !== 'encounters' || encountersAllowed) &&
 		(value !== 'appointments' || appointmentsAllowed) &&
 		(value !== 'vitals' || vitalsAllowed) &&
+		(value !== 'allergies' || allergiesAllowed) &&
 		(value !== 'corrections' || correctionsAllowed)
 		? (value as PatientTab)
 		: 'demographics';

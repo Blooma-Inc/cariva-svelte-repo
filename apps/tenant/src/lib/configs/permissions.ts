@@ -1,4 +1,8 @@
 export const PERMISSIONS = {
+	ALLERGIES_READ: 'allergies.read',
+	ALLERGIES_CREATE: 'allergies.create',
+	ALLERGIES_UPDATE: 'allergies.update',
+	ALLERGIES_REVIEW: 'allergies.review',
 	CLINICAL_NOTES_FINALIZE: 'clinical_notes.finalize',
 	CLINICAL_NOTES_RESOLVE_ABANDONED: 'clinical_notes.resolve_abandoned',
 	VITALS_READ_TENANT_HISTORY: 'vitals.read_tenant_history',
