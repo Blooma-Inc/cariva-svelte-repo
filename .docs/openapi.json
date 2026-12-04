@@ -26,6 +26,801 @@
         }
       }
     },
+    "/api/v1/patients/{patient_uid}/allergies": {
+      "get": {
+        "tags": ["allergies"],
+        "summary": "List Allergies",
+        "description": "Requires `patients.read` AND `allergies.read`. Returns bounded risk records plus a summary over the entire authorized patient list, independent of filters/page. Defaults to current active non-refuted/non-error risks; view=history returns other entries; view=all returns both. q searches literal substance text. Orders current risks first, criticality high then unable-to-assess then low, created_at DESC then uid ASC. Unknown criticality is not low risk. Empty data is not a no-known-allergies assessment. Summary distinguishes not_assessed, no_known_allergies, unable_to_ascertain and allergies_recorded, with active risks taking priority; last_review and review_is_current expose freshness separately. Patient reads have no encounter edit context, so item allowed_actions is empty. Requires both permissions. Reads the authenticated tenant's linked patient across all branches, without a selected branch, branches.manage or encounters.read. Source encounter references do not expose encounter bodies. No allergy permission is inferred from role or from administrative/patient/encounter access.",
+        "operationId": "list_allergies_api_v1_patients__patient_uid__allergies_get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Patient Uid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": ["current", "history", "all"],
+              "type": "string",
+              "default": "current",
+              "title": "View"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "clinical_status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": ["active", "inactive", "resolved"],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Clinical Status"
+            }
+          },
+          {
+            "name": "verification_status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": ["unconfirmed", "presumed", "confirmed", "refuted", "entered-in-error"],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Verification Status"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": ["medication", "food", "environment", "biologic"],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_AllergyPage_OffsetPaginationModel_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR; ALLERGY_INVALID_CONTENT; ALLERGY_INVALID_REACTION; ALLERGY_REASON_REQUIRED."
+          },
+          "403": {
+            "description": "FORBIDDEN: missing prerequisite or conditional branch permission."
+          },
+          "404": {
+            "description": "NOT_FOUND: patient, encounter or allergy missing or inaccessible."
+          },
+          "409": {
+            "description": "ALLERGY_LIST_REVISION_CONFLICT; ALLERGY_REVISION_CONFLICT; ALLERGY_REVIEW_CONFLICT; ALLERGY_TERMINAL; ALLERGY_ENCOUNTER_NOT_WRITABLE; ALLERGY_BRANCH_INACTIVE; IDEMPOTENCY_KEY_REUSED."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patients/{patient_uid}/allergies/{allergy_uid}": {
+      "get": {
+        "tags": ["allergies"],
+        "summary": "Get Allergy",
+        "description": "Requires `patients.read` AND `allergies.read`. Returns one longitudinal allergy with original recorder/source, latest actor/time, correction metadata and current item revision. Requires both permissions. Reads the authenticated tenant's linked patient across all branches, without a selected branch, branches.manage or encounters.read. Source encounter references do not expose encounter bodies. No allergy permission is inferred from role or from administrative/patient/encounter access.",
+        "operationId": "get_allergy_api_v1_patients__patient_uid__allergies__allergy_uid__get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Patient Uid"
+            }
+          },
+          {
+            "name": "allergy_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Allergy Uid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_AllergyItem_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR; ALLERGY_INVALID_CONTENT; ALLERGY_INVALID_REACTION; ALLERGY_REASON_REQUIRED."
+          },
+          "403": {
+            "description": "FORBIDDEN: missing prerequisite or conditional branch permission."
+          },
+          "404": {
+            "description": "NOT_FOUND: patient, encounter or allergy missing or inaccessible."
+          },
+          "409": {
+            "description": "ALLERGY_LIST_REVISION_CONFLICT; ALLERGY_REVISION_CONFLICT; ALLERGY_REVIEW_CONFLICT; ALLERGY_TERMINAL; ALLERGY_ENCOUNTER_NOT_WRITABLE; ALLERGY_BRANCH_INACTIVE; IDEMPOTENCY_KEY_REUSED."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patients/{patient_uid}/allergies/{allergy_uid}/history": {
+      "get": {
+        "tags": ["allergies"],
+        "summary": "Allergy History",
+        "description": "Requires `patients.read` AND `allergies.read`. Returns immutable before/after clinical content, reason, actor display name and mutation branch/encounter, newest list revision first; supports encounter_uid filter. Requires both permissions. Reads the authenticated tenant's linked patient across all branches, without a selected branch, branches.manage or encounters.read. Source encounter references do not expose encounter bodies. No allergy permission is inferred from role or from administrative/patient/encounter access.",
+        "operationId": "allergy_history_api_v1_patients__patient_uid__allergies__allergy_uid__history_get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Patient Uid"
+            }
+          },
+          {
+            "name": "allergy_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Allergy Uid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "encounter_uid",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Encounter Uid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_list_AllergyEventItem__OffsetPaginationModel_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR; ALLERGY_INVALID_CONTENT; ALLERGY_INVALID_REACTION; ALLERGY_REASON_REQUIRED."
+          },
+          "403": {
+            "description": "FORBIDDEN: missing prerequisite or conditional branch permission."
+          },
+          "404": {
+            "description": "NOT_FOUND: patient, encounter or allergy missing or inaccessible."
+          },
+          "409": {
+            "description": "ALLERGY_LIST_REVISION_CONFLICT; ALLERGY_REVISION_CONFLICT; ALLERGY_REVIEW_CONFLICT; ALLERGY_TERMINAL; ALLERGY_ENCOUNTER_NOT_WRITABLE; ALLERGY_BRANCH_INACTIVE; IDEMPOTENCY_KEY_REUSED."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patients/{patient_uid}/allergy-reviews": {
+      "get": {
+        "tags": ["allergies"],
+        "summary": "Allergy Reviews",
+        "description": "Requires `patients.read` AND `allergies.read`. Lists immutable reviews newest list revision first. Optional encounter_uid selects that encounter's reviews independently of the global last review. reviewed_list_revision is the post-submission list revision; later mutations/reviews make it historical. Requires both permissions. Reads the authenticated tenant's linked patient across all branches, without a selected branch, branches.manage or encounters.read. Source encounter references do not expose encounter bodies. No allergy permission is inferred from role or from administrative/patient/encounter access.",
+        "operationId": "allergy_reviews_api_v1_patients__patient_uid__allergy_reviews_get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Patient Uid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "encounter_uid",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Encounter Uid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_list_AllergyEventItem__OffsetPaginationModel_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR; ALLERGY_INVALID_CONTENT; ALLERGY_INVALID_REACTION; ALLERGY_REASON_REQUIRED."
+          },
+          "403": {
+            "description": "FORBIDDEN: missing prerequisite or conditional branch permission."
+          },
+          "404": {
+            "description": "NOT_FOUND: patient, encounter or allergy missing or inaccessible."
+          },
+          "409": {
+            "description": "ALLERGY_LIST_REVISION_CONFLICT; ALLERGY_REVISION_CONFLICT; ALLERGY_REVIEW_CONFLICT; ALLERGY_TERMINAL; ALLERGY_ENCOUNTER_NOT_WRITABLE; ALLERGY_BRANCH_INACTIVE; IDEMPOTENCY_KEY_REUSED."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/encounters/branch/{branch_uid}/{encounter_uid}/allergies": {
+      "post": {
+        "tags": ["allergies"],
+        "summary": "Create Allergy",
+        "description": "Requires `patients.read` AND `encounters.read` AND `allergies.read` AND `allergies.create`. Records one identified substance risk, using plain text only; coded input is rejected and no terminology equivalence or prescribing alert is implied. Status/verification/criticality are explicit. Omit unknown mechanism/dates; onset_date and onset_text are mutually exclusive. Reactions are optional, max 20, each with 1–10 text manifestations; omit new reaction IDs (server assigns). Criticality and reaction severity are independent. Text-only duplicates are permitted and never merged. Recording a risk does not review the full list. All listed permissions are required. Requires `branches.manage` additionally when the token has no branch or a different branch. Validates an active operational branch and the encounter's current tenant-patient link. New writes require in_progress and serialize against encounter closure. No practitioner assignment condition. Actors/times come from authentication/server time. Changes preserve source provenance and increment the item and patient-list revisions atomically with immutable history. expected_list_revision is mandatory; updates/corrections also require expected_revision. Stale revisions return 409 without partial effects. Every clinical mutation makes prior reviews historical. No closure assessment blocker. Requires UUID Idempotency-Key scoped to tenant/actor. Keys and receipts are retained with clinical history without automatic expiry. Same key/body/context reauthorizes and returns the original item/review receipt, including after closure, with replayed=true, no item actions, and fresh list revision/summary. It never reapplies effects. Changed key data/context returns IDEMPOTENCY_KEY_REUSED.",
+        "operationId": "create_allergy_api_v1_encounters_branch__branch_uid___encounter_uid__allergies_post",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          },
+          {
+            "name": "encounter_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Encounter Uid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAllergy"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_AllergyMutationResult_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR; ALLERGY_INVALID_CONTENT; ALLERGY_INVALID_REACTION; ALLERGY_REASON_REQUIRED."
+          },
+          "403": {
+            "description": "FORBIDDEN: missing prerequisite or conditional branch permission."
+          },
+          "404": {
+            "description": "NOT_FOUND: patient, encounter or allergy missing or inaccessible."
+          },
+          "409": {
+            "description": "ALLERGY_LIST_REVISION_CONFLICT; ALLERGY_REVISION_CONFLICT; ALLERGY_REVIEW_CONFLICT; ALLERGY_TERMINAL; ALLERGY_ENCOUNTER_NOT_WRITABLE; ALLERGY_BRANCH_INACTIVE; IDEMPOTENCY_KEY_REUSED."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/encounters/branch/{branch_uid}/{encounter_uid}/allergies/{allergy_uid}": {
+      "patch": {
+        "tags": ["allergies"],
+        "summary": "Update Allergy",
+        "description": "Requires `patients.read` AND `encounters.read` AND `allergies.read` AND `allergies.update`. Updates the same tenant-patient risk from this encounter, including an entry originally recorded in another branch. Omit unchanged fields. Only mechanism, onset_date, onset_text, last_occurrence, information_source and notes can be cleared with null; reactions clears with []. Replace reactions as a complete array, retaining IDs for existing reactions and omitting IDs for new ones. Clinical/verification changes require a nonblank reason. Reactivation is an explicit status/verification change with reason, never an effect of unrelated edits. Entered-in-error entries are terminal. Substance/notes limits are 200/4000 characters. All listed permissions are required. Requires `branches.manage` additionally when the token has no branch or a different branch. Validates an active operational branch and the encounter's current tenant-patient link. New writes require in_progress and serialize against encounter closure. No practitioner assignment condition. Actors/times come from authentication/server time. Changes preserve source provenance and increment the item and patient-list revisions atomically with immutable history. expected_list_revision is mandatory; updates/corrections also require expected_revision. Stale revisions return 409 without partial effects. Every clinical mutation makes prior reviews historical. No closure assessment blocker.",
+        "operationId": "update_allergy_api_v1_encounters_branch__branch_uid___encounter_uid__allergies__allergy_uid__patch",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          },
+          {
+            "name": "encounter_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Encounter Uid"
+            }
+          },
+          {
+            "name": "allergy_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Allergy Uid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAllergy"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_AllergyMutationResult_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR; ALLERGY_INVALID_CONTENT; ALLERGY_INVALID_REACTION; ALLERGY_REASON_REQUIRED."
+          },
+          "403": {
+            "description": "FORBIDDEN: missing prerequisite or conditional branch permission."
+          },
+          "404": {
+            "description": "NOT_FOUND: patient, encounter or allergy missing or inaccessible."
+          },
+          "409": {
+            "description": "ALLERGY_LIST_REVISION_CONFLICT; ALLERGY_REVISION_CONFLICT; ALLERGY_REVIEW_CONFLICT; ALLERGY_TERMINAL; ALLERGY_ENCOUNTER_NOT_WRITABLE; ALLERGY_BRANCH_INACTIVE; IDEMPOTENCY_KEY_REUSED."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/encounters/branch/{branch_uid}/{encounter_uid}/allergies/{allergy_uid}/entered-in-error": {
+      "post": {
+        "tags": ["allergies"],
+        "summary": "Correct Allergy",
+        "description": "Requires `patients.read` AND `encounters.read` AND `allergies.read` AND `allergies.update`. Terminal correction with a nonblank reason of at most 1000 characters. Preserves prior content and attribution in history. No hard delete. Correcting the last active entry never restores an old no-known-allergies assertion. All listed permissions are required. Requires `branches.manage` additionally when the token has no branch or a different branch. Validates an active operational branch and the encounter's current tenant-patient link. New writes require in_progress and serialize against encounter closure. No practitioner assignment condition. Actors/times come from authentication/server time. Changes preserve source provenance and increment the item and patient-list revisions atomically with immutable history. expected_list_revision is mandatory; updates/corrections also require expected_revision. Stale revisions return 409 without partial effects. Every clinical mutation makes prior reviews historical. No closure assessment blocker.",
+        "operationId": "correct_allergy_api_v1_encounters_branch__branch_uid___encounter_uid__allergies__allergy_uid__entered_in_error_post",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          },
+          {
+            "name": "encounter_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Encounter Uid"
+            }
+          },
+          {
+            "name": "allergy_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Allergy Uid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectAllergy"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_AllergyMutationResult_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR; ALLERGY_INVALID_CONTENT; ALLERGY_INVALID_REACTION; ALLERGY_REASON_REQUIRED."
+          },
+          "403": {
+            "description": "FORBIDDEN: missing prerequisite or conditional branch permission."
+          },
+          "404": {
+            "description": "NOT_FOUND: patient, encounter or allergy missing or inaccessible."
+          },
+          "409": {
+            "description": "ALLERGY_LIST_REVISION_CONFLICT; ALLERGY_REVISION_CONFLICT; ALLERGY_REVIEW_CONFLICT; ALLERGY_TERMINAL; ALLERGY_ENCOUNTER_NOT_WRITABLE; ALLERGY_BRANCH_INACTIVE; IDEMPOTENCY_KEY_REUSED."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/encounters/branch/{branch_uid}/{encounter_uid}/allergy-reviews": {
+      "post": {
+        "tags": ["allergies"],
+        "summary": "Review Allergies",
+        "description": "Requires `patients.read` AND `encounters.read` AND `allergies.read` AND `allergies.review`. Records an explicit full-list review independently of recording/editing risks. allergies_recorded requires active risks; no_known_allergies rejects active risks without changing them; unable_to_ascertain preserves existing risks. Never accepts not_assessed as a clinician assertion. Advances the list revision and stores that resulting revision as reviewed_list_revision, so the new review is current. All listed permissions are required. Requires `branches.manage` additionally when the token has no branch or a different branch. Validates an active operational branch and the encounter's current tenant-patient link. New writes require in_progress and serialize against encounter closure. No practitioner assignment condition. Actors/times come from authentication/server time. Changes preserve source provenance and increment the item and patient-list revisions atomically with immutable history. expected_list_revision is mandatory; updates/corrections also require expected_revision. Stale revisions return 409 without partial effects. Every clinical mutation makes prior reviews historical. No closure assessment blocker. Requires UUID Idempotency-Key scoped to tenant/actor. Keys and receipts are retained with clinical history without automatic expiry. Same key/body/context reauthorizes and returns the original item/review receipt, including after closure, with replayed=true, no item actions, and fresh list revision/summary. It never reapplies effects. Changed key data/context returns IDEMPOTENCY_KEY_REUSED.",
+        "operationId": "review_allergies_api_v1_encounters_branch__branch_uid___encounter_uid__allergy_reviews_post",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          },
+          {
+            "name": "encounter_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Encounter Uid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewAllergies"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_AllergyMutationResult_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR; ALLERGY_INVALID_CONTENT; ALLERGY_INVALID_REACTION; ALLERGY_REASON_REQUIRED."
+          },
+          "403": {
+            "description": "FORBIDDEN: missing prerequisite or conditional branch permission."
+          },
+          "404": {
+            "description": "NOT_FOUND: patient, encounter or allergy missing or inaccessible."
+          },
+          "409": {
+            "description": "ALLERGY_LIST_REVISION_CONFLICT; ALLERGY_REVISION_CONFLICT; ALLERGY_REVIEW_CONFLICT; ALLERGY_TERMINAL; ALLERGY_ENCOUNTER_NOT_WRITABLE; ALLERGY_BRANCH_INACTIVE; IDEMPOTENCY_KEY_REUSED."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/platform/login": {
       "post": {
         "tags": ["auth"],
@@ -10172,6 +10967,686 @@
         "enum": ["admitted", "discharged"],
         "title": "AdmissionStatusEnum"
       },
+      "AllergyChangeSnapshot": {
+        "properties": {
+          "before": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AllergyHistoryContent"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "after": {
+            "$ref": "#/components/schemas/AllergyHistoryContent"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["before", "after", "reason"],
+        "title": "AllergyChangeSnapshot"
+      },
+      "AllergyEventItem": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          },
+          "tenant_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Uid"
+          },
+          "patient_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Uid"
+          },
+          "patient_tenant_link_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Tenant Link Uid"
+          },
+          "branch_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Branch Uid"
+          },
+          "encounter_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Encounter Uid"
+          },
+          "allergy_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allergy Uid"
+          },
+          "actor_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Actor Uid"
+          },
+          "actor_name": {
+            "type": "string",
+            "title": "Actor Name"
+          },
+          "operation": {
+            "type": "string",
+            "enum": ["create", "update", "entered_in_error", "review"],
+            "title": "Operation"
+          },
+          "finding": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["allergies_recorded", "no_known_allergies", "unable_to_ascertain"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finding"
+          },
+          "reviewed_list_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed List Revision"
+          },
+          "list_revision": {
+            "type": "integer",
+            "title": "List Revision"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Recorded At"
+          },
+          "snapshot": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AllergyChangeSnapshot"
+              },
+              {
+                "$ref": "#/components/schemas/AllergyReviewSnapshot"
+              }
+            ],
+            "title": "Snapshot",
+            "description": "Create: before=null, after=recorded clinical content, reason=null. Update: before/after=clinical content, reason=explanation or null. Entered-in-error: before/after=clinical content, reason=nonblank correction explanation. Review: finding, information_source and notes; optional values are explicitly null. Clinical snapshots contain no identity/provenance fields; those belong to the event. Internal idempotency receipts are never included."
+          }
+        },
+        "type": "object",
+        "required": [
+          "uid",
+          "tenant_uid",
+          "patient_uid",
+          "patient_tenant_link_uid",
+          "branch_uid",
+          "encounter_uid",
+          "allergy_uid",
+          "actor_uid",
+          "actor_name",
+          "operation",
+          "finding",
+          "reviewed_list_revision",
+          "list_revision",
+          "recorded_at",
+          "snapshot"
+        ],
+        "title": "AllergyEventItem"
+      },
+      "AllergyHistoryContent": {
+        "properties": {
+          "substance": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Substance"
+          },
+          "category": {
+            "type": "string",
+            "enum": ["medication", "food", "environment", "biologic"],
+            "title": "Category"
+          },
+          "mechanism": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["allergy", "intolerance"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mechanism"
+          },
+          "clinical_status": {
+            "type": "string",
+            "enum": ["active", "inactive", "resolved"],
+            "title": "Clinical Status"
+          },
+          "verification_status": {
+            "type": "string",
+            "enum": ["unconfirmed", "presumed", "confirmed", "refuted", "entered-in-error"],
+            "title": "Verification Status"
+          },
+          "criticality": {
+            "type": "string",
+            "enum": ["low", "high", "unable-to-assess"],
+            "title": "Criticality"
+          },
+          "onset_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Onset Date"
+          },
+          "onset_text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Onset Text"
+          },
+          "last_occurrence": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Occurrence"
+          },
+          "information_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Information Source"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "reactions": {
+            "items": {
+              "$ref": "#/components/schemas/Reaction"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Reactions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "substance",
+          "category",
+          "clinical_status",
+          "verification_status",
+          "criticality"
+        ],
+        "title": "AllergyHistoryContent"
+      },
+      "AllergyItem": {
+        "properties": {
+          "substance": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Substance"
+          },
+          "category": {
+            "type": "string",
+            "enum": ["medication", "food", "environment", "biologic"],
+            "title": "Category"
+          },
+          "mechanism": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["allergy", "intolerance"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mechanism"
+          },
+          "clinical_status": {
+            "type": "string",
+            "enum": ["active", "inactive", "resolved"],
+            "title": "Clinical Status"
+          },
+          "verification_status": {
+            "type": "string",
+            "enum": ["unconfirmed", "presumed", "confirmed", "refuted", "entered-in-error"],
+            "title": "Verification Status"
+          },
+          "criticality": {
+            "type": "string",
+            "enum": ["low", "high", "unable-to-assess"],
+            "title": "Criticality"
+          },
+          "onset_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Onset Date"
+          },
+          "onset_text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Onset Text"
+          },
+          "last_occurrence": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Occurrence"
+          },
+          "information_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Information Source"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "reactions": {
+            "items": {
+              "$ref": "#/components/schemas/Reaction"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Reactions"
+          },
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          },
+          "tenant_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Uid"
+          },
+          "patient_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Uid"
+          },
+          "patient_tenant_link_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Tenant Link Uid"
+          },
+          "source_branch_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Source Branch Uid"
+          },
+          "source_encounter_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Source Encounter Uid"
+          },
+          "recorder_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Recorder Uid"
+          },
+          "recorder_name": {
+            "type": "string",
+            "title": "Recorder Name"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Recorded At"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "updated_by_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Updated By Uid"
+          },
+          "updated_by_name": {
+            "type": "string",
+            "title": "Updated By Name"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "entered_in_error_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entered In Error Reason"
+          },
+          "entered_in_error_by_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entered In Error By Uid"
+          },
+          "entered_in_error_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entered In Error At"
+          },
+          "allowed_actions": {
+            "items": {
+              "type": "string",
+              "enum": ["update", "entered_in_error"]
+            },
+            "type": "array",
+            "title": "Allowed Actions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "substance",
+          "category",
+          "clinical_status",
+          "verification_status",
+          "criticality",
+          "uid",
+          "tenant_uid",
+          "patient_uid",
+          "patient_tenant_link_uid",
+          "source_branch_uid",
+          "source_encounter_uid",
+          "recorder_uid",
+          "recorder_name",
+          "recorded_at",
+          "revision",
+          "updated_by_uid",
+          "updated_by_name",
+          "updated_at"
+        ],
+        "title": "AllergyItem"
+      },
+      "AllergyMutationResult": {
+        "properties": {
+          "item": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AllergyItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AllergyEventItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "list_revision": {
+            "type": "integer",
+            "title": "List Revision"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/AllergySummary"
+          },
+          "assessment_changed": {
+            "type": "boolean",
+            "title": "Assessment Changed"
+          },
+          "replayed": {
+            "type": "boolean",
+            "title": "Replayed",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": ["item", "review", "list_revision", "summary", "assessment_changed"],
+        "title": "AllergyMutationResult"
+      },
+      "AllergyPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AllergyItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/AllergySummary"
+          }
+        },
+        "type": "object",
+        "required": ["items", "summary"],
+        "title": "AllergyPage"
+      },
+      "AllergyReviewSnapshot": {
+        "properties": {
+          "finding": {
+            "type": "string",
+            "enum": ["allergies_recorded", "no_known_allergies", "unable_to_ascertain"],
+            "title": "Finding"
+          },
+          "information_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Information Source"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["finding", "information_source", "notes"],
+        "title": "AllergyReviewSnapshot"
+      },
+      "AllergySummary": {
+        "properties": {
+          "assessment_state": {
+            "type": "string",
+            "enum": [
+              "not_assessed",
+              "no_known_allergies",
+              "unable_to_ascertain",
+              "allergies_recorded"
+            ],
+            "title": "Assessment State"
+          },
+          "active_risk_count": {
+            "type": "integer",
+            "title": "Active Risk Count"
+          },
+          "high_criticality_count": {
+            "type": "integer",
+            "title": "High Criticality Count"
+          },
+          "unknown_criticality_count": {
+            "type": "integer",
+            "title": "Unknown Criticality Count"
+          },
+          "historical_count": {
+            "type": "integer",
+            "title": "Historical Count"
+          },
+          "list_revision": {
+            "type": "integer",
+            "title": "List Revision"
+          },
+          "last_review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AllergyEventItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "review_is_current": {
+            "type": "boolean",
+            "title": "Review Is Current"
+          }
+        },
+        "type": "object",
+        "required": [
+          "assessment_state",
+          "active_risk_count",
+          "high_criticality_count",
+          "unknown_criticality_count",
+          "historical_count",
+          "list_revision",
+          "last_review",
+          "review_is_current"
+        ],
+        "title": "AllergySummary"
+      },
       "AppointmentAction": {
         "type": "string",
         "enum": ["arrive", "check_in", "reschedule", "cancel", "mark_no_show", "start_encounter"],
@@ -12070,6 +13545,30 @@
         "type": "object",
         "title": "ConfigureBranchHealthcareServicePayload"
       },
+      "CorrectAllergy": {
+        "properties": {
+          "expected_list_revision": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Expected List Revision"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Expected Revision"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["expected_list_revision", "expected_revision", "reason"],
+        "title": "CorrectAllergy"
+      },
       "CorrectionCreate": {
         "properties": {
           "request_key": {
@@ -12447,6 +13946,135 @@
         "type": "object",
         "required": ["patient_uid", "source"],
         "title": "CreateAdmissionPayload"
+      },
+      "CreateAllergy": {
+        "properties": {
+          "substance": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Substance"
+          },
+          "category": {
+            "type": "string",
+            "enum": ["medication", "food", "environment", "biologic"],
+            "title": "Category"
+          },
+          "mechanism": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["allergy", "intolerance"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mechanism"
+          },
+          "clinical_status": {
+            "type": "string",
+            "enum": ["active", "inactive", "resolved"],
+            "title": "Clinical Status"
+          },
+          "verification_status": {
+            "type": "string",
+            "enum": ["unconfirmed", "presumed", "confirmed", "refuted"],
+            "title": "Verification Status"
+          },
+          "criticality": {
+            "type": "string",
+            "enum": ["low", "high", "unable-to-assess"],
+            "title": "Criticality"
+          },
+          "onset_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Onset Date"
+          },
+          "onset_text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Onset Text"
+          },
+          "last_occurrence": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Occurrence"
+          },
+          "information_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Information Source"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "reactions": {
+            "items": {
+              "$ref": "#/components/schemas/Reaction"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Reactions"
+          },
+          "expected_list_revision": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Expected List Revision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "substance",
+          "category",
+          "clinical_status",
+          "verification_status",
+          "criticality",
+          "expected_list_revision"
+        ],
+        "title": "CreateAllergy"
       },
       "CreateAppointmentPayload": {
         "properties": {
@@ -18226,6 +19854,74 @@
         "required": ["tenant", "subscription_uid", "main_branch", "admin"],
         "title": "ProvisionTenantModel"
       },
+      "Reaction": {
+        "properties": {
+          "uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uid"
+          },
+          "manifestations": {
+            "items": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Manifestations"
+          },
+          "severity": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["mild", "moderate", "severe"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Severity"
+          },
+          "occurred_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurred On"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["manifestations"],
+        "title": "Reaction"
+      },
       "RecordOperation": {
         "properties": {
           "operation": {
@@ -18529,6 +20225,50 @@
         "required": ["user_uid"],
         "title": "ResetStaffPasswordModel"
       },
+      "ReviewAllergies": {
+        "properties": {
+          "expected_list_revision": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Expected List Revision"
+          },
+          "finding": {
+            "type": "string",
+            "enum": ["allergies_recorded", "no_known_allergies", "unable_to_ascertain"],
+            "title": "Finding"
+          },
+          "information_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Information Source"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["expected_list_revision", "finding"],
+        "title": "ReviewAllergies"
+      },
       "RoleAssignmentPatch": {
         "properties": {
           "revision": {
@@ -18605,6 +20345,81 @@
         "type": "object",
         "required": ["data", "message", "status"],
         "title": "ServerRespModel[AdmissionItem, NoneType]"
+      },
+      "ServerRespModel_AllergyItem_NoneType_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AllergyItem"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "type": "null",
+            "title": "Meta"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[AllergyItem, NoneType]"
+      },
+      "ServerRespModel_AllergyMutationResult_NoneType_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AllergyMutationResult"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "type": "null",
+            "title": "Meta"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[AllergyMutationResult, NoneType]"
+      },
+      "ServerRespModel_AllergyPage_OffsetPaginationModel_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AllergyPage"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OffsetPaginationModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[AllergyPage, OffsetPaginationModel]"
       },
       "ServerRespModel_AppointmentAvailabilityResult_NoneType_": {
         "properties": {
@@ -19742,6 +21557,39 @@
         "type": "object",
         "required": ["data", "message", "status"],
         "title": "ServerRespModel[list[AdmissionItem], OffsetPaginationModel]"
+      },
+      "ServerRespModel_list_AllergyEventItem__OffsetPaginationModel_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/AllergyEventItem"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OffsetPaginationModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[list[AllergyEventItem], OffsetPaginationModel]"
       },
       "ServerRespModel_list_AppointmentListItem__OffsetPaginationModel_": {
         "properties": {
@@ -21051,6 +22899,146 @@
         "type": "object",
         "required": ["uid", "created_at", "updated_at", "user_uid", "is_enabled", "enabled_at"],
         "title": "TwoFactorSecretModel"
+      },
+      "UpdateAllergy": {
+        "properties": {
+          "expected_list_revision": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Expected List Revision"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Expected Revision"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "substance": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Substance"
+          },
+          "category": {
+            "type": "string",
+            "enum": ["medication", "food", "environment", "biologic"],
+            "title": "Category"
+          },
+          "mechanism": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["allergy", "intolerance"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mechanism"
+          },
+          "clinical_status": {
+            "type": "string",
+            "enum": ["active", "inactive", "resolved"],
+            "title": "Clinical Status"
+          },
+          "verification_status": {
+            "type": "string",
+            "enum": ["unconfirmed", "presumed", "confirmed", "refuted"],
+            "title": "Verification Status"
+          },
+          "criticality": {
+            "type": "string",
+            "enum": ["low", "high", "unable-to-assess"],
+            "title": "Criticality"
+          },
+          "onset_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Onset Date"
+          },
+          "onset_text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Onset Text"
+          },
+          "last_occurrence": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Occurrence"
+          },
+          "information_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Information Source"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "reactions": {
+            "items": {
+              "$ref": "#/components/schemas/Reaction"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Reactions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["expected_list_revision", "expected_revision"],
+        "title": "UpdateAllergy"
       },
       "UpdateBedPayload": {
         "properties": {

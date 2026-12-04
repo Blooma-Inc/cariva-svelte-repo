@@ -17,6 +17,7 @@
 	import { PERMISSIONS } from '$lib/configs/permissions';
 	import { useEncounterRead } from '$lib/hooks/encounters/use-encounter-workspace';
 	import { encounters } from '$lib/hooks/encounters/fetch-key-factory';
+	import { useScrollActiveTab } from '$lib/hooks/app/use-scroll-into-view.svelte.js';
 	import { appointments } from '$lib/hooks/appointments/fetch-key-factory';
 	import {
 		canReadEncounters,
@@ -28,6 +29,9 @@
 	import Status from './encounter-status.svelte';
 	import ActionForm from './encounter-action-form.svelte';
 	import History from './encounter-history.svelte';
+	import AllergySummary from '$lib/components/allergies/summary.svelte';
+	import PatientAllergies from '$lib/components/allergies/patient-allergies.svelte';
+	import { canReadAllergies, allergySession } from '$lib/utils/allergies';
 	import DiagnosesList from '$lib/components/diagnoses/diagnoses-list.svelte';
 	import { canAccessDiagnoses, diagnosisSession } from '$lib/utils/diagnoses';
 	import NotesList from '$lib/components/clinical-notes/notes-list.svelte';
@@ -61,6 +65,7 @@
 		timezone,
 		session: noteSession(stores)
 	});
+	const allergyContext = $derived({ ...noteContext, session: allergySession(stores) });
 	const diagnosisContext = $derived<DiagnosisContext>({
 		...noteContext,
 		session: diagnosisSession(stores),
@@ -114,6 +119,21 @@
 	const allowed = $derived(canReadEncounters(stores, context.branch_uid));
 	let action = $state<EncounterAction | null>(null);
 	let tab = $state(untrack(() => context.tab));
+	const tabRefs = $state<Record<string, HTMLElement | null>>({
+		overview: null,
+		history: null,
+		practitioners: null,
+		allergies: null,
+		diagnoses: null,
+		notes: null,
+		vitals: null
+	});
+	useScrollActiveTab({
+		activeTab: () => tab,
+		refs: tabRefs,
+		fallback: 'overview',
+		options: { behavior: 'smooth', inline: 'nearest', block: 'nearest' }
+	});
 	EncounterStore.actionError = '';
 	const saving = $derived(EncounterStore.actionLoading);
 	const permitted = $derived(
@@ -209,6 +229,11 @@
 						</p>
 						<Status status={record.status} />
 					</div>
+					{#if canReadAllergies(stores, allergyContext)}<AllergySummary
+							scope={allergyContext}
+							{timezone}
+							onView={() => (tab = 'allergies')}
+						/>{/if}
 					{#if branch.isError}<EmptyState
 							compact
 							kind="error"
@@ -219,19 +244,38 @@
 							}}
 						/>{/if}
 					<Tabs bind:value={tab}
-						><TabsList class="max-w-full overflow-x-auto"
-							><TabsTrigger value="overview">Overview</TabsTrigger><TabsTrigger value="history"
-								>History</TabsTrigger
-							><TabsTrigger value="practitioners">Practitioners</TabsTrigger>
-							{#if canAccessDiagnoses(stores, diagnosisContext)}<TabsTrigger value="diagnoses"
-									>Diagnoses</TabsTrigger
+						><TabsList
+							class="max-w-full justify-start overflow-x-auto [&>[data-slot=tabs-trigger]]:flex-none"
+							><TabsTrigger bind:ref={tabRefs.overview} value="overview">Overview</TabsTrigger
+							><TabsTrigger bind:ref={tabRefs.history} value="history">History</TabsTrigger
+							><TabsTrigger bind:ref={tabRefs.practitioners} value="practitioners"
+								>Practitioners</TabsTrigger
+							>
+							{#if canReadAllergies(stores, allergyContext)}<TabsTrigger
+									bind:ref={tabRefs.allergies}
+									value="allergies">Allergies</TabsTrigger
 								>{/if}
-							{#if canAccessNotes(stores, noteContext)}<TabsTrigger value="notes">Notes</TabsTrigger
+							{#if canAccessDiagnoses(stores, diagnosisContext)}<TabsTrigger
+									bind:ref={tabRefs.diagnoses}
+									value="diagnoses">Diagnoses</TabsTrigger
 								>{/if}
-							{#if stores.PermissionStore.can(PERMISSIONS.VITALS_READ)}<TabsTrigger value="vitals"
-									>Vitals</TabsTrigger
+							{#if canAccessNotes(stores, noteContext)}<TabsTrigger
+									bind:ref={tabRefs.notes}
+									value="notes">Notes</TabsTrigger
+								>{/if}
+							{#if stores.PermissionStore.can(PERMISSIONS.VITALS_READ)}<TabsTrigger
+									bind:ref={tabRefs.vitals}
+									value="vitals">Vitals</TabsTrigger
 								>{/if}</TabsList
 						>
+						{#if canReadAllergies(stores, allergyContext)}<TabsContent value="allergies"
+								>{#if tab === 'allergies'}<PatientAllergies
+										scope={allergyContext}
+										encounter={allergyContext}
+										writable={record.status === 'in_progress' && !detail.isFetching}
+										{timezone}
+									/>{/if}</TabsContent
+							>{/if}
 						{#if canAccessDiagnoses(stores, diagnosisContext)}<TabsContent value="diagnoses"
 								>{#if tab === 'diagnoses'}<DiagnosesList
 										context={diagnosisContext}

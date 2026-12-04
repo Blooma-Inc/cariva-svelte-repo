@@ -53,7 +53,9 @@ Use realistic fictional fixtures in local development, preserve existing patient
 
 Tenant-wide patient vitals history has its own published permission, `vitals.read_tenant_history`, in addition to `patients.read`, `encounters.read` and `vitals.read`. Encounter-specific reads and writes retain their existing published branch rules. The clinical-notes handoff is a proposed initial encounter-scoped delivery; it does not establish tenant-wide note access. Draft privacy is a separate restriction. These delivery boundaries must be distinguished from the ownership and history-design baseline above.
 
-Feature handoffs: [clinical access and vitals history](clinical-access-backend-handoff.md), [encounter vitals](encounter-vitals-backend-handoff.md), [clinical notes](encounter-clinical-notes-backend-handoff.md).
+Patient allergy history uses `patients.read` plus `allergies.read` across the tenant, independently of a selected branch or encounter-read grant. Allergy writes and full-list reviews use the authorized open encounter and their specific create/update/review permissions. The source branch remains provenance rather than a separate allergy history boundary.
+
+Feature handoffs: [clinical access and vitals history](clinical-access-backend-handoff.md), [encounter vitals](encounter-vitals-backend-handoff.md), [clinical notes](encounter-clinical-notes-backend-handoff.md), [patient allergies](patient-allergies-backend-handoff.md).
 
 ## Revision process
 
