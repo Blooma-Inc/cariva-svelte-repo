@@ -1,4 +1,5 @@
 <script lang="ts">
+	import BrandLogo from '@cariva/ui/components/brand/logo.svelte';
 	import CarivaAuthBgImg from '$lib/assets/auth/bg.webp';
 	import CarivaAuthImg from '$lib/assets/auth/auth-img.svg';
 
@@ -22,6 +23,7 @@
 		<div class="h-full overflow-y-auto">
 			<div class="flex min-h-full items-center justify-center px-3 py-8">
 				<div class="mx-auto w-full max-w-lg">
+					<BrandLogo variant="tagline" class="mb-8 w-64" />
 					{@render children()}
 				</div>
 			</div>

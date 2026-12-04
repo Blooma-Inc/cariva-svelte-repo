@@ -9,7 +9,7 @@
 	import { SidebarProvider, SidebarInset } from '@cariva/ui/components/ui/sidebar/index.js';
 	import { stores } from '$lib/store/index.svelte';
 	import ROUTES, { getRoute } from '$lib/configs/routes.svelte.js';
-	import CarivaLogo from '$lib/assets/favicon.svg';
+	import BrandLogo from '@cariva/ui/components/brand/logo.svelte';
 	import { useFetchMyPermissions } from '$lib/hooks/permissions/use-fetch-my-permissions.js';
 	import AccessDenied from '$lib/components/access-denied.svelte';
 	import { SvelteSet } from 'svelte/reactivity';
@@ -56,12 +56,12 @@
 
 {#if bootstrapping}
 	<div class="flex h-screen flex-col items-center justify-center">
-		<img src={CarivaLogo} alt="cariva logo" class="h-14 w-14" />
+		<BrandLogo variant="symbol" class="mb-4 size-14" />
 		<Paragraph size="sm" muted>Authenticating user...</Paragraph>
 	</div>
 {:else if permissionsQuery.status === 'pending'}
 	<div class="flex h-screen flex-col items-center justify-center">
-		<img src={CarivaLogo} alt="cariva logo" class="h-14 w-14" />
+		<BrandLogo variant="symbol" class="mb-4 size-14" />
 		<Paragraph size="sm" muted>Loading workspace...</Paragraph>
 	</div>
 {:else if permissionsQuery.status === 'error'}

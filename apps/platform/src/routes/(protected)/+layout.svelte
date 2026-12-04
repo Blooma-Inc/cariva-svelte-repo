@@ -11,7 +11,7 @@
 	import { page } from '$app/state';
 	import { useFetchMyPermissions } from '$lib/hooks/permissions/use-fetch-my-permissions';
 	import AccessDenied from '$lib/components/access-denied.svelte';
-	import CarivaLogo from '$lib/assets/favicon.svg';
+	import BrandLogo from '@cariva/ui/components/brand/logo.svelte';
 
 	let { children, data } = $props();
 	let bootstrapping = $state(true);
@@ -49,7 +49,7 @@
 
 {#if bootstrapping || permissionsQuery.status === 'pending'}
 	<div class="flex h-screen flex-col items-center justify-center">
-		<img src={CarivaLogo} alt="cariva logo" class="h-14 w-14" />
+		<BrandLogo variant="symbol" class="mb-4 size-14" />
 		<Paragraph size="sm" muted>Loading workspace...</Paragraph>
 	</div>
 {:else if permissionsQuery.status === 'error'}
