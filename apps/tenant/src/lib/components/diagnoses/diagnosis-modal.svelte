@@ -38,10 +38,16 @@
 	const writable = $derived(
 		encounter.data?.data.status === 'in_progress' &&
 			encounter.data.data.patient_uid === context.patientUid &&
-			encounter.data.data.patient_tenant_link_uid === context.linkUid &&
-			!encounter.isFetching
+			encounter.data.data.patient_tenant_link_uid === context.linkUid
 	);
-	const locked = $derived(mutation.busy || !!mutation.pending || mutation.needsReload || !writable);
+	const locked = $derived(
+		mutation.busy ||
+			!!mutation.pending ||
+			mutation.needsReload ||
+			!writable ||
+			encounter.isFetching ||
+			encounter.isError
+	);
 	onDestroy(() => mutation.clear());
 	$effect(() => {
 		if (!mutation.allowed) {
@@ -57,6 +63,14 @@
 			return;
 		}
 		stores.AppStore.toggleModals({ name: AppModals.DIAGNOSIS_MODAL, open: false });
+		if (mutation.allowed)
+			stores.AppStore.toggleModals({
+				name: AppModals.ENCOUNTER_DETAILS_MODAL,
+				open: true,
+				branch_uid: context.branchUid,
+				encounter_uid: context.encounterUid,
+				tab: 'diagnoses'
+			});
 	}
 	async function refresh() {
 		await Promise.all([
@@ -183,6 +197,25 @@
 				{#if mutation.error}<p role="alert" class="px-4 pt-4 text-sm text-destructive sm:px-6">
 						{mutation.error}
 					</p>{/if}
+				{#if encounter.isError && encounter.data}<div
+						class="m-4 space-y-3 rounded-xl border p-4"
+						role="alert"
+					>
+						<p class="text-sm">
+							Couldn’t refresh encounter access. Your draft is retained. Refresh before saving.
+						</p>
+						<Button
+							variant="secondary"
+							onclick={() => {
+								void encounter.refetch();
+							}}>Retry</Button
+						>
+					</div>{:else if encounter.data && !writable && dirty}<p
+						role="alert"
+						class="px-4 pt-4 text-sm text-destructive sm:px-6"
+					>
+						This encounter is no longer writable. Copy any draft text you need before closing.
+					</p>{/if}
 				{#if mutation.needsReload}<div class="m-4 space-y-3 rounded-xl border p-4">
 						<p class="text-sm">
 							The saved diagnosis or encounter may have changed. Copy any unsaved text you need,
@@ -213,7 +246,9 @@
 						class="h-14 w-full"
 					/><Skeleton class="h-32 w-full" />
 				</div>
-			{:else if encounter.isError}<div class="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+			{:else if encounter.isError && !encounter.data}<div
+					class="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6"
+				>
 					<EmptyState
 						compact
 						kind="error"
@@ -224,7 +259,7 @@
 						}}
 					/>
 				</div>
-			{:else if !writable && !mutation.pending}<div
+			{:else if !writable && !mutation.pending && !dirty}<div
 					class="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6"
 				>
 					<EmptyState

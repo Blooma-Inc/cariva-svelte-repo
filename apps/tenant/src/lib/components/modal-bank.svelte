@@ -4,6 +4,8 @@
 	import { stores } from '$lib/store/index.svelte';
 
 	const ModalsMap = {
+		[AppModals.CHANGE_PASSWORD_MODAL]: () =>
+			import('$lib/components/modals/change-password-modal.svelte'),
 		[AppModals.CLINICAL_NOTE_MODAL]: () =>
 			import('$lib/components/clinical-notes/note-modal.svelte'),
 		[AppModals.VITALS_FORM_MODAL]: () => import('$lib/components/vitals/vitals-form-modal.svelte'),

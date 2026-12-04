@@ -1,4 +1,5 @@
 export enum AppModals {
+	CHANGE_PASSWORD_MODAL = 'CHANGE_PASSWORD_MODAL',
 	IDENTITY_CORRECTION_MODAL = 'IDENTITY_CORRECTION_MODAL',
 	TENANT_LIFECYCLE_MODAL = 'TENANT_LIFECYCLE_MODAL',
 	DONE = 'DONE',
@@ -53,6 +54,7 @@ export type TAppModalsAction =
 				| AppModals.SESSION_TIMEOUT_MODAL
 				| AppModals.LOGOUT_MODAL
 				| AppModals.PROFILE_FORM_MODAL
+				| AppModals.CHANGE_PASSWORD_MODAL
 				| AppModals.ENABLE_TFA_MODAL;
 	  } & ({ open: true } | { open?: false }))
 	| ({ name: AppModals.ACCOUNT_LOCKED_MODAL } & (

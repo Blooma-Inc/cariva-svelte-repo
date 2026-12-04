@@ -16,7 +16,8 @@
 		SidebarMenuSub,
 		SidebarMenuSubButton,
 		SidebarMenuSubItem,
-		SidebarRail
+		SidebarRail,
+		SidebarTrigger
 	} from '@cariva/ui/components/ui/sidebar/index.js';
 	import { menuCommon, getMenuForUser } from '$lib/configs/menu-items';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
@@ -33,21 +34,21 @@
 	import { useFetchCurrentUser } from '$lib/hooks/auth/use-fetch-current-user';
 
 	const { AppStore, AuthStore } = stores;
-	const isActive = (url: string) => page.url.pathname === url || page.url.pathname.startsWith(url);
+	const isActive = (url: NonNullable<MenuItem['url']>) =>
+		page.url.pathname === resolve(url) || page.url.pathname.startsWith(`${resolve(url)}/`);
 	const permissionsQuery = useFetchMyPermissions();
 
-	const isSubmenuActive = (submenu: { url: string }[]) =>
+	const isSubmenuActive = (submenu: { url: NonNullable<MenuItem['url']> }[]) =>
 		submenu.some((item) => isActive(item.url));
 
 	const isCurrentPath = (menuItem: MenuItem, currentPath: string): boolean => {
 		if (!menuItem.url) return false;
 
-		if (!menuItem.isNestable) return menuItem.url === currentPath;
+		const url = resolve(menuItem.url);
 
-		return (
-			currentPath === menuItem.url ||
-			currentPath.startsWith(menuItem.url.endsWith('/') ? menuItem.url : `${menuItem.url}/`)
-		);
+		if (!menuItem.isNestable) return url === currentPath;
+
+		return currentPath === url || currentPath.startsWith(url.endsWith('/') ? url : `${url}/`);
 	};
 	const tenantQuery = useFetchTenant();
 	const currentUserQuery = useFetchCurrentUser();
@@ -67,8 +68,10 @@
 	});
 </script>
 
-<Sidebar collapsible="icon">
-	<SidebarHeader class="flex flex-row items-center justify-between border-b border-sidebar-border">
+<Sidebar collapsible="icon" variant="floating">
+	<SidebarHeader
+		class="flex h-16 shrink-0 flex-row items-center justify-between border-b border-sidebar-border md:h-14 md:py-1"
+	>
 		<SidebarMenu>
 			<SidebarMenuItem>
 				<SidebarMenuButton class="h-12 text-lg font-semibold group-data-[collapsible=icon]:p-0!">
@@ -168,6 +171,11 @@
 			</SidebarMenu>
 		</SidebarGroup>
 	</SidebarContent>
+	<div class="hidden shrink-0 justify-end p-2 group-data-[collapsible=icon]:justify-center md:flex">
+		<SidebarTrigger
+			class="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+		/>
+	</div>
 	<SidebarFooter class="border-t border-sidebar-border">
 		<NavUser />
 	</SidebarFooter>

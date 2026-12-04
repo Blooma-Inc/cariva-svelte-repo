@@ -16,7 +16,8 @@
 		SidebarMenuSub,
 		SidebarMenuSubButton,
 		SidebarMenuSubItem,
-		SidebarRail
+		SidebarRail,
+		SidebarTrigger
 	} from '@cariva/ui/components/ui/sidebar/index.js';
 	import { menuCommon, getMenuForUser } from '$lib/configs/menu-items';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
@@ -49,7 +50,9 @@
 </script>
 
 <Sidebar collapsible="icon">
-	<SidebarHeader class="flex flex-row items-center justify-between border-b border-sidebar-border">
+	<SidebarHeader
+		class="flex h-16 shrink-0 flex-row items-center justify-between border-b border-sidebar-border"
+	>
 		<SidebarMenu>
 			<SidebarMenuItem>
 				<SidebarMenuButton class="h-12 text-lg font-semibold group-data-[collapsible=icon]:p-0!">
@@ -138,6 +141,11 @@
 			</SidebarMenu>
 		</SidebarGroup>
 	</SidebarContent>
+	<div class="hidden shrink-0 justify-end p-2 group-data-[collapsible=icon]:justify-center md:flex">
+		<SidebarTrigger
+			class="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+		/>
+	</div>
 	<SidebarFooter class="border-t border-sidebar-border">
 		<NavUser />
 	</SidebarFooter>

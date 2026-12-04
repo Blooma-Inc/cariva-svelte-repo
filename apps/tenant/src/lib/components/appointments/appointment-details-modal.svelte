@@ -10,6 +10,8 @@
 		SheetDescription
 	} from '@cariva/ui/components/ui/sheet/index.js';
 	import { Button } from '@cariva/ui/components/ui/button/index.js';
+	import * as DropdownMenu from '@cariva/ui/components/ui/dropdown-menu/index.js';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import { Skeleton } from '@cariva/ui/components/ui/skeleton/index.js';
 	import { stores } from '$lib/store/index.svelte';
 	import { AppModals } from '$lib/store/app/modal-types';
@@ -93,6 +95,28 @@
 				)
 			: []
 	);
+	const primaryAction = $derived(
+		(['arrive', 'check_in', 'start_encounter'] as const).find((item) => permitted.includes(item))
+	);
+	const secondaryActions = $derived(
+		permitted.filter(
+			(item) => item !== primaryAction && item !== 'cancel' && item !== 'mark_no_show'
+		)
+	);
+	const destructiveActions = $derived(
+		permitted.filter((item) => item === 'cancel' || item === 'mark_no_show')
+	);
+	function selectAction(item: AppointmentAction) {
+		if (
+			AppointmentStore.actionLoading ||
+			detail.isFetching ||
+			!permitted.includes(item) ||
+			(item === 'reschedule' && !isTimezone(timezone))
+		)
+			return;
+		AppointmentStore.actionError = '';
+		action = item;
+	}
 	$effect(() => {
 		if (action && record && !permitted.includes(action) && !AppointmentStore.actionLoading)
 			action = null;
@@ -194,23 +218,47 @@
 						/>{/if}
 				</div>
 				<div class="flex shrink-0 flex-wrap justify-end gap-2 border-t p-4 sm:p-6">
-					{#each permitted as item (item)}<Button
+					<Button type="button" variant="outline" onclick={close}>Close</Button>
+					{#if secondaryActions.length || destructiveActions.length}
+						<DropdownMenu.Root>
+							<DropdownMenu.Trigger disabled={AppointmentStore.actionLoading || detail.isFetching}>
+								{#snippet child({ props })}
+									<Button {...props} variant="secondary"
+										>More actions <ChevronDown class="size-3" /></Button
+									>
+								{/snippet}
+							</DropdownMenu.Trigger>
+							<DropdownMenu.Content side="top" align="end">
+								{#each secondaryActions as item (item)}
+									<DropdownMenu.Item
+										disabled={AppointmentStore.actionLoading ||
+											detail.isFetching ||
+											(item === 'reschedule' && !isTimezone(timezone))}
+										onSelect={() => selectAction(item)}
+										>{appointmentActionLabels[item]}</DropdownMenu.Item
+									>
+								{/each}
+								{#if secondaryActions.length && destructiveActions.length}<DropdownMenu.Separator
+									/>{/if}
+								{#each destructiveActions as item (item)}
+									<DropdownMenu.Item
+										variant="destructive"
+										disabled={AppointmentStore.actionLoading || detail.isFetching}
+										onSelect={() => selectAction(item)}
+										>{appointmentActionLabels[item]}</DropdownMenu.Item
+									>
+								{/each}
+							</DropdownMenu.Content>
+						</DropdownMenu.Root>
+					{/if}
+					{#if primaryAction}
+						<Button
 							type="button"
-							variant={item === 'arrive'
-								? 'default'
-								: item === 'reschedule'
-									? 'secondary'
-									: item === 'cancel' || item === 'mark_no_show'
-										? 'destructive'
-										: 'outline'}
-							disabled={AppointmentStore.actionLoading ||
-								detail.isFetching ||
-								(item === 'reschedule' && !isTimezone(timezone))}
-							onclick={() => {
-								AppointmentStore.actionError = '';
-								action = item;
-							}}>{appointmentActionLabels[item]}</Button
-						>{/each}<Button type="button" variant="outline" onclick={close}>Close</Button>
+							disabled={AppointmentStore.actionLoading || detail.isFetching}
+							onclick={() => primaryAction && selectAction(primaryAction)}
+							>{appointmentActionLabels[primaryAction]}</Button
+						>
+					{/if}
 				</div>
 			{/if}
 		{/if}

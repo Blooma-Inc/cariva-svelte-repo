@@ -54,7 +54,7 @@ class AppStore {
 	});
 
 	patientProfileEditModal = $state({ patient_uid: '', link_uid: '' });
-	encounterDetailsModal = $state({ branch_uid: '', encounter_uid: '' });
+	encounterDetailsModal = $state({ branch_uid: '', encounter_uid: '', tab: 'overview' });
 	appointmentDetailsModal = $state({ branch_uid: '', appointment_uid: '' });
 	appointmentModal = $state<{
 		patient: { uid: string; label: string } | null;
@@ -156,7 +156,8 @@ class AppStore {
 				if (modal.open)
 					this.encounterDetailsModal = {
 						branch_uid: modal.branch_uid,
-						encounter_uid: modal.encounter_uid
+						encounter_uid: modal.encounter_uid,
+						tab: modal.tab ?? 'overview'
 					};
 				break;
 			case AppModals.APPOINTMENT_DETAILS_MODAL:

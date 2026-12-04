@@ -1,4 +1,5 @@
 export enum AppModals {
+	CHANGE_PASSWORD_MODAL = 'CHANGE_PASSWORD_MODAL',
 	DIAGNOSIS_MODAL = 'DIAGNOSIS_MODAL',
 	CLINICAL_NOTE_MODAL = 'CLINICAL_NOTE_MODAL',
 	VITALS_FORM_MODAL = 'VITALS_FORM_MODAL',
@@ -65,7 +66,7 @@ export type TAppModalsAction =
 			| { open?: false }
 	  ))
 	| ({ name: AppModals.ENCOUNTER_DETAILS_MODAL } & (
-			| { open: true; branch_uid: string; encounter_uid: string }
+			| { open: true; branch_uid: string; encounter_uid: string; tab?: 'overview' | 'diagnoses' }
 			| { open?: false }
 	  ))
 	| ({ name: AppModals.APPOINTMENT_DETAILS_MODAL } & (
@@ -123,6 +124,7 @@ export type TAppModalsAction =
 				| AppModals.SESSION_TIMEOUT_MODAL
 				| AppModals.LOGOUT_MODAL
 				| AppModals.PROFILE_FORM_MODAL
+				| AppModals.CHANGE_PASSWORD_MODAL
 				| AppModals.ENABLE_TFA_MODAL
 				| AppModals.REQUEST_EMAIL_VERIFICATION_MODAL;
 	  } & ({ open: true } | { open?: false }))

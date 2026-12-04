@@ -29,15 +29,17 @@
 	});
 	function open(diagnosis: DiagnosisItem, mode: 'update' | 'entered_in_error') {
 		if (!canActOnDiagnosis(stores, context, diagnosis, mode)) return;
+		const next = {
+			...context,
+			diagnosis: $state.snapshot(diagnosis),
+			mode,
+			session: diagnosisSession(stores)
+		};
+		stores.AppStore.toggleModals({ name: AppModals.ENCOUNTER_DETAILS_MODAL, open: false });
 		stores.AppStore.toggleModals({
 			name: AppModals.DIAGNOSIS_MODAL,
 			open: true,
-			context: {
-				...context,
-				diagnosis: $state.snapshot(diagnosis),
-				mode,
-				session: diagnosisSession(stores)
-			}
+			context: next
 		});
 	}
 </script>

@@ -193,11 +193,14 @@
 								>{/if}
 						</div>
 					{:else}
-						{#if record && !modal.record_uid}<p class="text-sm text-muted-foreground">
-								This schedule already exists for the current assignment. Saving will update it.
-							</p>{/if}
 						{#key `${record?.uid ?? 'new'}:${offeringUid ?? 'general'}`}
-							<ScheduleForm {context} {record} {offeringUid} onSuccess={success} />
+							<ScheduleForm
+								{context}
+								{record}
+								{offeringUid}
+								showExistingNotice={Boolean(record && !modal.record_uid)}
+								onSuccess={success}
+							/>
 						{/key}
 						{#if serviceStore.error && !modal.record_uid}<Button
 								variant="outline"

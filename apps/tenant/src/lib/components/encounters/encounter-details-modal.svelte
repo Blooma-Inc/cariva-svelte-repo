@@ -74,10 +74,12 @@
 	);
 	function createDiagnosis() {
 		if (!canCreateDiagnosis) return;
+		const next = { ...diagnosisContext };
+		AppStore.toggleModals({ name: AppModals.ENCOUNTER_DETAILS_MODAL, open: false });
 		AppStore.toggleModals({
 			name: AppModals.DIAGNOSIS_MODAL,
 			open: true,
-			context: { ...diagnosisContext }
+			context: next
 		});
 	}
 	const canCreateNote = $derived(
@@ -111,7 +113,7 @@
 	}
 	const allowed = $derived(canReadEncounters(stores, context.branch_uid));
 	let action = $state<EncounterAction | null>(null);
-	let tab = $state('overview');
+	let tab = $state(untrack(() => context.tab));
 	EncounterStore.actionError = '';
 	const saving = $derived(EncounterStore.actionLoading);
 	const permitted = $derived(

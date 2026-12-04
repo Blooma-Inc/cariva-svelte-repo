@@ -25,8 +25,13 @@ export const postVerifyEmail = async (token: string) =>
 export const postResendEmailVerification = async (email: string) =>
 	await server.post<CarivaServerResp<boolean>>(AUTH.RESEND_EMAIL, { email });
 
-export const postChangePwd = async (payload: TChangePasswordSchema) =>
-	await server.post<CarivaServerResp<boolean>>(AUTH.CHANGE_PWD, payload);
+export const postChangePwd = async (
+	payload: Pick<TChangePasswordSchema, 'old_password' | 'new_password'>
+) =>
+	await server.post<CarivaServerResp<boolean>>(AUTH.CHANGE_PWD, {
+		old_password: payload.old_password,
+		new_password: payload.new_password
+	});
 
 export const getSetup2FA = async () => await server.get<CarivaServerResp<Enable2FA>>(TFA.SETUP_2FA);
 
