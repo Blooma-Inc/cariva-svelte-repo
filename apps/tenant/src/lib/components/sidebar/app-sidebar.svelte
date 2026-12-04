@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import CarivaIcon from '$lib/assets/favicon.svg';
+	import BrandLogo from '@cariva/ui/components/brand/logo.svelte';
 
 	import {
 		SidebarHeader,
@@ -72,18 +72,13 @@
 	<SidebarHeader
 		class="flex h-16 shrink-0 flex-row items-center justify-between border-b border-sidebar-border md:h-14 md:py-1"
 	>
-		<SidebarMenu>
-			<SidebarMenuItem>
-				<SidebarMenuButton class="h-12 text-lg font-semibold group-data-[collapsible=icon]:p-0!">
-					<span
-						class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary"
-					>
-						<img src={CarivaIcon} alt="cariva logo" width={24} height={24} />
-					</span>
-					<span class="text-sidebar-foreground">Cariva</span>
-				</SidebarMenuButton>
-			</SidebarMenuItem>
-		</SidebarMenu>
+		<div class="flex h-12 w-full items-center p-2 group-data-[collapsible=icon]:p-0">
+			<BrandLogo variant="horizontal-reverse" class="group-data-[collapsible=icon]:hidden" />
+			<BrandLogo
+				variant="symbol-reverse"
+				class="hidden size-8 group-data-[collapsible=icon]:block"
+			/>
+		</div>
 	</SidebarHeader>
 	<SidebarContent>
 		<SidebarGroup>
