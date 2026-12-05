@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import BrandLogo from '@cariva/ui/components/brand/logo.svelte';
+	import { BrandLogo } from '@cariva/ui/components/brand/index.js';
 
 	import {
 		SidebarHeader,

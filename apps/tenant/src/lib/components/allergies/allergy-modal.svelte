@@ -47,6 +47,14 @@
 	let baseline = $state<{ item?: AllergyItem; summary: AllergySummary } | null>(null);
 	let dirty = $state(false),
 		closeRequested = $state(false);
+	const queryStates = $derived(
+		[list, encounter, ...(context.item ? [detail] : [])].map((query) => ({
+			data: query.data,
+			pending: query.isPending,
+			fetching: query.isFetching,
+			error: query.error
+		}))
+	);
 	const writable = $derived(
 		encounter.data?.data.status === 'in_progress' &&
 			encounter.data.data.patient_uid === context.patientUid &&
@@ -57,10 +65,8 @@
 			(baseline.summary.list_revision !== list.data?.data.summary.list_revision ||
 				(!!baseline.item && baseline.item.revision !== detail.data?.data.revision))
 	);
-	const failed = $derived(list.isError || encounter.isError || (!!context.item && detail.isError));
-	const fetching = $derived(
-		list.isFetching || encounter.isFetching || (!!context.item && detail.isFetching)
-	);
+	const failed = $derived(queryStates.some((query) => !!query.error));
+	const fetching = $derived(queryStates.some((query) => query.fetching));
 	const locked = $derived(
 		!mutation.allowed ||
 			mutation.busy ||
@@ -308,6 +314,7 @@
 			{:else if context.mode === 'review'}<ReviewForm
 					scope={context}
 					summary={baseline.summary}
+					timezone={context.timezone}
 					{locked}
 					onSave={saveReview}
 					onCancel={() => close()}

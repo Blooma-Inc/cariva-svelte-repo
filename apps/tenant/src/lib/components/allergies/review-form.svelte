@@ -12,6 +12,7 @@
 	let {
 		scope,
 		summary,
+		timezone,
 		locked,
 		onSave,
 		onCancel,
@@ -19,6 +20,7 @@
 	}: {
 		scope: AllergyScope;
 		summary: AllergySummary;
+		timezone: string;
 		locked: boolean;
 		onSave: (payload: Omit<ReviewAllergies, 'expected_list_revision'>) => Promise<void>;
 		onCancel: () => void;
@@ -60,7 +62,7 @@
 			{summary.active_risk_count} active risk{summary.active_risk_count === 1 ? '' : 's'} recorded across
 			the organization.
 		</p>
-		<Records {scope} />
+		<Records {scope} {timezone} />
 		<fieldset disabled={locked} class="space-y-4">
 			<FormField {form} name="finding"
 				><SelectField
