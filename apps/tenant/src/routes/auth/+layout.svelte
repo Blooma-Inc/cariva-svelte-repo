@@ -1,5 +1,5 @@
 <script lang="ts">
-	import BrandLogo from '@cariva/ui/components/brand/logo.svelte';
+	import { BrandLogo } from '@cariva/ui/components/brand/index.js';
 	import CarivaAuthBgImg from '$lib/assets/auth/bg.webp';
 	import CarivaAuthImg from '$lib/assets/auth/auth-img.svg';
 

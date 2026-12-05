@@ -11,7 +11,7 @@
 	import { useOffsetPagination } from '$lib/hooks/app/use-offset-pagination.svelte';
 	import { useFetchTenantPatients } from '$lib/hooks/patients/use-fetch-tenant-patients';
 
-	const filters = superForm({ search: '' }, { SPA: true });
+	const filters = superForm({ search: '' }, { SPA: true, validators: false });
 	const { form: values } = filters;
 	const search = useDebounce(() => $values.search.trim());
 	const params: PatientSearchParams = $state({
@@ -32,10 +32,7 @@
 		params.offset = 0;
 	});
 	const query = useFetchTenantPatients(params);
-	const { paginationMeta, handlePageChange, handlePerPageChange } = useOffsetPagination(
-		query,
-		params
-	);
+	const pagination = useOffsetPagination(query, params);
 </script>
 
 {#snippet EmptyPatient()}
@@ -79,10 +76,10 @@
 			data={query.data?.data ?? []}
 			showPagination={query.status === 'success'}
 			paginationProps={{
-				meta: paginationMeta,
+				meta: pagination.paginationMeta,
 				isLoading: query.isLoading,
-				onPageChange: handlePageChange,
-				onPerPageChange: handlePerPageChange
+				onPageChange: pagination.handlePageChange,
+				onPerPageChange: pagination.handlePerPageChange
 			}}
 			errorDataProps={{
 				title: 'Failed to load patients',

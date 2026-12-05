@@ -9,7 +9,7 @@ import { useClinicalNotes } from './use-clinical-notes';
 import { clinicalNotes } from './fetch-key-factory';
 import { mutateClinicalNote } from '$lib/requests/clinical-notes';
 import { canActOnNote, noteSession } from '$lib/utils/clinical-notes';
-import { noteContent } from '$lib/validators/clinical-notes';
+import { ClinicalNoteSchema, noteContent } from '$lib/validators/clinical-notes';
 const state = vi.hoisted(() => ({
 	actor: 'actor-a',
 	version: 0,
@@ -246,4 +246,16 @@ it.each(['note-modal', 'note-content-form', 'note-confirm-form', 'notes-list'])(
 		).not.toThrow();
 	},
 	20000
+);
+
+it.each(['', '   ', '\n\t'])(
+	'reports one required-content error for a blank clinical note (%j)',
+	(body) => {
+		const result = ClinicalNoteSchema.safeParse({ title: '', body });
+		expect(result.success).toBe(false);
+		if (!result.success)
+			expect(result.error.issues.map((issue) => issue.message)).toEqual([
+				'Enter the clinical note.'
+			]);
+	}
 );

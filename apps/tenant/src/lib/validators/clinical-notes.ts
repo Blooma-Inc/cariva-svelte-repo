@@ -4,7 +4,6 @@ export const ClinicalNoteSchema = z.object({
 	title: z.string().trim().max(200, 'Use at most 200 characters.'),
 	body: z
 		.string()
-		.min(1, 'Enter the clinical note.')
 		.max(100000, 'Use at most 100,000 characters.')
 		.refine((value) => value.trim().length > 0, 'Enter the clinical note.')
 });

@@ -9,7 +9,7 @@
 	import { SidebarProvider, SidebarInset } from '@cariva/ui/components/ui/sidebar/index.js';
 	import { stores } from '$lib/store/index.svelte';
 	import ROUTES, { getRoute } from '$lib/configs/routes.svelte.js';
-	import BrandLogo from '@cariva/ui/components/brand/logo.svelte';
+	import { BrandLogo } from '@cariva/ui/components/brand/index.js';
 	import { useFetchMyPermissions } from '$lib/hooks/permissions/use-fetch-my-permissions.js';
 	import AccessDenied from '$lib/components/access-denied.svelte';
 	import { SvelteSet } from 'svelte/reactivity';

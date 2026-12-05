@@ -11,7 +11,7 @@
 	import { page } from '$app/state';
 	import { useFetchMyPermissions } from '$lib/hooks/permissions/use-fetch-my-permissions';
 	import AccessDenied from '$lib/components/access-denied.svelte';
-	import BrandLogo from '@cariva/ui/components/brand/logo.svelte';
+	import { BrandLogo } from '@cariva/ui/components/brand/index.js';
 
 	let { children, data } = $props();
 	let bootstrapping = $state(true);
