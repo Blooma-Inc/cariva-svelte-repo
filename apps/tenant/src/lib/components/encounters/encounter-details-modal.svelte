@@ -32,6 +32,8 @@
 	import AllergySummary from '$lib/components/allergies/summary.svelte';
 	import PatientAllergies from '$lib/components/allergies/patient-allergies.svelte';
 	import { canReadAllergies, allergySession } from '$lib/utils/allergies';
+	import PrescriptionsList from '$lib/components/prescriptions/prescriptions-list.svelte';
+	import { canAccessPrescriptions, prescriptionSession } from '$lib/utils/prescriptions';
 	import DiagnosesList from '$lib/components/diagnoses/diagnoses-list.svelte';
 	import { canAccessDiagnoses, diagnosisSession } from '$lib/utils/diagnoses';
 	import NotesList from '$lib/components/clinical-notes/notes-list.svelte';
@@ -64,6 +66,11 @@
 		encounterNo: record?.encounter_no ?? '',
 		timezone,
 		session: noteSession(stores)
+	});
+	const prescriptionContext = $derived<PrescriptionContext>({
+		...noteContext,
+		session: prescriptionSession(stores),
+		mode: 'create'
 	});
 	const allergyContext = $derived({ ...noteContext, session: allergySession(stores) });
 	const diagnosisContext = $derived<DiagnosisContext>({
@@ -125,6 +132,7 @@
 		practitioners: null,
 		allergies: null,
 		diagnoses: null,
+		prescriptions: null,
 		notes: null,
 		vitals: null
 	});
@@ -259,6 +267,10 @@
 									bind:ref={tabRefs.diagnoses}
 									value="diagnoses">Diagnoses</TabsTrigger
 								>{/if}
+							{#if canAccessPrescriptions(stores, prescriptionContext)}<TabsTrigger
+									bind:ref={tabRefs.prescriptions}
+									value="prescriptions">Prescriptions</TabsTrigger
+								>{/if}
 							{#if canAccessNotes(stores, noteContext)}<TabsTrigger
 									bind:ref={tabRefs.notes}
 									value="notes">Notes</TabsTrigger
@@ -280,6 +292,12 @@
 								>{#if tab === 'diagnoses'}<DiagnosesList
 										context={diagnosisContext}
 										onCreate={canCreateDiagnosis ? createDiagnosis : undefined}
+									/>{/if}</TabsContent
+							>{/if}
+						{#if canAccessPrescriptions(stores, prescriptionContext)}<TabsContent
+								value="prescriptions"
+								>{#if tab === 'prescriptions'}<PrescriptionsList
+										context={prescriptionContext}
 									/>{/if}</TabsContent
 							>{/if}
 						{#if canAccessNotes(stores, noteContext)}<TabsContent value="notes"
