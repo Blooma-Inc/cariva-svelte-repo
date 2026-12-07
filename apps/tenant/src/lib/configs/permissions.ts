@@ -1,4 +1,8 @@
 export const PERMISSIONS = {
+	PRESCRIPTIONS_READ: 'prescriptions.read',
+	PRESCRIPTIONS_CREATE: 'prescriptions.create',
+	PRESCRIPTIONS_CANCEL: 'prescriptions.cancel',
+	PRESCRIPTIONS_CORRECT: 'prescriptions.correct',
 	ALLERGIES_READ: 'allergies.read',
 	ALLERGIES_CREATE: 'allergies.create',
 	ALLERGIES_UPDATE: 'allergies.update',

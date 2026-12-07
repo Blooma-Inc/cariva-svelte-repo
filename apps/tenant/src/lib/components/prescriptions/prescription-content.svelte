@@ -1,0 +1,47 @@
+<script lang="ts">
+	import { Badge } from '@cariva/ui/components/ui/badge/index.js';
+	import { encounterDate } from '$lib/utils/encounter-workspace';
+	import { prescriptionLabel } from '$lib/utils/prescriptions';
+	let { item, timezone }: { item: PrescriptionItem; timezone: string } = $props();
+</script>
+
+<div class="space-y-3 text-sm">
+	<h3 class="font-semibold break-words">{item.medication.display}</h3>
+	<Badge variant={item.status === 'entered-in-error' ? 'destructive' : 'secondary'}
+		>{prescriptionLabel(item.status)}</Badge
+	>
+	<p class="break-words whitespace-pre-wrap">{item.dosage_text}</p>
+	<dl class="space-y-2">
+		<div>
+			<dt class="text-muted-foreground">Patient instructions</dt>
+			<dd class="break-words whitespace-pre-wrap">{item.patient_instructions}</dd>
+		</div>
+		{#if item.notes}<div>
+				<dt class="text-muted-foreground">Additional notes</dt>
+				<dd class="break-words whitespace-pre-wrap">{item.notes}</dd>
+			</div>{/if}
+		<div>
+			<dt class="text-muted-foreground">Prescriber</dt>
+			<dd>{item.prescriber_name} · {encounterDate(item.authored_at, timezone)}</dd>
+		</div>
+		<div>
+			<dt class="text-muted-foreground">Product reference</dt>
+			<dd>RxNorm {item.medication.code} · {item.medication.version}</dd>
+		</div>
+	</dl>
+	{#if item.status_reason}<div class="space-y-1 rounded-lg border p-3">
+			<p class="break-words whitespace-pre-wrap">Reason: {item.status_reason}</p>
+			<p class="text-xs text-muted-foreground">
+				{item.status_changed_by_name ?? 'Actor unavailable'} · {encounterDate(
+					item.status_changed_at,
+					timezone
+				)}
+			</p>
+			{#if item.no_administrations_confirmed}<p class="text-xs">
+					The clinician confirmed that no administrations had occurred.
+				</p>{/if}
+		</div>{/if}
+	<p class="text-xs text-muted-foreground">
+		Prescribing records do not confirm dispensing or actual medication use.
+	</p>
+</div>

@@ -23,12 +23,14 @@
 		scope,
 		encounter,
 		writable = false,
-		timezone = 'UTC'
+		timezone = 'UTC',
+		onReadState
 	}: {
 		scope: AllergyScope;
 		encounter?: Omit<AllergyContext, 'mode' | 'item'>;
 		writable?: boolean;
 		timezone?: string;
+		onReadState?: (state: { ready: boolean; revision: number | null }) => void;
 	} = $props();
 	let view = $state('current'),
 		search = $state(''),
@@ -38,6 +40,19 @@
 		() => scope,
 		() => ({ limit: 10, offset, view, ...(search.trim() ? { q: search.trim() } : {}) }),
 		() => view !== 'reviews'
+	);
+	const readState = $derived({ data: query.data, fetching: query.isFetching, error: query.error });
+	$effect(() =>
+		onReadState?.({
+			ready:
+				canReadAllergies(stores, scope) &&
+				view === 'current' &&
+				!search.trim() &&
+				!!readState.data &&
+				!readState.fetching &&
+				!readState.error,
+			revision: readState.data?.data.summary.list_revision ?? null
+		})
 	);
 	const total = $derived(query.data?.meta?.total ?? 0);
 	const allowed = $derived(canReadAllergies(stores, scope));

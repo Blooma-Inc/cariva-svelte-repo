@@ -26,6 +26,720 @@
         }
       }
     },
+    "/api/v1/medication-catalogue": {
+      "get": {
+        "tags": ["prescriptions"],
+        "summary": "Catalogue",
+        "description": "Requires `prescriptions.read`. Searches verified local RxNorm SCD/SBD products by literal name/brand text in the full source name, or exact RxCUI. q is 2–200 characters; omit to browse. limit=20 (1–100), offset=0. Sorts display, RxCUI, UID ascending; totals reflect filters. Active/selectable only by default; selectable_only=false includes retired verified products. Legacy unverified drug_reference rows are excluded. ready=false with no items means catalogue data needs loading, not a storage error. The initial supported scope is oral tablet/capsule/solution/suspension forms, including declared extended/delayed-release tablets/capsules. Strength is source ingredient strength, not a recommended prescribed dose. NLM attribution is returned.",
+        "operationId": "catalogue_api_v1_medication_catalogue_get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "selectable_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Selectable Only"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_CataloguePage_OffsetPaginationModel_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR; INVALID_MEDICATION_PRODUCT; INVALID_MEDICATION_REGIMEN."
+          },
+          "403": {
+            "description": "FORBIDDEN: missing required permissions; PRESCRIBER_INELIGIBLE: inactive/unassigned actor."
+          },
+          "404": {
+            "description": "NOT_FOUND: inaccessible or missing product/tenant/patient/branch/encounter/prescription."
+          },
+          "409": {
+            "description": "PRESCRIPTION_ENCOUNTER_CLOSED; PRESCRIPTION_ALLERGIES_CHANGED; PRESCRIPTION_ALLERGY_READ_REQUIRED; MEDICATION_CATALOGUE_CHANGED; PRESCRIPTION_REVISION_CONFLICT; PRESCRIPTION_TERMINAL; IDEMPOTENCY_KEY_REUSED."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/medication-catalogue/options": {
+      "get": {
+        "tags": ["prescriptions"],
+        "summary": "Options",
+        "description": "Requires `prescriptions.read`. Publishes local route/count-unit values, UCUM volume/course-duration units and display labels. A selected product further restricts its permitted route/dose unit. No regimen is recommended.",
+        "operationId": "options_api_v1_medication_catalogue_options_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_PrescribingOptions_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR; INVALID_MEDICATION_PRODUCT; INVALID_MEDICATION_REGIMEN."
+          },
+          "403": {
+            "description": "FORBIDDEN: missing required permissions; PRESCRIBER_INELIGIBLE: inactive/unassigned actor."
+          },
+          "404": {
+            "description": "NOT_FOUND: inaccessible or missing product/tenant/patient/branch/encounter/prescription."
+          },
+          "409": {
+            "description": "PRESCRIPTION_ENCOUNTER_CLOSED; PRESCRIPTION_ALLERGIES_CHANGED; PRESCRIPTION_ALLERGY_READ_REQUIRED; MEDICATION_CATALOGUE_CHANGED; PRESCRIPTION_REVISION_CONFLICT; PRESCRIPTION_TERMINAL; IDEMPOTENCY_KEY_REUSED."
+          }
+        },
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/medication-catalogue/{medication_uid}": {
+      "get": {
+        "tags": ["prescriptions"],
+        "summary": "Medication",
+        "description": "Requires `prescriptions.read`. Gets an exact verified product, including inactive state, source ingredients, strengths and units, form, RxCUI/release, local concurrency revision and supported route/dose units. No RxNorm product implies Nigerian registration, local availability or verified controlled-drug classification.",
+        "operationId": "medication_api_v1_medication_catalogue__medication_uid__get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "medication_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Medication Uid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_CatalogueItem_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR; INVALID_MEDICATION_PRODUCT; INVALID_MEDICATION_REGIMEN."
+          },
+          "403": {
+            "description": "FORBIDDEN: missing required permissions; PRESCRIBER_INELIGIBLE: inactive/unassigned actor."
+          },
+          "404": {
+            "description": "NOT_FOUND: inaccessible or missing product/tenant/patient/branch/encounter/prescription."
+          },
+          "409": {
+            "description": "PRESCRIPTION_ENCOUNTER_CLOSED; PRESCRIPTION_ALLERGIES_CHANGED; PRESCRIPTION_ALLERGY_READ_REQUIRED; MEDICATION_CATALOGUE_CHANGED; PRESCRIPTION_REVISION_CONFLICT; PRESCRIPTION_TERMINAL; IDEMPOTENCY_KEY_REUSED."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/encounters/branch/{branch_uid}/{encounter_uid}/prescriptions": {
+      "get": {
+        "tags": ["prescriptions"],
+        "summary": "Prescriptions",
+        "description": "Requires `encounters.read` AND `prescriptions.read`. Lists original encounter orders, including cancelled/entered-in-error, ordered created_at DESC, uid DESC with bounded pagination. Includes current creation eligibility/reason and caller-specific item actions, without exposing allergy content to non-readers. A cancel hint is conditional on explicit no-administration confirmation at submission. No eligibility hint is proof of medication safety or professional credential verification. All listed permissions are required. Requires `branches.manage` additionally when the token branch is absent or differs from the path. Validates the current tenant/patient link and encounter/order relationship. No role-name or primary-practitioner authorization exception. Administrative access alone is insufficient. Reads include terminal orders and remain available after encounter closure.",
+        "operationId": "prescriptions_api_v1_encounters_branch__branch_uid___encounter_uid__prescriptions_get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          },
+          {
+            "name": "encounter_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Encounter Uid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_PrescriptionPage_OffsetPaginationModel_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR; INVALID_MEDICATION_PRODUCT; INVALID_MEDICATION_REGIMEN."
+          },
+          "403": {
+            "description": "FORBIDDEN: missing required permissions; PRESCRIBER_INELIGIBLE: inactive/unassigned actor."
+          },
+          "404": {
+            "description": "NOT_FOUND: inaccessible or missing product/tenant/patient/branch/encounter/prescription."
+          },
+          "409": {
+            "description": "PRESCRIPTION_ENCOUNTER_CLOSED; PRESCRIPTION_ALLERGIES_CHANGED; PRESCRIPTION_ALLERGY_READ_REQUIRED; MEDICATION_CATALOGUE_CHANGED; PRESCRIPTION_REVISION_CONFLICT; PRESCRIPTION_TERMINAL; IDEMPOTENCY_KEY_REUSED."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["prescriptions"],
+        "summary": "Prescribe",
+        "description": "Requires `patients.read` AND `encounters.read` AND `prescriptions.read` AND `prescriptions.create` AND `allergies.read`. Creates one immutable order while the encounter is in_progress, locking against closure. Requires current medication UID/version/catalogue revision, positive finite decimal dose, explicit compatible unit/route, nonblank frequency text, positive whole course duration and patient instructions. Optional notes max 2000 characters normalize blank/null/omitted to null and preserve internal newlines; author/time equal the authenticated prescriber/authored time. Snapshots the product without deriving dose from strength or parsing frequency prose. Atomically checks the signed context token and allergy list revision under the shared patient-list lock; stale information requires refresh and renewed acknowledgement. Acknowledgement does not submit an allergy review or establish safety. No free-text product fallback, dispensing quantity, refill, taper, administration, actual-use record, automated allergy/interaction matching or closure blocker. All listed permissions are required. Requires `branches.manage` additionally when the token branch is absent or differs from the path. Validates the current tenant/patient link and encounter/order relationship. No role-name or primary-practitioner authorization exception. Administrative access alone is insufficient. Reads include terminal orders and remain available after encounter closure.  A new mutation additionally locks and validates active staff, an active operational branch and an active assignment to that branch. Clinical authority comes from the explicit prescription grant. No credential verification capability exists; licence text/designation does not establish verified credentials. The authenticated actor is the prescriber/corrector; there is no on-behalf-of selector.  Requires UUID Idempotency-Key, unique per tenant/actor across operations and contexts, retained indefinitely with audit history. Same key/body/context reauthorizes and revalidates active branch assignment, then returns the original receipt with replayed=true and no item actions, including after encounter closure, catalogue or allergy changes or terminal transitions. Changed body/context conflicts. Replays never reapply effects.",
+        "operationId": "prescribe_api_v1_encounters_branch__branch_uid___encounter_uid__prescriptions_post",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          },
+          {
+            "name": "encounter_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Encounter Uid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Prescribe"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_PrescriptionResult_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR; INVALID_MEDICATION_PRODUCT; INVALID_MEDICATION_REGIMEN."
+          },
+          "403": {
+            "description": "FORBIDDEN: missing required permissions; PRESCRIBER_INELIGIBLE: inactive/unassigned actor."
+          },
+          "404": {
+            "description": "NOT_FOUND: inaccessible or missing product/tenant/patient/branch/encounter/prescription."
+          },
+          "409": {
+            "description": "PRESCRIPTION_ENCOUNTER_CLOSED; PRESCRIPTION_ALLERGIES_CHANGED; PRESCRIPTION_ALLERGY_READ_REQUIRED; MEDICATION_CATALOGUE_CHANGED; PRESCRIPTION_REVISION_CONFLICT; PRESCRIPTION_TERMINAL; IDEMPOTENCY_KEY_REUSED."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/encounters/branch/{branch_uid}/{encounter_uid}/prescribing-context": {
+      "get": {
+        "tags": ["prescriptions"],
+        "summary": "Prescribing Context",
+        "description": "Requires `patients.read` AND `encounters.read` AND `prescriptions.read` AND `allergies.read`. Reads a consistent unfiltered patient allergy summary and returns a signed allergy_read_token only when creation is eligible. Token binds tenant/patient-link/branch/encounter/actor/list revision, expires after 900 seconds and must be submitted with explicit allergy acknowledgement. Use existing patient allergy pagination/detail/history for the full list; this summary is not a substitute. Not-assessed and unable-to-ascertain may be acknowledged. Creation eligibility additionally requires `prescriptions.create`; obtaining context does not require that grant. All listed permissions are required. Requires `branches.manage` additionally when the token branch is absent or differs from the path. Validates the current tenant/patient link and encounter/order relationship. No role-name or primary-practitioner authorization exception. Administrative access alone is insufficient. Reads include terminal orders and remain available after encounter closure.",
+        "operationId": "prescribing_context_api_v1_encounters_branch__branch_uid___encounter_uid__prescribing_context_get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          },
+          {
+            "name": "encounter_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Encounter Uid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_PrescribingContext_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR; INVALID_MEDICATION_PRODUCT; INVALID_MEDICATION_REGIMEN."
+          },
+          "403": {
+            "description": "FORBIDDEN: missing required permissions; PRESCRIBER_INELIGIBLE: inactive/unassigned actor."
+          },
+          "404": {
+            "description": "NOT_FOUND: inaccessible or missing product/tenant/patient/branch/encounter/prescription."
+          },
+          "409": {
+            "description": "PRESCRIPTION_ENCOUNTER_CLOSED; PRESCRIPTION_ALLERGIES_CHANGED; PRESCRIPTION_ALLERGY_READ_REQUIRED; MEDICATION_CATALOGUE_CHANGED; PRESCRIPTION_REVISION_CONFLICT; PRESCRIPTION_TERMINAL; IDEMPOTENCY_KEY_REUSED."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/encounters/branch/{branch_uid}/{encounter_uid}/prescriptions/{prescription_uid}": {
+      "get": {
+        "tags": ["prescriptions"],
+        "summary": "Prescription",
+        "description": "Requires `encounters.read` AND `prescriptions.read`. Gets one order's immutable medication/regimen, prescriber, allergy revision acknowledgement, terminal reason/actor/time and current allowed actions. All listed permissions are required. Requires `branches.manage` additionally when the token branch is absent or differs from the path. Validates the current tenant/patient link and encounter/order relationship. No role-name or primary-practitioner authorization exception. Administrative access alone is insufficient. Reads include terminal orders and remain available after encounter closure.",
+        "operationId": "prescription_api_v1_encounters_branch__branch_uid___encounter_uid__prescriptions__prescription_uid__get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          },
+          {
+            "name": "encounter_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Encounter Uid"
+            }
+          },
+          {
+            "name": "prescription_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Prescription Uid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_PrescriptionItem_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR; INVALID_MEDICATION_PRODUCT; INVALID_MEDICATION_REGIMEN."
+          },
+          "403": {
+            "description": "FORBIDDEN: missing required permissions; PRESCRIBER_INELIGIBLE: inactive/unassigned actor."
+          },
+          "404": {
+            "description": "NOT_FOUND: inaccessible or missing product/tenant/patient/branch/encounter/prescription."
+          },
+          "409": {
+            "description": "PRESCRIPTION_ENCOUNTER_CLOSED; PRESCRIPTION_ALLERGIES_CHANGED; PRESCRIPTION_ALLERGY_READ_REQUIRED; MEDICATION_CATALOGUE_CHANGED; PRESCRIPTION_REVISION_CONFLICT; PRESCRIPTION_TERMINAL; IDEMPOTENCY_KEY_REUSED."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/encounters/branch/{branch_uid}/{encounter_uid}/prescriptions/{prescription_uid}/cancel": {
+      "post": {
+        "tags": ["prescriptions"],
+        "summary": "Cancel",
+        "description": "Requires `encounters.read` AND `prescriptions.read` AND `prescriptions.cancel`. Withdraws an active order, including after encounter completion, without reopening it. Requires expected_revision, a nonblank reason max 1000 characters and explicit no_administrations_occurred=true clinician confirmation. Unknown or started administration cannot use this action; no absent-module assumption establishes non-administration. This is an attributed clinician attestation, not independently verified dispensing/administration evidence. No author-only restriction. Cancelled orders are terminal and retain all original content. No actual medication cessation is recorded. All listed permissions are required. Requires `branches.manage` additionally when the token branch is absent or differs from the path. Validates the current tenant/patient link and encounter/order relationship. No role-name or primary-practitioner authorization exception. Administrative access alone is insufficient. Reads include terminal orders and remain available after encounter closure.  A new mutation additionally locks and validates active staff, an active operational branch and an active assignment to that branch. Clinical authority comes from the explicit prescription grant. No credential verification capability exists; licence text/designation does not establish verified credentials. The authenticated actor is the prescriber/corrector; there is no on-behalf-of selector.  Requires UUID Idempotency-Key, unique per tenant/actor across operations and contexts, retained indefinitely with audit history. Same key/body/context reauthorizes and revalidates active branch assignment, then returns the original receipt with replayed=true and no item actions, including after encounter closure, catalogue or allergy changes or terminal transitions. Changed body/context conflicts. Replays never reapply effects.",
+        "operationId": "cancel_api_v1_encounters_branch__branch_uid___encounter_uid__prescriptions__prescription_uid__cancel_post",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          },
+          {
+            "name": "encounter_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Encounter Uid"
+            }
+          },
+          {
+            "name": "prescription_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Prescription Uid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelPrescription"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_PrescriptionResult_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR; INVALID_MEDICATION_PRODUCT; INVALID_MEDICATION_REGIMEN."
+          },
+          "403": {
+            "description": "FORBIDDEN: missing required permissions; PRESCRIBER_INELIGIBLE: inactive/unassigned actor."
+          },
+          "404": {
+            "description": "NOT_FOUND: inaccessible or missing product/tenant/patient/branch/encounter/prescription."
+          },
+          "409": {
+            "description": "PRESCRIPTION_ENCOUNTER_CLOSED; PRESCRIPTION_ALLERGIES_CHANGED; PRESCRIPTION_ALLERGY_READ_REQUIRED; MEDICATION_CATALOGUE_CHANGED; PRESCRIPTION_REVISION_CONFLICT; PRESCRIPTION_TERMINAL; IDEMPOTENCY_KEY_REUSED."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/encounters/branch/{branch_uid}/{encounter_uid}/prescriptions/{prescription_uid}/entered-in-error": {
+      "post": {
+        "tags": ["prescriptions"],
+        "summary": "Correct",
+        "description": "Requires `encounters.read` AND `prescriptions.read` AND `prescriptions.correct`. Marks a mistaken active order invalid, distinct from cancelling an unadministered order. Requires expected_revision and a nonblank reason max 1000 characters; allowed after encounter completion. Retains original order and immutable correction actor/time/reason. Terminal; no deletion, reactivation or assertion about patient medication use. All listed permissions are required. Requires `branches.manage` additionally when the token branch is absent or differs from the path. Validates the current tenant/patient link and encounter/order relationship. No role-name or primary-practitioner authorization exception. Administrative access alone is insufficient. Reads include terminal orders and remain available after encounter closure.  A new mutation additionally locks and validates active staff, an active operational branch and an active assignment to that branch. Clinical authority comes from the explicit prescription grant. No credential verification capability exists; licence text/designation does not establish verified credentials. The authenticated actor is the prescriber/corrector; there is no on-behalf-of selector.  Requires UUID Idempotency-Key, unique per tenant/actor across operations and contexts, retained indefinitely with audit history. Same key/body/context reauthorizes and revalidates active branch assignment, then returns the original receipt with replayed=true and no item actions, including after encounter closure, catalogue or allergy changes or terminal transitions. Changed body/context conflicts. Replays never reapply effects.",
+        "operationId": "correct_api_v1_encounters_branch__branch_uid___encounter_uid__prescriptions__prescription_uid__entered_in_error_post",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          },
+          {
+            "name": "encounter_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Encounter Uid"
+            }
+          },
+          {
+            "name": "prescription_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Prescription Uid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectPrescription"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_PrescriptionResult_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR; INVALID_MEDICATION_PRODUCT; INVALID_MEDICATION_REGIMEN."
+          },
+          "403": {
+            "description": "FORBIDDEN: missing required permissions; PRESCRIBER_INELIGIBLE: inactive/unassigned actor."
+          },
+          "404": {
+            "description": "NOT_FOUND: inaccessible or missing product/tenant/patient/branch/encounter/prescription."
+          },
+          "409": {
+            "description": "PRESCRIPTION_ENCOUNTER_CLOSED; PRESCRIPTION_ALLERGIES_CHANGED; PRESCRIPTION_ALLERGY_READ_REQUIRED; MEDICATION_CATALOGUE_CHANGED; PRESCRIPTION_REVISION_CONFLICT; PRESCRIPTION_TERMINAL; IDEMPOTENCY_KEY_REUSED."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/patients/{patient_uid}/allergies": {
       "get": {
         "tags": ["allergies"],
@@ -13495,6 +14209,176 @@
         "required": ["cancellation_reason"],
         "title": "CancelAppointmentPayload"
       },
+      "CancelPrescription": {
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Expected Revision"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Reason"
+          },
+          "no_administrations_occurred": {
+            "type": "boolean",
+            "const": true,
+            "title": "No Administrations Occurred"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["expected_revision", "reason", "no_administrations_occurred"],
+        "title": "CancelPrescription"
+      },
+      "CatalogueItem": {
+        "properties": {
+          "system": {
+            "type": "string",
+            "const": "http://www.nlm.nih.gov/research/umls/rxnorm",
+            "title": "System",
+            "default": "http://www.nlm.nih.gov/research/umls/rxnorm"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[0-9]{1,20}$",
+            "title": "Code"
+          },
+          "version": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Version"
+          },
+          "display": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Display"
+          },
+          "term_type": {
+            "type": "string",
+            "enum": ["SCD", "SBD"],
+            "title": "Term Type"
+          },
+          "ingredients": {
+            "items": {
+              "$ref": "#/components/schemas/Ingredient"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Ingredients"
+          },
+          "dosage_form": {
+            "$ref": "#/components/schemas/Coding"
+          },
+          "brand": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand"
+          },
+          "routes": {
+            "items": {
+              "type": "string",
+              "const": "oral"
+            },
+            "type": "array",
+            "maxItems": 1,
+            "minItems": 1,
+            "title": "Routes"
+          },
+          "dose_units": {
+            "items": {
+              "type": "string",
+              "enum": ["tablet", "capsule", "mL"]
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Dose Units"
+          },
+          "source_uri": {
+            "type": "string",
+            "pattern": "^https://rxnav\\.nlm\\.nih\\.gov/REST/rxcui/[0-9]+/historystatus\\.json$",
+            "title": "Source Uri"
+          },
+          "terms_uri": {
+            "type": "string",
+            "const": "https://lhncbc.nlm.nih.gov/RxNav/TermsofService.html",
+            "title": "Terms Uri",
+            "default": "https://lhncbc.nlm.nih.gov/RxNav/TermsofService.html"
+          },
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          },
+          "catalogue_revision": {
+            "type": "integer",
+            "title": "Catalogue Revision"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "is_selectable": {
+            "type": "boolean",
+            "title": "Is Selectable"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "version",
+          "display",
+          "term_type",
+          "ingredients",
+          "dosage_form",
+          "routes",
+          "dose_units",
+          "source_uri",
+          "uid",
+          "catalogue_revision",
+          "is_active",
+          "is_selectable"
+        ],
+        "title": "CatalogueItem"
+      },
+      "CataloguePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogueItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "ready": {
+            "type": "boolean",
+            "title": "Ready"
+          },
+          "attribution": {
+            "type": "string",
+            "title": "Attribution",
+            "default": "This product uses publicly available data from the U.S. National Library of Medicine (NLM), National Institutes of Health, Department of Health and Human Services; NLM is not responsible for the product and does not endorse or recommend this or any other product."
+          }
+        },
+        "type": "object",
+        "required": ["items", "ready"],
+        "title": "CataloguePage"
+      },
       "ChangePwdModel": {
         "properties": {
           "old_password": {
@@ -13522,6 +14406,26 @@
         "type": "object",
         "required": ["status"],
         "title": "CloseEncounterPayload"
+      },
+      "Coding": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Code"
+          },
+          "display": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Display"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["code", "display"],
+        "title": "Coding"
       },
       "ConfigureBranchHealthcareServicePayload": {
         "properties": {
@@ -13568,6 +14472,25 @@
         "type": "object",
         "required": ["expected_list_revision", "expected_revision", "reason"],
         "title": "CorrectAllergy"
+      },
+      "CorrectPrescription": {
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Expected Revision"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["expected_revision", "reason"],
+        "title": "CorrectPrescription"
       },
       "CorrectionCreate": {
         "properties": {
@@ -16334,6 +17257,65 @@
         "additionalProperties": false,
         "type": "object",
         "title": "IdentityChanges"
+      },
+      "Ingredient": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Code"
+          },
+          "display": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Display"
+          },
+          "numerator_value": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,10}|(?=[\\d.]{1,19}0*$)\\d{0,10}\\.\\d{0,8}0*$)",
+            "title": "Numerator Value"
+          },
+          "numerator_unit": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Numerator Unit"
+          },
+          "denominator_value": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,10}|(?=[\\d.]{1,19}0*$)\\d{0,10}\\.\\d{0,8}0*$)",
+            "title": "Denominator Value"
+          },
+          "denominator_unit": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Denominator Unit"
+          },
+          "active_ingredient": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Coding"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "display",
+          "numerator_value",
+          "numerator_unit",
+          "denominator_value",
+          "denominator_unit"
+        ],
+        "title": "Ingredient"
       },
       "InternalCorrectionCreate": {
         "properties": {
@@ -19492,6 +20474,487 @@
         ],
         "title": "PractitionerAvailabilityItem"
       },
+      "Prescribe": {
+        "properties": {
+          "medication_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Medication Uid"
+          },
+          "medication_version": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Medication Version"
+          },
+          "expected_catalogue_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Expected Catalogue Revision"
+          },
+          "dose_value": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000,
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,10}|(?=[\\d.]{1,19}0*$)\\d{0,10}\\.\\d{0,8}0*$)"
+              }
+            ],
+            "title": "Dose Value"
+          },
+          "dose_unit": {
+            "type": "string",
+            "enum": ["tablet", "capsule", "mL"],
+            "title": "Dose Unit"
+          },
+          "route": {
+            "type": "string",
+            "const": "oral",
+            "title": "Route"
+          },
+          "frequency": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Frequency"
+          },
+          "duration_value": {
+            "type": "integer",
+            "maximum": 3650,
+            "exclusiveMinimum": 0,
+            "title": "Duration Value"
+          },
+          "duration_unit": {
+            "type": "string",
+            "enum": ["d", "wk"],
+            "title": "Duration Unit"
+          },
+          "patient_instructions": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Patient Instructions"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "allergy_list_revision": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Allergy List Revision"
+          },
+          "allergy_read_token": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Allergy Read Token"
+          },
+          "allergy_acknowledged": {
+            "type": "boolean",
+            "const": true,
+            "title": "Allergy Acknowledged"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "medication_uid",
+          "medication_version",
+          "expected_catalogue_revision",
+          "dose_value",
+          "dose_unit",
+          "route",
+          "frequency",
+          "duration_value",
+          "duration_unit",
+          "patient_instructions",
+          "allergy_list_revision",
+          "allergy_read_token",
+          "allergy_acknowledged"
+        ],
+        "title": "Prescribe"
+      },
+      "PrescribingContext": {
+        "properties": {
+          "patient_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Uid"
+          },
+          "eligibility": {
+            "$ref": "#/components/schemas/PrescriptionEligibility"
+          },
+          "allergy_summary": {
+            "$ref": "#/components/schemas/AllergySummary"
+          },
+          "allergy_read_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allergy Read Token"
+          },
+          "token_valid_for_seconds": {
+            "type": "integer",
+            "title": "Token Valid For Seconds",
+            "default": 900
+          }
+        },
+        "type": "object",
+        "required": ["patient_uid", "eligibility", "allergy_summary", "allergy_read_token"],
+        "title": "PrescribingContext"
+      },
+      "PrescribingOption": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "display": {
+            "type": "string",
+            "title": "Display"
+          },
+          "system": {
+            "type": "string",
+            "title": "System"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["code", "display", "system"],
+        "title": "PrescribingOption"
+      },
+      "PrescribingOptions": {
+        "properties": {
+          "routes": {
+            "items": {
+              "$ref": "#/components/schemas/PrescribingOption"
+            },
+            "type": "array",
+            "title": "Routes"
+          },
+          "dose_units": {
+            "items": {
+              "$ref": "#/components/schemas/PrescribingOption"
+            },
+            "type": "array",
+            "title": "Dose Units"
+          },
+          "duration_units": {
+            "items": {
+              "$ref": "#/components/schemas/PrescribingOption"
+            },
+            "type": "array",
+            "title": "Duration Units"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["routes", "dose_units", "duration_units"],
+        "title": "PrescribingOptions"
+      },
+      "PrescriptionEligibility": {
+        "properties": {
+          "can_create": {
+            "type": "boolean",
+            "title": "Can Create"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "cancellation_requires_no_administration_confirmation": {
+            "type": "boolean",
+            "title": "Cancellation Requires No Administration Confirmation",
+            "default": true
+          },
+          "credential_verification": {
+            "type": "string",
+            "const": "not_available",
+            "title": "Credential Verification",
+            "default": "not_available"
+          }
+        },
+        "type": "object",
+        "required": ["can_create", "reason"],
+        "title": "PrescriptionEligibility"
+      },
+      "PrescriptionItem": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          },
+          "tenant_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Uid"
+          },
+          "patient_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Uid"
+          },
+          "patient_tenant_link_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Tenant Link Uid"
+          },
+          "source_branch_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Source Branch Uid"
+          },
+          "source_encounter_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Source Encounter Uid"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["prescribed", "cancelled", "entered-in-error"],
+            "title": "Status"
+          },
+          "medication": {
+            "$ref": "#/components/schemas/CatalogueItem"
+          },
+          "dose_value": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Dose Value"
+          },
+          "dose_unit": {
+            "type": "string",
+            "enum": ["tablet", "capsule", "mL"],
+            "title": "Dose Unit"
+          },
+          "route": {
+            "type": "string",
+            "const": "oral",
+            "title": "Route"
+          },
+          "frequency": {
+            "type": "string",
+            "title": "Frequency"
+          },
+          "duration_value": {
+            "type": "integer",
+            "title": "Duration Value"
+          },
+          "duration_unit": {
+            "type": "string",
+            "enum": ["d", "wk"],
+            "title": "Duration Unit"
+          },
+          "patient_instructions": {
+            "type": "string",
+            "title": "Patient Instructions"
+          },
+          "dosage_text": {
+            "type": "string",
+            "title": "Dosage Text"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "prescriber_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Prescriber Uid"
+          },
+          "prescriber_name": {
+            "type": "string",
+            "title": "Prescriber Name"
+          },
+          "authored_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Authored At"
+          },
+          "allergy_list_revision": {
+            "type": "integer",
+            "title": "Allergy List Revision"
+          },
+          "allergy_acknowledged_by_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Allergy Acknowledged By Uid"
+          },
+          "allergy_acknowledged_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Allergy Acknowledged At"
+          },
+          "status_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Reason"
+          },
+          "status_changed_by_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Changed By Uid"
+          },
+          "status_changed_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Changed By Name"
+          },
+          "status_changed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Changed At"
+          },
+          "no_administrations_confirmed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "No Administrations Confirmed"
+          },
+          "allowed_actions": {
+            "items": {
+              "type": "string",
+              "enum": ["cancel", "entered_in_error"]
+            },
+            "type": "array",
+            "title": "Allowed Actions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "uid",
+          "tenant_uid",
+          "patient_uid",
+          "patient_tenant_link_uid",
+          "source_branch_uid",
+          "source_encounter_uid",
+          "revision",
+          "status",
+          "medication",
+          "dose_value",
+          "dose_unit",
+          "route",
+          "frequency",
+          "duration_value",
+          "duration_unit",
+          "patient_instructions",
+          "dosage_text",
+          "notes",
+          "prescriber_uid",
+          "prescriber_name",
+          "authored_at",
+          "allergy_list_revision",
+          "allergy_acknowledged_by_uid",
+          "allergy_acknowledged_at",
+          "status_reason",
+          "status_changed_by_uid",
+          "status_changed_by_name",
+          "status_changed_at",
+          "no_administrations_confirmed",
+          "allowed_actions"
+        ],
+        "title": "PrescriptionItem"
+      },
+      "PrescriptionPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PrescriptionItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "eligibility": {
+            "$ref": "#/components/schemas/PrescriptionEligibility"
+          }
+        },
+        "type": "object",
+        "required": ["items", "eligibility"],
+        "title": "PrescriptionPage"
+      },
+      "PrescriptionResult": {
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/PrescriptionItem"
+          },
+          "replayed": {
+            "type": "boolean",
+            "title": "Replayed",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": ["item"],
+        "title": "PrescriptionResult"
+      },
       "PrimaryDiagnosisRevision": {
         "properties": {
           "expected_revision": {
@@ -20650,6 +22113,58 @@
         "required": ["data", "message", "status"],
         "title": "ServerRespModel[BranchItemWithAdmin, NoneType]"
       },
+      "ServerRespModel_CatalogueItem_NoneType_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CatalogueItem"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "type": "null",
+            "title": "Meta"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[CatalogueItem, NoneType]"
+      },
+      "ServerRespModel_CataloguePage_OffsetPaginationModel_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CataloguePage"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OffsetPaginationModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[CataloguePage, OffsetPaginationModel]"
+      },
       "ServerRespModel_CorrectionPage_NoneType_": {
         "properties": {
           "data": {
@@ -21173,6 +22688,127 @@
         "type": "object",
         "required": ["data", "message", "status"],
         "title": "ServerRespModel[PractitionerAvailabilityItem, NoneType]"
+      },
+      "ServerRespModel_PrescribingContext_NoneType_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PrescribingContext"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "type": "null",
+            "title": "Meta"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[PrescribingContext, NoneType]"
+      },
+      "ServerRespModel_PrescribingOptions_NoneType_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PrescribingOptions"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "type": "null",
+            "title": "Meta"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[PrescribingOptions, NoneType]"
+      },
+      "ServerRespModel_PrescriptionItem_NoneType_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PrescriptionItem"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "type": "null",
+            "title": "Meta"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[PrescriptionItem, NoneType]"
+      },
+      "ServerRespModel_PrescriptionPage_OffsetPaginationModel_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PrescriptionPage"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OffsetPaginationModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[PrescriptionPage, OffsetPaginationModel]"
+      },
+      "ServerRespModel_PrescriptionResult_NoneType_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PrescriptionResult"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "type": "null",
+            "title": "Meta"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[PrescriptionResult, NoneType]"
       },
       "ServerRespModel_TOTPSetupModel_NoneType_": {
         "properties": {

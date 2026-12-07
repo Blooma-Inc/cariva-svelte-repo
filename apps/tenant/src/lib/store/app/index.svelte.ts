@@ -9,6 +9,7 @@ const INIT_IS_LOADING = {
 };
 
 class AppStore {
+	prescriptionModal = $state<PrescriptionContext | null>(null);
 	allergyModal = $state<AllergyContext | null>(null);
 	diagnosisModal = $state<DiagnosisContext | null>(null);
 	clinicalNoteModal = $state<ClinicalNoteContext | null>(null);
@@ -124,6 +125,9 @@ class AppStore {
 	 */
 	toggleModals(modal: TAppModalsAction = {}) {
 		switch (modal.name) {
+			case AppModals.PRESCRIPTION_MODAL:
+				this.prescriptionModal = modal.open ? { ...modal.context } : null;
+				break;
 			case AppModals.ALLERGY_MODAL:
 				this.allergyModal = modal.open ? { ...modal.context } : null;
 				break;
@@ -280,6 +284,7 @@ class AppStore {
 			default:
 				if (!modal.name) {
 					this.diagnosisModal = null;
+					this.prescriptionModal = null;
 					this.allergyModal = null;
 					this.clinicalNoteModal = null;
 					this.vitalsFormModal = null;

@@ -1,0 +1,54 @@
+type PrescriptionCoding = import('zod').infer<
+	typeof import('$lib/validators/prescriptions').PrescriptionCodingSchema
+>;
+type PrescriptionIngredient = import('zod').infer<
+	typeof import('$lib/validators/prescriptions').PrescriptionIngredientSchema
+>;
+type PrescriptionCatalogueItem = import('zod').infer<
+	typeof import('$lib/validators/prescriptions').PrescriptionCatalogueItemSchema
+>;
+type PrescriptionCataloguePage = import('zod').infer<
+	typeof import('$lib/validators/prescriptions').PrescriptionCataloguePageSchema
+>;
+type PrescribingOption = import('zod').infer<
+	typeof import('$lib/validators/prescriptions').PrescribingOptionSchema
+>;
+type PrescribingOptions = import('zod').infer<
+	typeof import('$lib/validators/prescriptions').PrescribingOptionsSchema
+>;
+type PrescriptionEligibility = import('zod').infer<
+	typeof import('$lib/validators/prescriptions').PrescriptionEligibilitySchema
+>;
+type PrescribingContext = import('zod').infer<
+	typeof import('$lib/validators/prescriptions').PrescribingContextSchema
+>;
+type PrescriptionItem = import('zod').infer<
+	typeof import('$lib/validators/prescriptions').PrescriptionItemSchema
+>;
+type PrescriptionPage = import('zod').infer<
+	typeof import('$lib/validators/prescriptions').PrescriptionPageSchema
+>;
+type PrescriptionResult = import('zod').infer<
+	typeof import('$lib/validators/prescriptions').PrescriptionResultSchema
+>;
+
+type PrescriptionScope = DiagnosisScope;
+interface PrescriptionContext extends PrescriptionScope {
+	patientName: string;
+	encounterNo: string;
+	timezone: string;
+	session: string;
+	mode: 'create' | 'cancel' | 'entered_in_error' | 'view';
+	item?: PrescriptionItem;
+}
+type PrescriptionPayload = import('zod').infer<
+	typeof import('$lib/validators/prescriptions').PrescribeSchema
+>;
+type PrescriptionAttempt = { key: string } & (
+	| { operation: 'create'; payload: PrescriptionPayload }
+	| {
+			operation: 'cancel' | 'entered_in_error';
+			item: PrescriptionItem;
+			payload: { expected_revision: number; reason: string; no_administrations_occurred?: true };
+	  }
+);
