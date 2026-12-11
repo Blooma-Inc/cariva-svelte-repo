@@ -1,5 +1,7 @@
 export enum AppModals {
 	PRESCRIPTION_MODAL = 'PRESCRIPTION_MODAL',
+	INVESTIGATION_CARE_MODAL = 'INVESTIGATION_CARE_MODAL',
+	INVESTIGATION_MODAL = 'INVESTIGATION_MODAL',
 	ALLERGY_MODAL = 'ALLERGY_MODAL',
 	CHANGE_PASSWORD_MODAL = 'CHANGE_PASSWORD_MODAL',
 	DIAGNOSIS_MODAL = 'DIAGNOSIS_MODAL',
@@ -43,6 +45,14 @@ export type TAppModalsAction =
 			| { open: true; context: PrescriptionContext }
 			| { open?: false }
 	  ))
+	| ({ name: AppModals.INVESTIGATION_CARE_MODAL } & (
+			| { open: true; context: InvestigationCareContext }
+			| { open?: false }
+	  ))
+	| ({ name: AppModals.INVESTIGATION_MODAL } & (
+			| { open: true; context: InvestigationModalContext }
+			| { open?: false }
+	  ))
 	| ({ name: AppModals.ALLERGY_MODAL } & (
 			| { open: true; context: AllergyContext }
 			| { open?: false }
@@ -80,7 +90,7 @@ export type TAppModalsAction =
 					open: true;
 					branch_uid: string;
 					encounter_uid: string;
-					tab?: 'overview' | 'diagnoses' | 'allergies' | 'prescriptions';
+					tab?: 'overview' | 'diagnoses' | 'allergies' | 'prescriptions' | 'investigations';
 			  }
 			| { open?: false }
 	  ))

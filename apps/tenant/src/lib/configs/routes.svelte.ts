@@ -48,6 +48,18 @@ export class Route<T extends RouteId = RouteId> {
 }
 
 class Routes {
+	LABORATORY = new Route({
+		path: '/(protected)/laboratory',
+		title: 'Laboratory',
+		isProtected: true,
+		requiredPermission: PERMISSIONS.LABORATORY_READ
+	});
+	INVESTIGATIONS = new Route({
+		path: '/(protected)/investigations',
+		title: 'Clinical follow-up',
+		isProtected: true,
+		requiredPermission: PERMISSIONS.INVESTIGATIONS_READ
+	});
 	// auth
 	LOGIN = new Route({
 		path: '/auth/login',

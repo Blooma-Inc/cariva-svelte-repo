@@ -6,6 +6,10 @@
 	const ModalsMap = {
 		[AppModals.PRESCRIPTION_MODAL]: () =>
 			import('$lib/components/prescriptions/prescription-modal.svelte'),
+		[AppModals.INVESTIGATION_CARE_MODAL]: () =>
+			import('$lib/components/investigations/care-modal.svelte'),
+		[AppModals.INVESTIGATION_MODAL]: () =>
+			import('$lib/components/investigations/order-modal.svelte'),
 		[AppModals.ALLERGY_MODAL]: () => import('$lib/components/allergies/allergy-modal.svelte'),
 		[AppModals.CHANGE_PASSWORD_MODAL]: () =>
 			import('$lib/components/modals/change-password-modal.svelte'),

@@ -2,6 +2,7 @@ import CalendarDaysIcon from '@lucide/svelte/icons/calendar-days';
 import BellDotIcon from '@lucide/svelte/icons/bell-dot';
 import LayoutDashboardIcon from '@lucide/svelte/icons/layout-dashboard';
 import SettingsIcon from '@lucide/svelte/icons/settings';
+import { PERMISSIONS } from './permissions';
 import ROUTES from './routes.svelte';
 import UserRoundPenIcon from '@lucide/svelte/icons/user-round-pen';
 import LogsIcon from '@lucide/svelte/icons/logs';
@@ -12,6 +13,18 @@ import StethoscopeIcon from '@lucide/svelte/icons/stethoscope';
 import BedDoubleIcon from '@lucide/svelte/icons/bed-double';
 
 const ALL_MENU_ITEMS: MenuItem[] = [
+	{
+		title: ROUTES.LABORATORY.title,
+		url: ROUTES.LABORATORY.resolve(),
+		requiredPermission: PERMISSIONS.LABORATORY_READ,
+		icon: StethoscopeIcon
+	},
+	{
+		title: ROUTES.INVESTIGATIONS.title,
+		url: ROUTES.INVESTIGATIONS.resolve(),
+		requiredPermission: PERMISSIONS.INVESTIGATIONS_READ,
+		icon: StethoscopeIcon
+	},
 	{
 		title: ROUTES.DASHBOARD.title,
 		url: ROUTES.DASHBOARD.resolve(),
@@ -73,6 +86,18 @@ const ALL_MENU_ITEMS: MenuItem[] = [
 
 export function getMenuForUser(permissions: Array<string>): MenuItem[] {
 	return ALL_MENU_ITEMS.filter((item) => {
+		if (
+			item.url === ROUTES.LABORATORY.resolve() &&
+			![PERMISSIONS.PATIENTS_READ, PERMISSIONS.INVESTIGATIONS_READ].every((permission) =>
+				permissions.includes(permission)
+			)
+		)
+			return false;
+		if (
+			item.url === ROUTES.INVESTIGATIONS.resolve() &&
+			!permissions.includes(PERMISSIONS.PATIENTS_READ)
+		)
+			return false;
 		if (item.requiredPermission) {
 			return permissions.includes(item.requiredPermission);
 		}

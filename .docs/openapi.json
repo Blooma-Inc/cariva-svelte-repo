@@ -89,7 +89,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ServerRespModel_CataloguePage_OffsetPaginationModel_"
+                  "$ref": "#/components/schemas/app__schemas__base__ServerRespModel_CataloguePage_OffsetPaginationModel___1"
                 }
               }
             }
@@ -185,7 +185,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ServerRespModel_CatalogueItem_NoneType_"
+                  "$ref": "#/components/schemas/app__schemas__base__ServerRespModel_CatalogueItem_NoneType___1"
                 }
               }
             }
@@ -736,6 +736,2188 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/investigation-catalogue": {
+      "get": {
+        "tags": ["investigations"],
+        "summary": "Catalogue",
+        "description": "Requires `investigations.read`. Searches shared laboratory definitions with the current tenant offering configuration by literal display text, local code, or linked LOINC code/display. All supplied permissions are required; no selected branch or branches.manage grant is required. q is omitted/blank to browse, otherwise 2–200 characters; limit=20 (1–100), offset=0. Sorts display, code, UID ascending. Only active, tenant-enabled offerings are selectable by default; selectable_only=false also browses unconfigured/disabled/retired shared definitions. ready=false means no enabled offering is available, not a failed database read. Units and specimen/result constraints are supplied by the facility; approval metadata is an import attestation, not independently verified credentials. Linked LOINC coding retains source release/checksum provenance separately from local test identity. Development fixtures expose experimental=true and development_fixture provenance in approval; they are excluded outside development, staging and test environments. No inferred reference ranges, result-component mappings, clinical recommendations or ordering capability.",
+        "operationId": "catalogue_api_v1_investigation_catalogue_get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "selectable_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Selectable Only"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/app__schemas__base__ServerRespModel_CataloguePage_OffsetPaginationModel___2"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: invalid query parameters."
+          },
+          "403": {
+            "description": "FORBIDDEN: investigations.read is missing."
+          },
+          "404": {
+            "description": "NOT_FOUND: definition missing or outside the current tenant."
+          },
+          "4XX": {
+            "description": "Other client errors use Cariva error responses; request validation uses HTTP 400."
+          }
+        }
+      }
+    },
+    "/api/v1/investigation-catalogue/{test_uid}": {
+      "get": {
+        "tags": ["investigations"],
+        "summary": "Definition",
+        "description": "Requires `investigations.read`. Returns the current version and selection state of an exact test/panel with tenant selection state, including disabled/unconfigured shared tests and legacy local entries. No branch permission is required. Preserves facility-supplied specimen requirements, typed components, permitted units and approval provenance. Shared uid is global; availability_uid and configuration/version approval are tenant-specific. Global definitions and tenant configurations are separately versioned; local offerings pin a reference version. is_selectable requires active shared definition and an enabled offering. Legacy private definitions remain tenant-scoped and use is_shared=false. A catalogue UID is not an order/result UID. Development fixtures retain test-only provenance and are unavailable outside development, staging and test.",
+        "operationId": "definition_api_v1_investigation_catalogue__test_uid__get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "test_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Test Uid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/app__schemas__base__ServerRespModel_CatalogueItem_NoneType___2"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: invalid query parameters."
+          },
+          "403": {
+            "description": "FORBIDDEN: investigations.read is missing."
+          },
+          "404": {
+            "description": "NOT_FOUND: definition missing or outside the current tenant."
+          },
+          "4XX": {
+            "description": "Other client errors use Cariva error responses; request validation uses HTTP 400."
+          }
+        }
+      }
+    },
+    "/api/v1/encounters/branch/{branch_uid}/{encounter_uid}/investigations": {
+      "get": {
+        "tags": ["investigations"],
+        "summary": "Encounter Orders",
+        "description": "Requires `encounters.read` AND `investigations.read`. Lists all encounter order states with immutable test snapshots, minimal patient attribution, current actions/blocking reasons and creation eligibility. All listed grants are required. Readable after closure; permission/assignment does not require primary practitioner status. Sorts ordered_at DESC, UID DESC. No reports or result drafts are returned. Operational branch access requires `branches.manage` additionally when the token branch differs or is absent. That grant does not replace eligible current role, active staff, active source branch and active branch assignment.",
+        "operationId": "encounter_orders_api_v1_encounters_branch__branch_uid___encounter_uid__investigations_get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          },
+          {
+            "name": "encounter_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Encounter Uid"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": ["ordered", "accepted", "completed", "cancelled", "not_performed"],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "priority",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": ["routine", "urgent"],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Priority"
+            }
+          },
+          {
+            "name": "source_branch_uid",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source Branch Uid"
+            }
+          },
+          {
+            "name": "patient_uid",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Patient Uid"
+            }
+          },
+          {
+            "name": "test_uid",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Test Uid"
+            }
+          },
+          {
+            "name": "requester_uid",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Requester Uid"
+            }
+          },
+          {
+            "name": "ordered_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ordered From"
+            }
+          },
+          {
+            "name": "ordered_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ordered To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_OrderPage_OffsetPaginationModel_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR; INVESTIGATION_TEST_UNAVAILABLE; INVESTIGATION_SPECIMEN_MISMATCH; INVESTIGATION_SPECIMEN_TIME; INVESTIGATION_SPECIMEN_REQUIRED."
+          },
+          "403": {
+            "description": "FORBIDDEN; INVESTIGATION_ACTOR_INELIGIBLE: missing permissions, current eligible role or active source-branch assignment."
+          },
+          "404": {
+            "description": "NOT_FOUND: inaccessible tenant/patient/branch/encounter/order."
+          },
+          "409": {
+            "description": "INVESTIGATION_ENCOUNTER_CLOSED; INVESTIGATION_CATALOGUE_CHANGED; INVESTIGATION_REVISION_CONFLICT; INVESTIGATION_REPLACEMENT_INVALID; IDEMPOTENCY_KEY_REUSED; invalid current action/state."
+          },
+          "4XX": {
+            "description": "Other client errors use Cariva error responses; request validation uses HTTP 400."
+          }
+        }
+      },
+      "post": {
+        "tags": ["investigations"],
+        "summary": "Create Order",
+        "description": "Requires `patients.read` AND `encounters.read` AND `investigations.read` AND `investigations.create`. All listed grants are required. Creates one test/panel order during an in_progress encounter, serialized against closure. Requires clinical eligibility. Revalidates active reference/version/catalogue revision and tenant offering revision under a lock and snapshots the resolved definition/provenance. Shared tests require expected_availability_revision in addition to expected_catalogue_revision; legacy requests may omit the availability token. Indication is nonblank up to 2000 characters; priority is routine or urgent without a notification/SLA promise. Optional replacement must reference the same tenant/patient/test and a cancelled/not-performed order. Server derives requester/patient/branch. No on-behalf-of fields or free-text tests. Operational branch access requires `branches.manage` additionally when the token branch differs or is absent. That grant does not replace eligible current role, active staff, active source branch and active branch assignment.  Requires a UUID Idempotency-Key retained indefinitely per tenant/actor across investigation operations and contexts. Exact retries reauthorize and revalidate active branch/role eligibility, then replay the original receipt with replayed=true and no actions, even after later transitions or encounter closure. Changed payload/context conflicts. Refresh detail after a receipt. State, specimen and audit receipt commit atomically. Clinical roles are psychiatrist, medical_officer, psychologist and nurse; laboratory role is lab_technician. Permissions remain separate from role eligibility; credentials are not independently verified.",
+        "operationId": "create_order_api_v1_encounters_branch__branch_uid___encounter_uid__investigations_post",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          },
+          {
+            "name": "encounter_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Encounter Uid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrder"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_OrderResult_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR; INVESTIGATION_TEST_UNAVAILABLE; INVESTIGATION_SPECIMEN_MISMATCH; INVESTIGATION_SPECIMEN_TIME; INVESTIGATION_SPECIMEN_REQUIRED."
+          },
+          "403": {
+            "description": "FORBIDDEN; INVESTIGATION_ACTOR_INELIGIBLE: missing permissions, current eligible role or active source-branch assignment."
+          },
+          "404": {
+            "description": "NOT_FOUND: inaccessible tenant/patient/branch/encounter/order."
+          },
+          "409": {
+            "description": "INVESTIGATION_ENCOUNTER_CLOSED; INVESTIGATION_CATALOGUE_CHANGED; INVESTIGATION_REVISION_CONFLICT; INVESTIGATION_REPLACEMENT_INVALID; IDEMPOTENCY_KEY_REUSED; invalid current action/state."
+          },
+          "4XX": {
+            "description": "Other client errors use Cariva error responses; request validation uses HTTP 400."
+          }
+        }
+      }
+    },
+    "/api/v1/patients/{patient_uid}/investigations": {
+      "get": {
+        "tags": ["investigations"],
+        "summary": "Patient Orders",
+        "description": "Requires `patients.read` AND `investigations.read`. Both grants are required. Reads authorized patient orders across this tenant without a selected branch, branches.manage or other clinical-category grants. Patient, source branch, test, requester, state, priority and dates narrow results without granting access. Literal q searches patient/name/number, order number and saved test text/code. Date range is offset-aware ordered_from inclusive, ordered_to exclusive; both bounds require from < to. limit=20 (1–100), offset=0; sorts ordered_at DESC, UID DESC. Current actions still require operational access/eligibility. Filters and active patient-link checks apply before counts/pagination. No result drafts or other categories.",
+        "operationId": "patient_orders_api_v1_patients__patient_uid__investigations_get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Patient Uid"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": ["ordered", "accepted", "completed", "cancelled", "not_performed"],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "priority",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": ["routine", "urgent"],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Priority"
+            }
+          },
+          {
+            "name": "source_branch_uid",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source Branch Uid"
+            }
+          },
+          {
+            "name": "patient_uid",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Patient Uid"
+            }
+          },
+          {
+            "name": "test_uid",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Test Uid"
+            }
+          },
+          {
+            "name": "requester_uid",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Requester Uid"
+            }
+          },
+          {
+            "name": "ordered_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ordered From"
+            }
+          },
+          {
+            "name": "ordered_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ordered To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_OrderPage_OffsetPaginationModel_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR; INVESTIGATION_TEST_UNAVAILABLE; INVESTIGATION_SPECIMEN_MISMATCH; INVESTIGATION_SPECIMEN_TIME; INVESTIGATION_SPECIMEN_REQUIRED."
+          },
+          "403": {
+            "description": "FORBIDDEN; INVESTIGATION_ACTOR_INELIGIBLE: missing permissions, current eligible role or active source-branch assignment."
+          },
+          "404": {
+            "description": "NOT_FOUND: inaccessible tenant/patient/branch/encounter/order."
+          },
+          "409": {
+            "description": "INVESTIGATION_ENCOUNTER_CLOSED; INVESTIGATION_CATALOGUE_CHANGED; INVESTIGATION_REVISION_CONFLICT; INVESTIGATION_REPLACEMENT_INVALID; IDEMPOTENCY_KEY_REUSED; invalid current action/state."
+          },
+          "4XX": {
+            "description": "Other client errors use Cariva error responses; request validation uses HTTP 400."
+          }
+        }
+      }
+    },
+    "/api/v1/laboratory/branch/{branch_uid}/orders": {
+      "get": {
+        "tags": ["investigations"],
+        "summary": "Laboratory Orders",
+        "description": "Requires `patients.read` AND `investigations.read` AND `laboratory.read`. All grants are required. Requires current laboratory-role eligibility and active source-branch assignment. Returns the branch processing queue, including pending work after encounter closure. Defaults to pending, unreviewed, unresolved and correction-pending work; include_terminal=true includes terminal orders, and an explicit status overrides that default. Urgent orders sort first, then ordered_at ASC, UID ASC. Literal q, status, priority, patient/test/requester and offset-aware [ordered_from, ordered_to) filters use the same filtered counts. No report drafts. Operational branch access requires `branches.manage` additionally when the token branch differs or is absent. That grant does not replace eligible current role, active staff, active source branch and active branch assignment.",
+        "operationId": "laboratory_orders_api_v1_laboratory_branch__branch_uid__orders_get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": ["ordered", "accepted", "completed", "cancelled", "not_performed"],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "priority",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": ["routine", "urgent"],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Priority"
+            }
+          },
+          {
+            "name": "source_branch_uid",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source Branch Uid"
+            }
+          },
+          {
+            "name": "patient_uid",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Patient Uid"
+            }
+          },
+          {
+            "name": "test_uid",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Test Uid"
+            }
+          },
+          {
+            "name": "requester_uid",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Requester Uid"
+            }
+          },
+          {
+            "name": "ordered_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ordered From"
+            }
+          },
+          {
+            "name": "ordered_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ordered To"
+            }
+          },
+          {
+            "name": "include_terminal",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Terminal"
+            }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": ["follow_up", "pending", "unreviewed", "unresolved", "critical", "all"],
+              "type": "string",
+              "default": "follow_up",
+              "title": "View"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_OrderPage_OffsetPaginationModel_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR; INVESTIGATION_TEST_UNAVAILABLE; INVESTIGATION_SPECIMEN_MISMATCH; INVESTIGATION_SPECIMEN_TIME; INVESTIGATION_SPECIMEN_REQUIRED."
+          },
+          "403": {
+            "description": "FORBIDDEN; INVESTIGATION_ACTOR_INELIGIBLE: missing permissions, current eligible role or active source-branch assignment."
+          },
+          "404": {
+            "description": "NOT_FOUND: inaccessible tenant/patient/branch/encounter/order."
+          },
+          "409": {
+            "description": "INVESTIGATION_ENCOUNTER_CLOSED; INVESTIGATION_CATALOGUE_CHANGED; INVESTIGATION_REVISION_CONFLICT; INVESTIGATION_REPLACEMENT_INVALID; IDEMPOTENCY_KEY_REUSED; invalid current action/state."
+          },
+          "4XX": {
+            "description": "Other client errors use Cariva error responses; request validation uses HTTP 400."
+          }
+        }
+      }
+    },
+    "/api/v1/investigations/branch/{branch_uid}/worklist": {
+      "get": {
+        "tags": ["investigations"],
+        "summary": "Clinical Worklist",
+        "description": "Requires `patients.read` AND `investigations.read`. Both grants are required. Requires clinical-role eligibility and active branch assignment, without a laboratory grant. Lists the branch's pending orders after encounter closure; optional requester filter is not an author-only rule. Defaults to follow_up (pending, unreviewed, unresolved or correction pending); include_terminal=true includes terminal orders, explicit status overrides that default. Urgent first, then ordered_at ASC, UID ASC. Supports literal q and the laboratory queue's filters/pagination. Views pending, unreviewed, unresolved, critical and all narrow follow-up work. Critical is explicitly reported; no notification is implied. Operational branch access requires `branches.manage` additionally when the token branch differs or is absent. That grant does not replace eligible current role, active staff, active source branch and active branch assignment.",
+        "operationId": "clinical_worklist_api_v1_investigations_branch__branch_uid__worklist_get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": ["ordered", "accepted", "completed", "cancelled", "not_performed"],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "priority",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": ["routine", "urgent"],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Priority"
+            }
+          },
+          {
+            "name": "source_branch_uid",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source Branch Uid"
+            }
+          },
+          {
+            "name": "patient_uid",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Patient Uid"
+            }
+          },
+          {
+            "name": "test_uid",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Test Uid"
+            }
+          },
+          {
+            "name": "requester_uid",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Requester Uid"
+            }
+          },
+          {
+            "name": "ordered_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ordered From"
+            }
+          },
+          {
+            "name": "ordered_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ordered To"
+            }
+          },
+          {
+            "name": "include_terminal",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Terminal"
+            }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": ["follow_up", "pending", "unreviewed", "unresolved", "critical", "all"],
+              "type": "string",
+              "default": "follow_up",
+              "title": "View"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_OrderPage_OffsetPaginationModel_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR; INVESTIGATION_TEST_UNAVAILABLE; INVESTIGATION_SPECIMEN_MISMATCH; INVESTIGATION_SPECIMEN_TIME; INVESTIGATION_SPECIMEN_REQUIRED."
+          },
+          "403": {
+            "description": "FORBIDDEN; INVESTIGATION_ACTOR_INELIGIBLE: missing permissions, current eligible role or active source-branch assignment."
+          },
+          "404": {
+            "description": "NOT_FOUND: inaccessible tenant/patient/branch/encounter/order."
+          },
+          "409": {
+            "description": "INVESTIGATION_ENCOUNTER_CLOSED; INVESTIGATION_CATALOGUE_CHANGED; INVESTIGATION_REVISION_CONFLICT; INVESTIGATION_REPLACEMENT_INVALID; IDEMPOTENCY_KEY_REUSED; invalid current action/state."
+          },
+          "4XX": {
+            "description": "Other client errors use Cariva error responses; request validation uses HTTP 400."
+          }
+        }
+      }
+    },
+    "/api/v1/investigations/{order_uid}": {
+      "get": {
+        "tags": ["investigations"],
+        "summary": "Order Detail",
+        "description": "Requires `patients.read` AND `investigations.read`. Both grants are required. Gets an exact current order within the authorized tenant and active patient link, with saved test/specimen/actor provenance. No branch selection is needed to read. Actions remain conditional on source-branch access and eligibility. No report values, draft content, implied normal result or treatment/notification assertion.",
+        "operationId": "order_detail_api_v1_investigations__order_uid__get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Uid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_OrderItem_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR; INVESTIGATION_TEST_UNAVAILABLE; INVESTIGATION_SPECIMEN_MISMATCH; INVESTIGATION_SPECIMEN_TIME; INVESTIGATION_SPECIMEN_REQUIRED."
+          },
+          "403": {
+            "description": "FORBIDDEN; INVESTIGATION_ACTOR_INELIGIBLE: missing permissions, current eligible role or active source-branch assignment."
+          },
+          "404": {
+            "description": "NOT_FOUND: inaccessible tenant/patient/branch/encounter/order."
+          },
+          "409": {
+            "description": "INVESTIGATION_ENCOUNTER_CLOSED; INVESTIGATION_CATALOGUE_CHANGED; INVESTIGATION_REVISION_CONFLICT; INVESTIGATION_REPLACEMENT_INVALID; IDEMPOTENCY_KEY_REUSED; invalid current action/state."
+          },
+          "4XX": {
+            "description": "Other client errors use Cariva error responses; request validation uses HTTP 400."
+          }
+        }
+      }
+    },
+    "/api/v1/investigations/{order_uid}/history": {
+      "get": {
+        "tags": ["investigations"],
+        "summary": "Order History",
+        "description": "Requires `patients.read` AND `investigations.read`. Both grants are required. Reads append-only order workflow snapshots and attributed events for an authorized tenant/patient order. Revision DESC, UID DESC; limit=20 (1–100), offset=0. Historical snapshots expose no current actions. Private draft events require an eligible laboratory role, source-branch access and any of laboratory.results_record, laboratory.results_release or laboratory.results_correct. Bodies are read separately through reports.",
+        "operationId": "order_history_api_v1_investigations__order_uid__history_get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Uid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_list_OrderHistoryItem__OffsetPaginationModel_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR; INVESTIGATION_TEST_UNAVAILABLE; INVESTIGATION_SPECIMEN_MISMATCH; INVESTIGATION_SPECIMEN_TIME; INVESTIGATION_SPECIMEN_REQUIRED."
+          },
+          "403": {
+            "description": "FORBIDDEN; INVESTIGATION_ACTOR_INELIGIBLE: missing permissions, current eligible role or active source-branch assignment."
+          },
+          "404": {
+            "description": "NOT_FOUND: inaccessible tenant/patient/branch/encounter/order."
+          },
+          "409": {
+            "description": "INVESTIGATION_ENCOUNTER_CLOSED; INVESTIGATION_CATALOGUE_CHANGED; INVESTIGATION_REVISION_CONFLICT; INVESTIGATION_REPLACEMENT_INVALID; IDEMPOTENCY_KEY_REUSED; invalid current action/state."
+          },
+          "4XX": {
+            "description": "Other client errors use Cariva error responses; request validation uses HTTP 400."
+          }
+        }
+      }
+    },
+    "/api/v1/investigations/{order_uid}/accept": {
+      "post": {
+        "tags": ["investigations"],
+        "summary": "Accept Order",
+        "description": "Requires `patients.read` AND `investigations.read` AND `laboratory.process`. All grants are required. Accepts an ordered investigation with expected_revision and eligible laboratory staff. Competing acceptance and cancellation serialize on the order. Available after encounter closure; does not reopen the encounter. Operational branch access requires `branches.manage` additionally when the token branch differs or is absent. That grant does not replace eligible current role, active staff, active source branch and active branch assignment.  Requires a UUID Idempotency-Key retained indefinitely per tenant/actor across investigation operations and contexts. Exact retries reauthorize and revalidate active branch/role eligibility, then replay the original receipt with replayed=true and no actions, even after later transitions or encounter closure. Changed payload/context conflicts. Refresh detail after a receipt. State, specimen and audit receipt commit atomically. Clinical roles are psychiatrist, medical_officer, psychologist and nurse; laboratory role is lab_technician. Permissions remain separate from role eligibility; credentials are not independently verified.",
+        "operationId": "accept_order_api_v1_investigations__order_uid__accept_post",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Uid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderRevision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_OrderResult_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR; INVESTIGATION_TEST_UNAVAILABLE; INVESTIGATION_SPECIMEN_MISMATCH; INVESTIGATION_SPECIMEN_TIME; INVESTIGATION_SPECIMEN_REQUIRED."
+          },
+          "403": {
+            "description": "FORBIDDEN; INVESTIGATION_ACTOR_INELIGIBLE: missing permissions, current eligible role or active source-branch assignment."
+          },
+          "404": {
+            "description": "NOT_FOUND: inaccessible tenant/patient/branch/encounter/order."
+          },
+          "409": {
+            "description": "INVESTIGATION_ENCOUNTER_CLOSED; INVESTIGATION_CATALOGUE_CHANGED; INVESTIGATION_REVISION_CONFLICT; INVESTIGATION_REPLACEMENT_INVALID; IDEMPOTENCY_KEY_REUSED; invalid current action/state."
+          },
+          "4XX": {
+            "description": "Other client errors use Cariva error responses; request validation uses HTTP 400."
+          }
+        }
+      }
+    },
+    "/api/v1/investigations/{order_uid}/specimens": {
+      "post": {
+        "tags": ["investigations"],
+        "summary": "Collect Specimen",
+        "description": "Requires `patients.read` AND `investigations.read` AND `laboratory.process`. All grants are required. Records one immutable specimen for an accepted collection-required order with expected_revision. Requires eligible laboratory staff and explicit collected_by_self=true; no other collector is inferred. Type must come from the saved test snapshot. Collection must have an offset, be at/after order time and not in the future. Optional notes max 2000 characters; blank normalizes to null. Does not complete the test. Historical self-recording is permitted in these bounds; credentials/membership at collection time are not independently verified. Available after encounter closure. Operational branch access requires `branches.manage` additionally when the token branch differs or is absent. That grant does not replace eligible current role, active staff, active source branch and active branch assignment.  Requires a UUID Idempotency-Key retained indefinitely per tenant/actor across investigation operations and contexts. Exact retries reauthorize and revalidate active branch/role eligibility, then replay the original receipt with replayed=true and no actions, even after later transitions or encounter closure. Changed payload/context conflicts. Refresh detail after a receipt. State, specimen and audit receipt commit atomically. Clinical roles are psychiatrist, medical_officer, psychologist and nurse; laboratory role is lab_technician. Permissions remain separate from role eligibility; credentials are not independently verified.",
+        "operationId": "collect_specimen_api_v1_investigations__order_uid__specimens_post",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Uid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollectSpecimen"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_OrderResult_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR; INVESTIGATION_TEST_UNAVAILABLE; INVESTIGATION_SPECIMEN_MISMATCH; INVESTIGATION_SPECIMEN_TIME; INVESTIGATION_SPECIMEN_REQUIRED."
+          },
+          "403": {
+            "description": "FORBIDDEN; INVESTIGATION_ACTOR_INELIGIBLE: missing permissions, current eligible role or active source-branch assignment."
+          },
+          "404": {
+            "description": "NOT_FOUND: inaccessible tenant/patient/branch/encounter/order."
+          },
+          "409": {
+            "description": "INVESTIGATION_ENCOUNTER_CLOSED; INVESTIGATION_CATALOGUE_CHANGED; INVESTIGATION_REVISION_CONFLICT; INVESTIGATION_REPLACEMENT_INVALID; IDEMPOTENCY_KEY_REUSED; invalid current action/state."
+          },
+          "4XX": {
+            "description": "Other client errors use Cariva error responses; request validation uses HTTP 400."
+          }
+        }
+      }
+    },
+    "/api/v1/investigations/{order_uid}/cancel": {
+      "post": {
+        "tags": ["investigations"],
+        "summary": "Cancel Order",
+        "description": "Requires `patients.read` AND `investigations.read` AND `investigations.cancel`. All grants are required. Requires clinical eligibility, expected_revision and a nonblank reason up to 2000 characters. Withdraws an unaccepted ordered test without specimen/results. Accepted work requires laboratory not-performed resolution. Available after encounter closure; preserves original content and reason/actor/time. Operational branch access requires `branches.manage` additionally when the token branch differs or is absent. That grant does not replace eligible current role, active staff, active source branch and active branch assignment.  Requires a UUID Idempotency-Key retained indefinitely per tenant/actor across investigation operations and contexts. Exact retries reauthorize and revalidate active branch/role eligibility, then replay the original receipt with replayed=true and no actions, even after later transitions or encounter closure. Changed payload/context conflicts. Refresh detail after a receipt. State, specimen and audit receipt commit atomically. Clinical roles are psychiatrist, medical_officer, psychologist and nurse; laboratory role is lab_technician. Permissions remain separate from role eligibility; credentials are not independently verified.",
+        "operationId": "cancel_order_api_v1_investigations__order_uid__cancel_post",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Uid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelOrder"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_OrderResult_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR; INVESTIGATION_TEST_UNAVAILABLE; INVESTIGATION_SPECIMEN_MISMATCH; INVESTIGATION_SPECIMEN_TIME; INVESTIGATION_SPECIMEN_REQUIRED."
+          },
+          "403": {
+            "description": "FORBIDDEN; INVESTIGATION_ACTOR_INELIGIBLE: missing permissions, current eligible role or active source-branch assignment."
+          },
+          "404": {
+            "description": "NOT_FOUND: inaccessible tenant/patient/branch/encounter/order."
+          },
+          "409": {
+            "description": "INVESTIGATION_ENCOUNTER_CLOSED; INVESTIGATION_CATALOGUE_CHANGED; INVESTIGATION_REVISION_CONFLICT; INVESTIGATION_REPLACEMENT_INVALID; IDEMPOTENCY_KEY_REUSED; invalid current action/state."
+          },
+          "4XX": {
+            "description": "Other client errors use Cariva error responses; request validation uses HTTP 400."
+          }
+        }
+      }
+    },
+    "/api/v1/investigations/{order_uid}/not-performed": {
+      "post": {
+        "tags": ["investigations"],
+        "summary": "Not Performed",
+        "description": "Requires `patients.read` AND `investigations.read` AND `laboratory.process`. All grants are required. Requires laboratory eligibility, expected_revision, reason up to 2000 characters and kind unable_to_perform or specimen_rejected. Closes an ordered/accepted test as not_performed; rejecting a specimen requires its existing collection record, retained as unsatisfactory. Recollection needs a linked replacement order. Available after closure; does not assert a normal/negative result or create a diagnostic report. Operational branch access requires `branches.manage` additionally when the token branch differs or is absent. That grant does not replace eligible current role, active staff, active source branch and active branch assignment.  Requires a UUID Idempotency-Key retained indefinitely per tenant/actor across investigation operations and contexts. Exact retries reauthorize and revalidate active branch/role eligibility, then replay the original receipt with replayed=true and no actions, even after later transitions or encounter closure. Changed payload/context conflicts. Refresh detail after a receipt. State, specimen and audit receipt commit atomically. Clinical roles are psychiatrist, medical_officer, psychologist and nurse; laboratory role is lab_technician. Permissions remain separate from role eligibility; credentials are not independently verified.",
+        "operationId": "not_performed_api_v1_investigations__order_uid__not_performed_post",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Uid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotPerformed"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_OrderResult_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR; INVESTIGATION_TEST_UNAVAILABLE; INVESTIGATION_SPECIMEN_MISMATCH; INVESTIGATION_SPECIMEN_TIME; INVESTIGATION_SPECIMEN_REQUIRED."
+          },
+          "403": {
+            "description": "FORBIDDEN; INVESTIGATION_ACTOR_INELIGIBLE: missing permissions, current eligible role or active source-branch assignment."
+          },
+          "404": {
+            "description": "NOT_FOUND: inaccessible tenant/patient/branch/encounter/order."
+          },
+          "409": {
+            "description": "INVESTIGATION_ENCOUNTER_CLOSED; INVESTIGATION_CATALOGUE_CHANGED; INVESTIGATION_REVISION_CONFLICT; INVESTIGATION_REPLACEMENT_INVALID; IDEMPOTENCY_KEY_REUSED; invalid current action/state."
+          },
+          "4XX": {
+            "description": "Other client errors use Cariva error responses; request validation uses HTTP 400."
+          }
+        }
+      }
+    },
+    "/api/v1/investigations/{order_uid}/reports": {
+      "get": {
+        "tags": ["investigation reports"],
+        "summary": "Reports",
+        "description": "Requires `patients.read` AND `investigations.read`. Both grants are required. Lists retained report versions newest first, version DESC then UID DESC; limit=20 (1–100), offset=0.  Released versions are tenant/patient-readable without selecting a branch. Unreleased drafts and abandoned drafts require current laboratory eligibility, operational source-branch access and at least one of `laboratory.results_record`, `laboratory.results_release` or `laboratory.results_correct`. Visibility filters apply before pagination/counts; inaccessible exact report identifiers return 404. No inferred normal values.",
+        "operationId": "reports_api_v1_investigations__order_uid__reports_get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Uid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_list_ReportItem__OffsetPaginationModel_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR; INVALID_INVESTIGATION_RESULT; INVALID_LABORATORY_PERFORMER."
+          },
+          "403": {
+            "description": "FORBIDDEN; INVESTIGATION_ACTOR_INELIGIBLE: permission or active branch eligibility denied."
+          },
+          "404": {
+            "description": "NOT_FOUND: inaccessible order/report, including private drafts."
+          },
+          "409": {
+            "description": "INVESTIGATION_REVISION_CONFLICT; INVESTIGATION_REPORT_REVISION_CONFLICT; INVESTIGATION_RESULT_STATE; REPORT_DRAFT_EXISTS; REPORT_IMMUTABLE; REPORT_NOT_CURRENT; REPORT_ALREADY_REVIEWED; IDEMPOTENCY_KEY_REUSED."
+          },
+          "4XX": {
+            "description": "Other client errors use Cariva error responses; request validation uses HTTP 400."
+          }
+        }
+      },
+      "post": {
+        "tags": ["investigation reports"],
+        "summary": "Create Report",
+        "description": "Requires `patients.read` AND `investigations.read` AND `laboratory.results_record`. All grants are required. Saves a private partial draft for an accepted order. Explicit performer, performance time and internal-branch attestation are required. Values use the immutable ordered definition; no catalogue changes or invented ranges. Requires current laboratory eligibility. Remains available after encounter closure. Expected order and (when targeting a report) report revisions prevent stale writes. Operational branch access requires `branches.manage` additionally when the token branch differs or is absent. That grant does not replace eligible current role, active staff, active source branch and active branch assignment.  Requires a UUID Idempotency-Key retained indefinitely per tenant/actor across investigation operations and contexts. Exact retries reauthorize and revalidate active branch/role eligibility, then replay the original receipt with replayed=true and no actions, even after later transitions or encounter closure. Changed payload/context conflicts. Refresh detail after a receipt. State, specimen and audit receipt commit atomically. Clinical roles are psychiatrist, medical_officer, psychologist and nurse; laboratory role is lab_technician. Permissions remain separate from role eligibility; credentials are not independently verified.",
+        "operationId": "create_report_api_v1_investigations__order_uid__reports_post",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Uid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReport"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_ReportResult_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR; INVALID_INVESTIGATION_RESULT; INVALID_LABORATORY_PERFORMER."
+          },
+          "403": {
+            "description": "FORBIDDEN; INVESTIGATION_ACTOR_INELIGIBLE: permission or active branch eligibility denied."
+          },
+          "404": {
+            "description": "NOT_FOUND: inaccessible order/report, including private drafts."
+          },
+          "409": {
+            "description": "INVESTIGATION_REVISION_CONFLICT; INVESTIGATION_REPORT_REVISION_CONFLICT; INVESTIGATION_RESULT_STATE; REPORT_DRAFT_EXISTS; REPORT_IMMUTABLE; REPORT_NOT_CURRENT; REPORT_ALREADY_REVIEWED; IDEMPOTENCY_KEY_REUSED."
+          },
+          "4XX": {
+            "description": "Other client errors use Cariva error responses; request validation uses HTTP 400."
+          }
+        }
+      }
+    },
+    "/api/v1/investigations/{order_uid}/reports/{report_uid}": {
+      "get": {
+        "tags": ["investigation reports"],
+        "summary": "Report Detail",
+        "description": "Requires `patients.read` AND `investigations.read`. Both grants are required. Reads an exact retained report with typed component values, supplied ranges or explicit unavailable range, performer, recorder, release provenance, correction lineage and version-specific reviews.  Released versions are tenant/patient-readable without selecting a branch. Unreleased drafts and abandoned drafts require current laboratory eligibility, operational source-branch access and at least one of `laboratory.results_record`, `laboratory.results_release` or `laboratory.results_correct`. Visibility filters apply before pagination/counts; inaccessible exact report identifiers return 404. No inferred normal values.",
+        "operationId": "report_detail_api_v1_investigations__order_uid__reports__report_uid__get",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Uid"
+            }
+          },
+          {
+            "name": "report_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Report Uid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_ReportItem_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR; INVALID_INVESTIGATION_RESULT; INVALID_LABORATORY_PERFORMER."
+          },
+          "403": {
+            "description": "FORBIDDEN; INVESTIGATION_ACTOR_INELIGIBLE: permission or active branch eligibility denied."
+          },
+          "404": {
+            "description": "NOT_FOUND: inaccessible order/report, including private drafts."
+          },
+          "409": {
+            "description": "INVESTIGATION_REVISION_CONFLICT; INVESTIGATION_REPORT_REVISION_CONFLICT; INVESTIGATION_RESULT_STATE; REPORT_DRAFT_EXISTS; REPORT_IMMUTABLE; REPORT_NOT_CURRENT; REPORT_ALREADY_REVIEWED; IDEMPOTENCY_KEY_REUSED."
+          },
+          "4XX": {
+            "description": "Other client errors use Cariva error responses; request validation uses HTTP 400."
+          }
+        }
+      },
+      "patch": {
+        "tags": ["investigation reports"],
+        "summary": "Update Report",
+        "description": "Requires `patients.read` AND `investigations.read` AND `laboratory.results_record`. All grants are required. Replaces the complete content of an unreleased draft. Additionally requires `laboratory.results_correct` when editing a correction draft. Released content is immutable. Requires current laboratory eligibility. Remains available after encounter closure. Expected order and (when targeting a report) report revisions prevent stale writes. Operational branch access requires `branches.manage` additionally when the token branch differs or is absent. That grant does not replace eligible current role, active staff, active source branch and active branch assignment.  Requires a UUID Idempotency-Key retained indefinitely per tenant/actor across investigation operations and contexts. Exact retries reauthorize and revalidate active branch/role eligibility, then replay the original receipt with replayed=true and no actions, even after later transitions or encounter closure. Changed payload/context conflicts. Refresh detail after a receipt. State, specimen and audit receipt commit atomically. Clinical roles are psychiatrist, medical_officer, psychologist and nurse; laboratory role is lab_technician. Permissions remain separate from role eligibility; credentials are not independently verified.",
+        "operationId": "update_report_api_v1_investigations__order_uid__reports__report_uid__patch",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Uid"
+            }
+          },
+          {
+            "name": "report_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Report Uid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateReport"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_ReportResult_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR; INVALID_INVESTIGATION_RESULT; INVALID_LABORATORY_PERFORMER."
+          },
+          "403": {
+            "description": "FORBIDDEN; INVESTIGATION_ACTOR_INELIGIBLE: permission or active branch eligibility denied."
+          },
+          "404": {
+            "description": "NOT_FOUND: inaccessible order/report, including private drafts."
+          },
+          "409": {
+            "description": "INVESTIGATION_REVISION_CONFLICT; INVESTIGATION_REPORT_REVISION_CONFLICT; INVESTIGATION_RESULT_STATE; REPORT_DRAFT_EXISTS; REPORT_IMMUTABLE; REPORT_NOT_CURRENT; REPORT_ALREADY_REVIEWED; IDEMPOTENCY_KEY_REUSED."
+          },
+          "4XX": {
+            "description": "Other client errors use Cariva error responses; request validation uses HTTP 400."
+          }
+        }
+      }
+    },
+    "/api/v1/investigations/{order_uid}/reports/{report_uid}/release": {
+      "post": {
+        "tags": ["investigation reports"],
+        "summary": "Release Report",
+        "description": "Requires `patients.read` AND `investigations.read` AND `laboratory.results_release`. All grants are required. Releases a complete draft and atomically completes the order. Every required component needs a typed value or explicit absent reason; at least one measured value is required. Additionally requires `laboratory.results_correct` for a correction draft. No automatic interpretation or alert delivery. Requires current laboratory eligibility. Remains available after encounter closure. Expected order and (when targeting a report) report revisions prevent stale writes. Operational branch access requires `branches.manage` additionally when the token branch differs or is absent. That grant does not replace eligible current role, active staff, active source branch and active branch assignment.  Requires a UUID Idempotency-Key retained indefinitely per tenant/actor across investigation operations and contexts. Exact retries reauthorize and revalidate active branch/role eligibility, then replay the original receipt with replayed=true and no actions, even after later transitions or encounter closure. Changed payload/context conflicts. Refresh detail after a receipt. State, specimen and audit receipt commit atomically. Clinical roles are psychiatrist, medical_officer, psychologist and nurse; laboratory role is lab_technician. Permissions remain separate from role eligibility; credentials are not independently verified.",
+        "operationId": "release_report_api_v1_investigations__order_uid__reports__report_uid__release_post",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Uid"
+            }
+          },
+          {
+            "name": "report_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Report Uid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportRevision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_ReportResult_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR; INVALID_INVESTIGATION_RESULT; INVALID_LABORATORY_PERFORMER."
+          },
+          "403": {
+            "description": "FORBIDDEN; INVESTIGATION_ACTOR_INELIGIBLE: permission or active branch eligibility denied."
+          },
+          "404": {
+            "description": "NOT_FOUND: inaccessible order/report, including private drafts."
+          },
+          "409": {
+            "description": "INVESTIGATION_REVISION_CONFLICT; INVESTIGATION_REPORT_REVISION_CONFLICT; INVESTIGATION_RESULT_STATE; REPORT_DRAFT_EXISTS; REPORT_IMMUTABLE; REPORT_NOT_CURRENT; REPORT_ALREADY_REVIEWED; IDEMPOTENCY_KEY_REUSED."
+          },
+          "4XX": {
+            "description": "Other client errors use Cariva error responses; request validation uses HTTP 400."
+          }
+        }
+      }
+    },
+    "/api/v1/investigations/{order_uid}/reports/{report_uid}/corrections": {
+      "post": {
+        "tags": ["investigation reports"],
+        "summary": "Correct Report",
+        "description": "Requires `patients.read` AND `investigations.read` AND `laboratory.results_correct`. All grants are required. Creates a new private correction draft from the current released version, including a withdrawn version. Requires a reason. The previous version and its reviews remain retained; only one draft may be active. Release separately requires `laboratory.results_release`. Requires current laboratory eligibility. Remains available after encounter closure. Expected order and (when targeting a report) report revisions prevent stale writes. Operational branch access requires `branches.manage` additionally when the token branch differs or is absent. That grant does not replace eligible current role, active staff, active source branch and active branch assignment.  Requires a UUID Idempotency-Key retained indefinitely per tenant/actor across investigation operations and contexts. Exact retries reauthorize and revalidate active branch/role eligibility, then replay the original receipt with replayed=true and no actions, even after later transitions or encounter closure. Changed payload/context conflicts. Refresh detail after a receipt. State, specimen and audit receipt commit atomically. Clinical roles are psychiatrist, medical_officer, psychologist and nurse; laboratory role is lab_technician. Permissions remain separate from role eligibility; credentials are not independently verified.",
+        "operationId": "correct_report_api_v1_investigations__order_uid__reports__report_uid__corrections_post",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Uid"
+            }
+          },
+          {
+            "name": "report_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Report Uid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportReason"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_ReportResult_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR; INVALID_INVESTIGATION_RESULT; INVALID_LABORATORY_PERFORMER."
+          },
+          "403": {
+            "description": "FORBIDDEN; INVESTIGATION_ACTOR_INELIGIBLE: permission or active branch eligibility denied."
+          },
+          "404": {
+            "description": "NOT_FOUND: inaccessible order/report, including private drafts."
+          },
+          "409": {
+            "description": "INVESTIGATION_REVISION_CONFLICT; INVESTIGATION_REPORT_REVISION_CONFLICT; INVESTIGATION_RESULT_STATE; REPORT_DRAFT_EXISTS; REPORT_IMMUTABLE; REPORT_NOT_CURRENT; REPORT_ALREADY_REVIEWED; IDEMPOTENCY_KEY_REUSED."
+          },
+          "4XX": {
+            "description": "Other client errors use Cariva error responses; request validation uses HTTP 400."
+          }
+        }
+      }
+    },
+    "/api/v1/investigations/{order_uid}/reports/{report_uid}/entered-in-error": {
+      "post": {
+        "tags": ["investigation reports"],
+        "summary": "Withdraw Report",
+        "description": "Requires `patients.read` AND `investigations.read` AND `laboratory.results_correct`. All grants are required. Withdraws the current released version with an attributed reason. Retains its values and reviews; the order remains completed with resolution required until a corrected replacement is released. Requires current laboratory eligibility. Remains available after encounter closure. Expected order and (when targeting a report) report revisions prevent stale writes. Operational branch access requires `branches.manage` additionally when the token branch differs or is absent. That grant does not replace eligible current role, active staff, active source branch and active branch assignment.  Requires a UUID Idempotency-Key retained indefinitely per tenant/actor across investigation operations and contexts. Exact retries reauthorize and revalidate active branch/role eligibility, then replay the original receipt with replayed=true and no actions, even after later transitions or encounter closure. Changed payload/context conflicts. Refresh detail after a receipt. State, specimen and audit receipt commit atomically. Clinical roles are psychiatrist, medical_officer, psychologist and nurse; laboratory role is lab_technician. Permissions remain separate from role eligibility; credentials are not independently verified.",
+        "operationId": "withdraw_report_api_v1_investigations__order_uid__reports__report_uid__entered_in_error_post",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Uid"
+            }
+          },
+          {
+            "name": "report_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Report Uid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportReason"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_ReportResult_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR; INVALID_INVESTIGATION_RESULT; INVALID_LABORATORY_PERFORMER."
+          },
+          "403": {
+            "description": "FORBIDDEN; INVESTIGATION_ACTOR_INELIGIBLE: permission or active branch eligibility denied."
+          },
+          "404": {
+            "description": "NOT_FOUND: inaccessible order/report, including private drafts."
+          },
+          "409": {
+            "description": "INVESTIGATION_REVISION_CONFLICT; INVESTIGATION_REPORT_REVISION_CONFLICT; INVESTIGATION_RESULT_STATE; REPORT_DRAFT_EXISTS; REPORT_IMMUTABLE; REPORT_NOT_CURRENT; REPORT_ALREADY_REVIEWED; IDEMPOTENCY_KEY_REUSED."
+          },
+          "4XX": {
+            "description": "Other client errors use Cariva error responses; request validation uses HTTP 400."
+          }
+        }
+      }
+    },
+    "/api/v1/investigations/{order_uid}/reports/{report_uid}/reviews": {
+      "post": {
+        "tags": ["investigation reports"],
+        "summary": "Review Report",
+        "description": "Requires `patients.read` AND `investigations.read` AND `investigations.review`. All grants are required. Acknowledges the exact current valid released version with optional follow-up note. Requires current clinical eligibility. One immutable review per clinician/version; corrections require a new review. Review does not assert treatment, patient notification or resolution of a critical result. Remains available after encounter closure. Expected order and (when targeting a report) report revisions prevent stale writes. Operational branch access requires `branches.manage` additionally when the token branch differs or is absent. That grant does not replace eligible current role, active staff, active source branch and active branch assignment.  Requires a UUID Idempotency-Key retained indefinitely per tenant/actor across investigation operations and contexts. Exact retries reauthorize and revalidate active branch/role eligibility, then replay the original receipt with replayed=true and no actions, even after later transitions or encounter closure. Changed payload/context conflicts. Refresh detail after a receipt. State, specimen and audit receipt commit atomically. Clinical roles are psychiatrist, medical_officer, psychologist and nurse; laboratory role is lab_technician. Permissions remain separate from role eligibility; credentials are not independently verified.",
+        "operationId": "review_report_api_v1_investigations__order_uid__reports__report_uid__reviews_post",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Uid"
+            }
+          },
+          {
+            "name": "report_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Report Uid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewReport"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_ReportResult_NoneType_"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR; INVALID_INVESTIGATION_RESULT; INVALID_LABORATORY_PERFORMER."
+          },
+          "403": {
+            "description": "FORBIDDEN; INVESTIGATION_ACTOR_INELIGIBLE: permission or active branch eligibility denied."
+          },
+          "404": {
+            "description": "NOT_FOUND: inaccessible order/report, including private drafts."
+          },
+          "409": {
+            "description": "INVESTIGATION_REVISION_CONFLICT; INVESTIGATION_REPORT_REVISION_CONFLICT; INVESTIGATION_RESULT_STATE; REPORT_DRAFT_EXISTS; REPORT_IMMUTABLE; REPORT_NOT_CURRENT; REPORT_ALREADY_REVIEWED; IDEMPOTENCY_KEY_REUSED."
+          },
+          "4XX": {
+            "description": "Other client errors use Cariva error responses; request validation uses HTTP 400."
           }
         }
       }
@@ -7316,7 +9498,7 @@
       "get": {
         "tags": ["encounters"],
         "summary": "Encounter Practitioners",
-        "description": "Requires `encounters.update`. Lists minimal active practitioner options assigned to the selected branch, with name search and offset pagination. Requires `branches.manage` when the selected branch differs from the branch in the access token. Assignment revalidates eligibility; no availability schedule is required.",
+        "description": "Requires `encounters.update`. Lists minimal active tenant staff options assigned to the selected branch with a current enabled clinical role (psychiatrist, medical_officer, psychologist or nurse), with name search and offset pagination. Requires `branches.manage` when the selected branch differs from the branch in the access token. Assignment revalidates eligibility; no availability schedule is required.",
         "operationId": "encounter_practitioners_api_v1_encounters_branch__branch_uid__practitioners_get",
         "security": [
           {
@@ -7402,7 +9584,7 @@
       "post": {
         "tags": ["encounters"],
         "summary": "Create Encounter",
-        "description": "Requires `encounters.create`. Creates an encounter in the selected branch. Requires `branches.manage` when the selected branch differs from the branch in the access token.",
+        "description": "Requires `encounters.create`. Creates an encounter in the selected branch. Requires `branches.manage` when the selected branch differs from the branch in the access token. Optional primary practitioner selection requires active tenant staff, an active branch assignment and an eligible current enabled clinical role (psychiatrist, medical_officer, psychologist or nurse).",
         "operationId": "create_encounter_api_v1_encounters_branch__branch_uid__post",
         "security": [
           {
@@ -7801,7 +9983,7 @@
       "patch": {
         "tags": ["encounters"],
         "summary": "Update Practitioner",
-        "description": "Requires `encounters.update`. Updates the encounter primary practitioner. Requires `branches.manage` when the selected branch differs from the branch in the access token. Only in-progress encounters can be assigned; the practitioner must be active and assigned to this branch. Invalid state or assignment returns 400.",
+        "description": "Requires `encounters.update`. Updates the encounter primary practitioner. Requires `branches.manage` when the selected branch differs from the branch in the access token. Only in-progress encounters can be assigned; the practitioner must be active tenant staff assigned to this branch with a current enabled clinical role (psychiatrist, medical_officer, psychologist or nurse). Invalid state or eligibility returns 400.",
         "operationId": "update_practitioner_api_v1_encounters_branch__branch_uid___encounter_uid__practitioner_patch",
         "security": [
           {
@@ -9331,7 +11513,7 @@
       "post": {
         "tags": ["appointments"],
         "summary": "Start Appointment Encounter",
-        "description": "Requires `appointments.update` and `encounters.create`. Starts an encounter linked to the appointment. Requires `branches.manage` when the selected branch differs from the branch in the access token.",
+        "description": "Requires `appointments.update` and `encounters.create`. Starts an encounter linked to the appointment. Requires `branches.manage` when the selected branch differs from the branch in the access token. The appointment practitioner must still be active tenant staff assigned to this branch with a current enabled clinical role (psychiatrist, medical_officer, psychologist or nurse).",
         "operationId": "start_appointment_encounter_api_v1_appointments_branch__branch_uid___appointment_uid__encounters_post",
         "security": [
           {
@@ -13485,6 +15667,28 @@
         ],
         "title": "AppointmentStatusEnum"
       },
+      "Attribution": {
+        "properties": {
+          "actor_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Actor Uid"
+          },
+          "actor_name": {
+            "type": "string",
+            "title": "Actor Name"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["actor_uid", "actor_name", "at"],
+        "title": "Attribution"
+      },
       "AuthModel": {
         "properties": {
           "access_token": {
@@ -14209,6 +16413,25 @@
         "required": ["cancellation_reason"],
         "title": "CancelAppointmentPayload"
       },
+      "CancelOrder": {
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Expected Revision"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["expected_revision", "reason"],
+        "title": "CancelOrder"
+      },
       "CancelPrescription": {
         "properties": {
           "expected_revision": {
@@ -14233,151 +16456,30 @@
         "required": ["expected_revision", "reason", "no_administrations_occurred"],
         "title": "CancelPrescription"
       },
-      "CatalogueItem": {
+      "CatalogueApproval": {
         "properties": {
-          "system": {
-            "type": "string",
-            "const": "http://www.nlm.nih.gov/research/umls/rxnorm",
-            "title": "System",
-            "default": "http://www.nlm.nih.gov/research/umls/rxnorm"
-          },
-          "code": {
-            "type": "string",
-            "pattern": "^[0-9]{1,20}$",
-            "title": "Code"
-          },
-          "version": {
+          "approved_by": {
             "type": "string",
             "maxLength": 200,
             "minLength": 1,
-            "title": "Version"
+            "title": "Approved By"
           },
-          "display": {
+          "approved_at": {
             "type": "string",
-            "maxLength": 1000,
+            "format": "date-time",
+            "title": "Approved At"
+          },
+          "source_reference": {
+            "type": "string",
+            "maxLength": 2000,
             "minLength": 1,
-            "title": "Display"
-          },
-          "term_type": {
-            "type": "string",
-            "enum": ["SCD", "SBD"],
-            "title": "Term Type"
-          },
-          "ingredients": {
-            "items": {
-              "$ref": "#/components/schemas/Ingredient"
-            },
-            "type": "array",
-            "maxItems": 20,
-            "minItems": 1,
-            "title": "Ingredients"
-          },
-          "dosage_form": {
-            "$ref": "#/components/schemas/Coding"
-          },
-          "brand": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 200,
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Brand"
-          },
-          "routes": {
-            "items": {
-              "type": "string",
-              "const": "oral"
-            },
-            "type": "array",
-            "maxItems": 1,
-            "minItems": 1,
-            "title": "Routes"
-          },
-          "dose_units": {
-            "items": {
-              "type": "string",
-              "enum": ["tablet", "capsule", "mL"]
-            },
-            "type": "array",
-            "maxItems": 3,
-            "minItems": 1,
-            "title": "Dose Units"
-          },
-          "source_uri": {
-            "type": "string",
-            "pattern": "^https://rxnav\\.nlm\\.nih\\.gov/REST/rxcui/[0-9]+/historystatus\\.json$",
-            "title": "Source Uri"
-          },
-          "terms_uri": {
-            "type": "string",
-            "const": "https://lhncbc.nlm.nih.gov/RxNav/TermsofService.html",
-            "title": "Terms Uri",
-            "default": "https://lhncbc.nlm.nih.gov/RxNav/TermsofService.html"
-          },
-          "uid": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Uid"
-          },
-          "catalogue_revision": {
-            "type": "integer",
-            "title": "Catalogue Revision"
-          },
-          "is_active": {
-            "type": "boolean",
-            "title": "Is Active"
-          },
-          "is_selectable": {
-            "type": "boolean",
-            "title": "Is Selectable"
+            "title": "Source Reference"
           }
         },
         "additionalProperties": false,
         "type": "object",
-        "required": [
-          "code",
-          "version",
-          "display",
-          "term_type",
-          "ingredients",
-          "dosage_form",
-          "routes",
-          "dose_units",
-          "source_uri",
-          "uid",
-          "catalogue_revision",
-          "is_active",
-          "is_selectable"
-        ],
-        "title": "CatalogueItem"
-      },
-      "CataloguePage": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/CatalogueItem"
-            },
-            "type": "array",
-            "title": "Items"
-          },
-          "ready": {
-            "type": "boolean",
-            "title": "Ready"
-          },
-          "attribution": {
-            "type": "string",
-            "title": "Attribution",
-            "default": "This product uses publicly available data from the U.S. National Library of Medicine (NLM), National Institutes of Health, Department of Health and Human Services; NLM is not responsible for the product and does not endorse or recommend this or any other product."
-          }
-        },
-        "type": "object",
-        "required": ["items", "ready"],
-        "title": "CataloguePage"
+        "required": ["approved_by", "approved_at", "source_reference"],
+        "title": "CatalogueApproval"
       },
       "ChangePwdModel": {
         "properties": {
@@ -14393,6 +16495,27 @@
         "type": "object",
         "required": ["old_password", "new_password"],
         "title": "ChangePwdModel"
+      },
+      "Choice": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.-]+$",
+            "title": "Code"
+          },
+          "display": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Display"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["code", "display"],
+        "title": "Choice"
       },
       "CloseEncounterPayload": {
         "properties": {
@@ -14426,6 +16549,287 @@
         "type": "object",
         "required": ["code", "display"],
         "title": "Coding"
+      },
+      "CollectSpecimen": {
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Expected Revision"
+          },
+          "specimen_type": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.-]+$",
+            "title": "Specimen Type"
+          },
+          "collected_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Collected At"
+          },
+          "collected_by_self": {
+            "type": "boolean",
+            "const": true,
+            "title": "Collected By Self"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["expected_revision", "specimen_type", "collected_at", "collected_by_self"],
+        "title": "CollectSpecimen"
+      },
+      "ComponentDefinition": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.-]+$",
+            "title": "Code"
+          },
+          "display": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Display"
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required"
+          },
+          "value_type": {
+            "type": "string",
+            "enum": ["quantity", "coded", "text"],
+            "title": "Value Type"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuantityDefinition"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/Choice"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Choices"
+          },
+          "text_max_length": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2000,
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text Max Length"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["code", "display", "required", "value_type"],
+        "title": "ComponentDefinition"
+      },
+      "ComponentResult-Input": {
+        "properties": {
+          "component_code": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.-]+$",
+            "title": "Component Code"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuantityValue-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "coded_value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.-]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coded Value"
+          },
+          "text_value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text Value"
+          },
+          "data_absent_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "unknown",
+                  "not-asked",
+                  "not-performed",
+                  "error",
+                  "masked",
+                  "not-applicable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Absent Reason"
+          },
+          "reference_interval": {
+            "$ref": "#/components/schemas/ReferenceInterval-Input"
+          },
+          "interpretation": {
+            "type": "string",
+            "enum": [
+              "unknown",
+              "not_assessed",
+              "normal",
+              "abnormal",
+              "high",
+              "low",
+              "critical",
+              "indeterminate"
+            ],
+            "title": "Interpretation",
+            "default": "not_assessed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["component_code", "reference_interval"],
+        "title": "ComponentResult"
+      },
+      "ComponentResult-Output": {
+        "properties": {
+          "component_code": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.-]+$",
+            "title": "Component Code"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuantityValue-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "coded_value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.-]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coded Value"
+          },
+          "text_value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text Value"
+          },
+          "data_absent_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "unknown",
+                  "not-asked",
+                  "not-performed",
+                  "error",
+                  "masked",
+                  "not-applicable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Absent Reason"
+          },
+          "reference_interval": {
+            "$ref": "#/components/schemas/ReferenceInterval-Output"
+          },
+          "interpretation": {
+            "type": "string",
+            "enum": [
+              "unknown",
+              "not_assessed",
+              "normal",
+              "abnormal",
+              "high",
+              "low",
+              "critical",
+              "indeterminate"
+            ],
+            "title": "Interpretation",
+            "default": "not_assessed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["component_code", "reference_interval"],
+        "title": "ComponentResult"
       },
       "ConfigureBranchHealthcareServicePayload": {
         "properties": {
@@ -15273,6 +17677,84 @@
         "required": ["name"],
         "title": "CreateHealthcareServicePayload"
       },
+      "CreateOrder": {
+        "properties": {
+          "test_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Test Uid"
+          },
+          "test_version": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.-]+$",
+            "title": "Test Version"
+          },
+          "expected_catalogue_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Expected Catalogue Revision"
+          },
+          "expected_availability_revision": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Availability Revision"
+          },
+          "indication": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Indication"
+          },
+          "priority": {
+            "type": "string",
+            "enum": ["routine", "urgent"],
+            "title": "Priority"
+          },
+          "collection_instructions": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collection Instructions"
+          },
+          "replaces_order_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replaces Order Uid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "test_uid",
+          "test_version",
+          "expected_catalogue_revision",
+          "indication",
+          "priority"
+        ],
+        "title": "CreateOrder"
+      },
       "CreatePractitionerAvailabilityPayload": {
         "properties": {
           "practitioner_uid": {
@@ -15312,6 +17794,22 @@
         "type": "object",
         "required": ["practitioner_uid"],
         "title": "CreatePractitionerAvailabilityPayload"
+      },
+      "CreateReport": {
+        "properties": {
+          "expected_order_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Expected Order Revision"
+          },
+          "content": {
+            "$ref": "#/components/schemas/ReportContent-Input"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["expected_order_revision", "content"],
+        "title": "CreateReport"
       },
       "CreateStaffBioModel": {
         "properties": {
@@ -15577,6 +18075,35 @@
         "type": "object",
         "required": ["capacity", "name", "ward_type", "gender_policy", "is_active"],
         "title": "CreateWardPayload"
+      },
+      "CreationEligibility": {
+        "properties": {
+          "can_create": {
+            "type": "boolean",
+            "title": "Can Create"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "credential_verification": {
+            "type": "string",
+            "const": "not_available",
+            "title": "Credential Verification",
+            "default": "not_available"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["can_create"],
+        "title": "CreationEligibility"
       },
       "CurrentTenantModel": {
         "properties": {
@@ -15867,6 +18394,31 @@
         "type": "string",
         "enum": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"],
         "title": "DayOfWeekEnum"
+      },
+      "DevelopmentFixtureProvenance": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "development_fixture",
+            "title": "Kind"
+          },
+          "prepared_by": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Prepared By"
+          },
+          "source_reference": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Source Reference"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["kind", "prepared_by", "source_reference"],
+        "title": "DevelopmentFixtureProvenance"
       },
       "DiagnosisCodeItem": {
         "properties": {
@@ -17385,6 +19937,92 @@
           }
         ]
       },
+      "InvestigationDefinition": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.-]+$",
+            "title": "Code"
+          },
+          "version": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.-]+$",
+            "title": "Version"
+          },
+          "system": {
+            "type": "string",
+            "const": "urn:cariva:investigation-test",
+            "title": "System",
+            "default": "urn:cariva:investigation-test"
+          },
+          "display": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Display"
+          },
+          "category": {
+            "$ref": "#/components/schemas/Choice"
+          },
+          "specimen_required": {
+            "type": "boolean",
+            "title": "Specimen Required"
+          },
+          "specimen_types": {
+            "items": {
+              "$ref": "#/components/schemas/Choice"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Specimen Types"
+          },
+          "collection_instructions": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collection Instructions"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/ComponentDefinition"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Components"
+          },
+          "loinc": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LoincCoding"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "experimental": {
+            "type": "boolean",
+            "title": "Experimental",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["code", "version", "display", "category", "specimen_required", "components"],
+        "title": "InvestigationDefinition"
+      },
       "LinkedTenantPatientDetails": {
         "properties": {
           "uid": {
@@ -17641,6 +20279,61 @@
         "required": ["email", "password"],
         "title": "LoginPayload"
       },
+      "LoincCoding": {
+        "properties": {
+          "system": {
+            "type": "string",
+            "const": "http://loinc.org",
+            "title": "System",
+            "default": "http://loinc.org"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 20,
+            "pattern": "^[0-9]+-[0-9]$",
+            "title": "Code"
+          },
+          "version": {
+            "type": "string",
+            "maxLength": 40,
+            "pattern": "^[0-9]+\\.[0-9]+$",
+            "title": "Version"
+          },
+          "display": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Display"
+          },
+          "source_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Source Sha256"
+          },
+          "license_uri": {
+            "type": "string",
+            "const": "https://loinc.org/license",
+            "title": "License Uri",
+            "default": "https://loinc.org/license"
+          },
+          "copyright_notice": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Copyright Notice"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["code", "version", "display", "source_sha256"],
+        "title": "LoincCoding"
+      },
       "NoShowAppointmentPayload": {
         "properties": {
           "no_show_reason": {
@@ -17680,6 +20373,30 @@
         "type": "object",
         "required": ["during"],
         "title": "NotAvailableTime"
+      },
+      "NotPerformed": {
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Expected Revision"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Reason"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["unable_to_perform", "specimen_rejected"],
+            "title": "Kind"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["expected_revision", "reason", "kind"],
+        "title": "NotPerformed"
       },
       "NoteContent": {
         "properties": {
@@ -18138,6 +20855,265 @@
         "required": ["total", "page", "per_page", "total_pages"],
         "title": "OffsetPaginationModel",
         "description": "Pagination metadata for offset-based paginated responses."
+      },
+      "OrderHistoryItem": {
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "create",
+              "accept",
+              "collect",
+              "cancel",
+              "not_performed",
+              "draft_create",
+              "draft_update",
+              "report_release",
+              "report_correct",
+              "report_withdraw",
+              "report_review"
+            ],
+            "title": "Operation"
+          },
+          "actor": {
+            "$ref": "#/components/schemas/Attribution"
+          },
+          "item": {
+            "$ref": "#/components/schemas/OrderItem"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["revision", "operation", "actor", "item"],
+        "title": "OrderHistoryItem"
+      },
+      "OrderItem": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          },
+          "order_number": {
+            "type": "string",
+            "title": "Order Number"
+          },
+          "tenant_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Uid"
+          },
+          "patient_tenant_link_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Tenant Link Uid"
+          },
+          "patient": {
+            "$ref": "#/components/schemas/PatientSummary"
+          },
+          "source_branch_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Source Branch Uid"
+          },
+          "source_branch_timezone": {
+            "type": "string",
+            "title": "Source Branch Timezone"
+          },
+          "source_encounter_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Source Encounter Uid"
+          },
+          "test": {
+            "$ref": "#/components/schemas/app__api__v1__investigations__schemas__CatalogueItem"
+          },
+          "indication": {
+            "type": "string",
+            "title": "Indication"
+          },
+          "priority": {
+            "type": "string",
+            "enum": ["routine", "urgent"],
+            "title": "Priority"
+          },
+          "collection_instructions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collection Instructions"
+          },
+          "requester": {
+            "$ref": "#/components/schemas/Attribution"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["ordered", "accepted", "completed", "cancelled", "not_performed"],
+            "title": "Status"
+          },
+          "accepted": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Attribution"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "terminal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TerminalChange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "specimen": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpecimenItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "replaces_order_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replaces Order Uid"
+          },
+          "allowed_actions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Allowed Actions"
+          },
+          "blocking_reasons": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Blocking Reasons"
+          },
+          "report_summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "historical": {
+            "type": "boolean",
+            "title": "Historical",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "uid",
+          "order_number",
+          "tenant_uid",
+          "patient_tenant_link_uid",
+          "patient",
+          "source_branch_uid",
+          "source_branch_timezone",
+          "source_encounter_uid",
+          "test",
+          "indication",
+          "priority",
+          "collection_instructions",
+          "requester",
+          "revision",
+          "status",
+          "accepted",
+          "terminal",
+          "specimen",
+          "replaces_order_uid"
+        ],
+        "title": "OrderItem"
+      },
+      "OrderPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "creation_eligibility": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CreationEligibility"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["items"],
+        "title": "OrderPage"
+      },
+      "OrderResult": {
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/OrderItem"
+          },
+          "replayed": {
+            "type": "boolean",
+            "title": "Replayed",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["item"],
+        "title": "OrderResult"
+      },
+      "OrderRevision": {
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Expected Revision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["expected_revision"],
+        "title": "OrderRevision"
       },
       "OverrideChange": {
         "properties": {
@@ -19403,6 +22379,27 @@
             "updated_at": "2026-11-29T09:00:00Z"
           }
         ]
+      },
+      "PatientSummary": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "patient_no": {
+            "type": "string",
+            "title": "Patient No"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["uid", "display_name", "patient_no"],
+        "title": "PatientSummary"
       },
       "PatientTenantLinkItem": {
         "properties": {
@@ -20745,7 +23742,7 @@
             "title": "Status"
           },
           "medication": {
-            "$ref": "#/components/schemas/CatalogueItem"
+            "$ref": "#/components/schemas/app__api__v1__prescriptions__schemas__CatalogueItem"
           },
           "dose_value": {
             "type": "string",
@@ -21317,6 +24314,125 @@
         "required": ["tenant", "subscription_uid", "main_branch", "admin"],
         "title": "ProvisionTenantModel"
       },
+      "QuantityDefinition": {
+        "properties": {
+          "units": {
+            "items": {
+              "$ref": "#/components/schemas/Unit"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Units"
+          },
+          "decimal_places": {
+            "type": "integer",
+            "maximum": 8,
+            "minimum": 0,
+            "title": "Decimal Places"
+          },
+          "minimum": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,16}|(?=[\\d.]{1,25}0*$)\\d{0,16}\\.\\d{0,8}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum"
+          },
+          "maximum": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,16}|(?=[\\d.]{1,25}0*$)\\d{0,16}\\.\\d{0,8}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximum"
+          },
+          "comparators": {
+            "items": {
+              "type": "string",
+              "enum": ["<", "<=", ">", ">="]
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Comparators"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["units", "decimal_places"],
+        "title": "QuantityDefinition"
+      },
+      "QuantityValue-Input": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,16}|(?=[\\d.]{1,25}0*$)\\d{0,16}\\.\\d{0,8}0*$)"
+              }
+            ],
+            "title": "Value"
+          },
+          "unit": {
+            "$ref": "#/components/schemas/Unit"
+          },
+          "comparator": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["<", "<=", ">", ">="]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparator"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["value", "unit"],
+        "title": "QuantityValue"
+      },
+      "QuantityValue-Output": {
+        "properties": {
+          "value": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,16}|(?=[\\d.]{1,25}0*$)\\d{0,16}\\.\\d{0,8}0*$)",
+            "title": "Value"
+          },
+          "unit": {
+            "$ref": "#/components/schemas/Unit"
+          },
+          "comparator": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["<", "<=", ">", ">="]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparator"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["value", "unit"],
+        "title": "QuantityValue"
+      },
       "Reaction": {
         "properties": {
           "uid": {
@@ -21603,6 +24719,184 @@
           }
         ]
       },
+      "ReferenceInterval-Input": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": ["unavailable", "provided"],
+            "title": "State"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,16}|(?=[\\d.]{1,25}0*$)\\d{0,16}\\.\\d{0,8}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,16}|(?=[\\d.]{1,25}0*$)\\d{0,16}\\.\\d{0,8}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Unit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "applicability": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applicability"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["state"],
+        "title": "ReferenceInterval"
+      },
+      "ReferenceInterval-Output": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": ["unavailable", "provided"],
+            "title": "State"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,16}|(?=[\\d.]{1,25}0*$)\\d{0,16}\\.\\d{0,8}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,16}|(?=[\\d.]{1,25}0*$)\\d{0,16}\\.\\d{0,8}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Unit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "applicability": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applicability"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["state"],
+        "title": "ReferenceInterval"
+      },
       "RejectTenantModel": {
         "properties": {
           "tenant_uid": {
@@ -21618,6 +24912,582 @@
         "type": "object",
         "required": ["tenant_uid", "reason"],
         "title": "RejectTenantModel"
+      },
+      "ReportComponent": {
+        "properties": {
+          "definition": {
+            "$ref": "#/components/schemas/ComponentDefinition"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComponentResult-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["definition", "result"],
+        "title": "ReportComponent"
+      },
+      "ReportContent-Input": {
+        "properties": {
+          "specimen_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Specimen Uid"
+          },
+          "performed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Performed At"
+          },
+          "performer_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Performer Uid"
+          },
+          "performer_attested": {
+            "type": "boolean",
+            "const": true,
+            "title": "Performer Attested"
+          },
+          "performed_in_source_branch": {
+            "type": "boolean",
+            "const": true,
+            "title": "Performed In Source Branch"
+          },
+          "performing_laboratory": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Performing Laboratory"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/ComponentResult-Input"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Components"
+          },
+          "conclusion": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conclusion"
+          },
+          "interpretation": {
+            "type": "string",
+            "enum": [
+              "unknown",
+              "not_assessed",
+              "normal",
+              "abnormal",
+              "high",
+              "low",
+              "critical",
+              "indeterminate"
+            ],
+            "title": "Interpretation",
+            "default": "not_assessed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "performed_at",
+          "performer_uid",
+          "performer_attested",
+          "performed_in_source_branch",
+          "performing_laboratory"
+        ],
+        "title": "ReportContent"
+      },
+      "ReportContent-Output": {
+        "properties": {
+          "specimen_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Specimen Uid"
+          },
+          "performed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Performed At"
+          },
+          "performer_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Performer Uid"
+          },
+          "performer_attested": {
+            "type": "boolean",
+            "const": true,
+            "title": "Performer Attested"
+          },
+          "performed_in_source_branch": {
+            "type": "boolean",
+            "const": true,
+            "title": "Performed In Source Branch"
+          },
+          "performing_laboratory": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Performing Laboratory"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/ComponentResult-Output"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Components"
+          },
+          "conclusion": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conclusion"
+          },
+          "interpretation": {
+            "type": "string",
+            "enum": [
+              "unknown",
+              "not_assessed",
+              "normal",
+              "abnormal",
+              "high",
+              "low",
+              "critical",
+              "indeterminate"
+            ],
+            "title": "Interpretation",
+            "default": "not_assessed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "performed_at",
+          "performer_uid",
+          "performer_attested",
+          "performed_in_source_branch",
+          "performing_laboratory"
+        ],
+        "title": "ReportContent"
+      },
+      "ReportItem": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          },
+          "order_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Order Uid"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["draft", "final", "corrected", "entered-in-error"],
+            "title": "Status"
+          },
+          "content": {
+            "$ref": "#/components/schemas/ReportContent-Output"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/ReportComponent"
+            },
+            "type": "array",
+            "title": "Components"
+          },
+          "performer": {
+            "$ref": "#/components/schemas/Attribution"
+          },
+          "author": {
+            "$ref": "#/components/schemas/Attribution"
+          },
+          "recorded_by": {
+            "$ref": "#/components/schemas/Attribution"
+          },
+          "released_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Attribution"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "withdrawal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportWithdrawal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "correction_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correction Reason"
+          },
+          "supersedes_report_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supersedes Report Uid"
+          },
+          "superseded_by_report_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Superseded By Report Uid"
+          },
+          "is_released": {
+            "type": "boolean",
+            "title": "Is Released"
+          },
+          "is_current": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Current"
+          },
+          "reported_critical": {
+            "type": "boolean",
+            "title": "Reported Critical"
+          },
+          "reviews": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewItem"
+            },
+            "type": "array",
+            "title": "Reviews"
+          },
+          "current_user_reviewed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current User Reviewed"
+          },
+          "allowed_actions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Allowed Actions"
+          },
+          "blocking_reasons": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Blocking Reasons"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "uid",
+          "order_uid",
+          "version",
+          "revision",
+          "status",
+          "content",
+          "components",
+          "performer",
+          "author",
+          "recorded_by",
+          "released_by",
+          "withdrawal",
+          "correction_reason",
+          "supersedes_report_uid",
+          "superseded_by_report_uid",
+          "is_released",
+          "is_current",
+          "reported_critical",
+          "current_user_reviewed"
+        ],
+        "title": "ReportItem"
+      },
+      "ReportReason": {
+        "properties": {
+          "expected_order_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Expected Order Revision"
+          },
+          "expected_report_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Expected Report Revision"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["expected_order_revision", "expected_report_revision", "reason"],
+        "title": "ReportReason"
+      },
+      "ReportResult": {
+        "properties": {
+          "order": {
+            "$ref": "#/components/schemas/OrderItem"
+          },
+          "report": {
+            "$ref": "#/components/schemas/ReportItem"
+          },
+          "review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "replayed": {
+            "type": "boolean",
+            "title": "Replayed",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["order", "report"],
+        "title": "ReportResult"
+      },
+      "ReportRevision": {
+        "properties": {
+          "expected_order_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Expected Order Revision"
+          },
+          "expected_report_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Expected Report Revision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["expected_order_revision", "expected_report_revision"],
+        "title": "ReportRevision"
+      },
+      "ReportSummary": {
+        "properties": {
+          "latest_report_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Report Uid"
+          },
+          "current_valid_report_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Valid Report Uid"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["final", "corrected", "entered-in-error"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "released_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Released At"
+          },
+          "interpretation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interpretation"
+          },
+          "reported_critical": {
+            "type": "boolean",
+            "title": "Reported Critical",
+            "default": false
+          },
+          "correction_pending": {
+            "type": "boolean",
+            "title": "Correction Pending",
+            "default": false
+          },
+          "result_resolution_required": {
+            "type": "boolean",
+            "title": "Result Resolution Required",
+            "default": false
+          },
+          "any_current_version_reviewed": {
+            "type": "boolean",
+            "title": "Any Current Version Reviewed",
+            "default": false
+          },
+          "current_user_reviewed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current User Reviewed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ReportSummary"
+      },
+      "ReportWithdrawal": {
+        "properties": {
+          "actor_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Actor Uid"
+          },
+          "actor_name": {
+            "type": "string",
+            "title": "Actor Name"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["actor_uid", "actor_name", "at", "reason"],
+        "title": "ReportWithdrawal"
       },
       "RescheduleAppointmentPayload": {
         "properties": {
@@ -21731,6 +25601,84 @@
         "type": "object",
         "required": ["expected_list_revision", "finding"],
         "title": "ReviewAllergies"
+      },
+      "ReviewItem": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          },
+          "order_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Order Uid"
+          },
+          "report_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Report Uid"
+          },
+          "report_version": {
+            "type": "integer",
+            "title": "Report Version"
+          },
+          "reviewer": {
+            "$ref": "#/components/schemas/Attribution"
+          },
+          "follow_up_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Follow Up Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "uid",
+          "order_uid",
+          "report_uid",
+          "report_version",
+          "reviewer",
+          "follow_up_note"
+        ],
+        "title": "ReviewItem"
+      },
+      "ReviewReport": {
+        "properties": {
+          "expected_order_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Expected Order Revision"
+          },
+          "expected_report_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Expected Report Revision"
+          },
+          "follow_up_note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Follow Up Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["expected_order_revision", "expected_report_revision"],
+        "title": "ReviewReport"
       },
       "RoleAssignmentPatch": {
         "properties": {
@@ -22112,58 +26060,6 @@
         "type": "object",
         "required": ["data", "message", "status"],
         "title": "ServerRespModel[BranchItemWithAdmin, NoneType]"
-      },
-      "ServerRespModel_CatalogueItem_NoneType_": {
-        "properties": {
-          "data": {
-            "$ref": "#/components/schemas/CatalogueItem"
-          },
-          "message": {
-            "type": "string",
-            "title": "Message"
-          },
-          "meta": {
-            "type": "null",
-            "title": "Meta"
-          },
-          "status": {
-            "type": "string",
-            "title": "Status",
-            "readOnly": true
-          }
-        },
-        "type": "object",
-        "required": ["data", "message", "status"],
-        "title": "ServerRespModel[CatalogueItem, NoneType]"
-      },
-      "ServerRespModel_CataloguePage_OffsetPaginationModel_": {
-        "properties": {
-          "data": {
-            "$ref": "#/components/schemas/CataloguePage"
-          },
-          "message": {
-            "type": "string",
-            "title": "Message"
-          },
-          "meta": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/OffsetPaginationModel"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "status": {
-            "type": "string",
-            "title": "Status",
-            "readOnly": true
-          }
-        },
-        "type": "object",
-        "required": ["data", "message", "status"],
-        "title": "ServerRespModel[CataloguePage, OffsetPaginationModel]"
       },
       "ServerRespModel_CorrectionPage_NoneType_": {
         "properties": {
@@ -22574,6 +26470,81 @@
         "required": ["data", "message", "status"],
         "title": "ServerRespModel[NoteEligibility, NoneType]"
       },
+      "ServerRespModel_OrderItem_NoneType_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/OrderItem"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "type": "null",
+            "title": "Meta"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[OrderItem, NoneType]"
+      },
+      "ServerRespModel_OrderPage_OffsetPaginationModel_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/OrderPage"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OffsetPaginationModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[OrderPage, OffsetPaginationModel]"
+      },
+      "ServerRespModel_OrderResult_NoneType_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/OrderResult"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "type": "null",
+            "title": "Meta"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[OrderResult, NoneType]"
+      },
       "ServerRespModel_PatientExistenceCheckResult_NoneType_": {
         "properties": {
           "data": {
@@ -22809,6 +26780,52 @@
         "type": "object",
         "required": ["data", "message", "status"],
         "title": "ServerRespModel[PrescriptionResult, NoneType]"
+      },
+      "ServerRespModel_ReportItem_NoneType_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ReportItem"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "type": "null",
+            "title": "Meta"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[ReportItem, NoneType]"
+      },
+      "ServerRespModel_ReportResult_NoneType_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ReportResult"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "type": "null",
+            "title": "Meta"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[ReportResult, NoneType]"
       },
       "ServerRespModel_TOTPSetupModel_NoneType_": {
         "properties": {
@@ -23683,6 +27700,39 @@
         "required": ["data", "message", "status"],
         "title": "ServerRespModel[list[NoteSummary], OffsetPaginationModel]"
       },
+      "ServerRespModel_list_OrderHistoryItem__OffsetPaginationModel_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/OrderHistoryItem"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OffsetPaginationModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[list[OrderHistoryItem], OffsetPaginationModel]"
+      },
       "ServerRespModel_list_PatientSearchResultItem__NoneType_": {
         "properties": {
           "data": {
@@ -23863,6 +27913,39 @@
         "required": ["data", "message", "status"],
         "title": "ServerRespModel[list[PractitionerAvailabilityItem], OffsetPaginationModel]"
       },
+      "ServerRespModel_list_ReportItem__OffsetPaginationModel_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ReportItem"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OffsetPaginationModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[list[ReportItem], OffsetPaginationModel]"
+      },
       "ServerRespModel_list_TenantBranchItemModel__OffsetPaginationModel_": {
         "properties": {
           "data": {
@@ -24039,6 +28122,83 @@
         "type": "object",
         "required": ["data", "message", "status"],
         "title": "ServerRespModel[str, NoneType]"
+      },
+      "SpecimenItem": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          },
+          "specimen_type": {
+            "type": "string",
+            "title": "Specimen Type"
+          },
+          "specimen_display": {
+            "type": "string",
+            "title": "Specimen Display"
+          },
+          "collected_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Collected At"
+          },
+          "collector_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Collector Uid"
+          },
+          "collector_name": {
+            "type": "string",
+            "title": "Collector Name"
+          },
+          "recorder_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Recorder Uid"
+          },
+          "recorder_name": {
+            "type": "string",
+            "title": "Recorder Name"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Recorded At"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["available", "unsatisfactory"],
+            "title": "Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "uid",
+          "specimen_type",
+          "specimen_display",
+          "collected_at",
+          "collector_uid",
+          "collector_name",
+          "recorder_uid",
+          "recorder_name",
+          "recorded_at",
+          "notes",
+          "status"
+        ],
+        "title": "SpecimenItem"
       },
       "SubscriptionModel": {
         "properties": {
@@ -24500,6 +28660,37 @@
         ],
         "title": "TenantProfileResult"
       },
+      "TerminalChange": {
+        "properties": {
+          "actor_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Actor Uid"
+          },
+          "actor_name": {
+            "type": "string",
+            "title": "Actor Name"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["cancelled", "unable_to_perform", "specimen_rejected"],
+            "title": "Kind"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["actor_uid", "actor_name", "at", "reason", "kind"],
+        "title": "TerminalChange"
+      },
       "TwoFactorSecretModel": {
         "properties": {
           "uid": {
@@ -24535,6 +28726,31 @@
         "type": "object",
         "required": ["uid", "created_at", "updated_at", "user_uid", "is_enabled", "enabled_at"],
         "title": "TwoFactorSecretModel"
+      },
+      "Unit": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Code"
+          },
+          "display": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Display"
+          },
+          "system": {
+            "type": "string",
+            "enum": ["http://unitsofmeasure.org", "urn:cariva:investigation-unit"],
+            "title": "System"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["code", "display", "system"],
+        "title": "Unit"
       },
       "UpdateAllergy": {
         "properties": {
@@ -25082,6 +29298,27 @@
         "additionalProperties": false,
         "type": "object",
         "title": "UpdatePractitionerAvailabilityPayload"
+      },
+      "UpdateReport": {
+        "properties": {
+          "expected_order_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Expected Order Revision"
+          },
+          "expected_report_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Expected Report Revision"
+          },
+          "content": {
+            "$ref": "#/components/schemas/ReportContent-Input"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["expected_order_revision", "expected_report_revision", "content"],
+        "title": "UpdateReport"
       },
       "UpdateSubPlan": {
         "properties": {
@@ -26152,6 +30389,368 @@
           "private"
         ],
         "title": "WardTypeEnum"
+      },
+      "app__api__v1__investigations__schemas__CatalogueItem": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          },
+          "availability_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Availability Uid"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "is_shared": {
+            "type": "boolean",
+            "title": "Is Shared",
+            "default": false
+          },
+          "is_selectable": {
+            "type": "boolean",
+            "title": "Is Selectable",
+            "default": false
+          },
+          "availability_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Availability Revision"
+          },
+          "configuration_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Configuration Version"
+          },
+          "local_approval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatalogueApproval"
+              },
+              {
+                "$ref": "#/components/schemas/DevelopmentFixtureProvenance"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Local Approval"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/InvestigationDefinition"
+          },
+          "approval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatalogueApproval"
+              },
+              {
+                "$ref": "#/components/schemas/DevelopmentFixtureProvenance"
+              }
+            ],
+            "title": "Approval"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["uid", "revision", "is_active", "definition", "approval"],
+        "title": "CatalogueItem"
+      },
+      "app__api__v1__investigations__schemas__CataloguePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/app__api__v1__investigations__schemas__CatalogueItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "ready": {
+            "type": "boolean",
+            "title": "Ready"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["items", "ready"],
+        "title": "CataloguePage"
+      },
+      "app__api__v1__prescriptions__schemas__CatalogueItem": {
+        "properties": {
+          "system": {
+            "type": "string",
+            "const": "http://www.nlm.nih.gov/research/umls/rxnorm",
+            "title": "System",
+            "default": "http://www.nlm.nih.gov/research/umls/rxnorm"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[0-9]{1,20}$",
+            "title": "Code"
+          },
+          "version": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Version"
+          },
+          "display": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Display"
+          },
+          "term_type": {
+            "type": "string",
+            "enum": ["SCD", "SBD"],
+            "title": "Term Type"
+          },
+          "ingredients": {
+            "items": {
+              "$ref": "#/components/schemas/Ingredient"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Ingredients"
+          },
+          "dosage_form": {
+            "$ref": "#/components/schemas/Coding"
+          },
+          "brand": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand"
+          },
+          "routes": {
+            "items": {
+              "type": "string",
+              "const": "oral"
+            },
+            "type": "array",
+            "maxItems": 1,
+            "minItems": 1,
+            "title": "Routes"
+          },
+          "dose_units": {
+            "items": {
+              "type": "string",
+              "enum": ["tablet", "capsule", "mL"]
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Dose Units"
+          },
+          "source_uri": {
+            "type": "string",
+            "pattern": "^https://rxnav\\.nlm\\.nih\\.gov/REST/rxcui/[0-9]+/historystatus\\.json$",
+            "title": "Source Uri"
+          },
+          "terms_uri": {
+            "type": "string",
+            "const": "https://lhncbc.nlm.nih.gov/RxNav/TermsofService.html",
+            "title": "Terms Uri",
+            "default": "https://lhncbc.nlm.nih.gov/RxNav/TermsofService.html"
+          },
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          },
+          "catalogue_revision": {
+            "type": "integer",
+            "title": "Catalogue Revision"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "is_selectable": {
+            "type": "boolean",
+            "title": "Is Selectable"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "version",
+          "display",
+          "term_type",
+          "ingredients",
+          "dosage_form",
+          "routes",
+          "dose_units",
+          "source_uri",
+          "uid",
+          "catalogue_revision",
+          "is_active",
+          "is_selectable"
+        ],
+        "title": "CatalogueItem"
+      },
+      "app__api__v1__prescriptions__schemas__CataloguePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/app__api__v1__prescriptions__schemas__CatalogueItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "ready": {
+            "type": "boolean",
+            "title": "Ready"
+          },
+          "attribution": {
+            "type": "string",
+            "title": "Attribution",
+            "default": "This product uses publicly available data from the U.S. National Library of Medicine (NLM), National Institutes of Health, Department of Health and Human Services; NLM is not responsible for the product and does not endorse or recommend this or any other product."
+          }
+        },
+        "type": "object",
+        "required": ["items", "ready"],
+        "title": "CataloguePage"
+      },
+      "app__schemas__base__ServerRespModel_CatalogueItem_NoneType___1": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/app__api__v1__prescriptions__schemas__CatalogueItem"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "type": "null",
+            "title": "Meta"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[CatalogueItem, NoneType]"
+      },
+      "app__schemas__base__ServerRespModel_CatalogueItem_NoneType___2": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/app__api__v1__investigations__schemas__CatalogueItem"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "type": "null",
+            "title": "Meta"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[CatalogueItem, NoneType]"
+      },
+      "app__schemas__base__ServerRespModel_CataloguePage_OffsetPaginationModel___1": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/app__api__v1__prescriptions__schemas__CataloguePage"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OffsetPaginationModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[CataloguePage, OffsetPaginationModel]"
+      },
+      "app__schemas__base__ServerRespModel_CataloguePage_OffsetPaginationModel___2": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/app__api__v1__investigations__schemas__CataloguePage"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OffsetPaginationModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": ["data", "message", "status"],
+        "title": "ServerRespModel[CataloguePage, OffsetPaginationModel]"
       }
     },
     "securitySchemes": {

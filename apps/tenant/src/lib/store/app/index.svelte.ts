@@ -10,6 +10,8 @@ const INIT_IS_LOADING = {
 
 class AppStore {
 	prescriptionModal = $state<PrescriptionContext | null>(null);
+	investigationCareModal = $state<InvestigationCareContext | null>(null);
+	investigationModal = $state<InvestigationModalContext | null>(null);
 	allergyModal = $state<AllergyContext | null>(null);
 	diagnosisModal = $state<DiagnosisContext | null>(null);
 	clinicalNoteModal = $state<ClinicalNoteContext | null>(null);
@@ -127,6 +129,12 @@ class AppStore {
 		switch (modal.name) {
 			case AppModals.PRESCRIPTION_MODAL:
 				this.prescriptionModal = modal.open ? { ...modal.context } : null;
+				break;
+			case AppModals.INVESTIGATION_CARE_MODAL:
+				this.investigationCareModal = modal.open ? { ...modal.context } : null;
+				break;
+			case AppModals.INVESTIGATION_MODAL:
+				this.investigationModal = modal.open ? { ...modal.context } : null;
 				break;
 			case AppModals.ALLERGY_MODAL:
 				this.allergyModal = modal.open ? { ...modal.context } : null;
@@ -285,6 +293,8 @@ class AppStore {
 				if (!modal.name) {
 					this.diagnosisModal = null;
 					this.prescriptionModal = null;
+					this.investigationModal = null;
+					this.investigationCareModal = null;
 					this.allergyModal = null;
 					this.clinicalNoteModal = null;
 					this.vitalsFormModal = null;

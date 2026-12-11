@@ -34,6 +34,8 @@
 	import { canReadAllergies, allergySession } from '$lib/utils/allergies';
 	import PrescriptionsList from '$lib/components/prescriptions/prescriptions-list.svelte';
 	import { canAccessPrescriptions, prescriptionSession } from '$lib/utils/prescriptions';
+	import InvestigationsList from '$lib/components/investigations/orders-list.svelte';
+	import { canAccessInvestigations, investigationSession } from '$lib/utils/investigations';
 	import DiagnosesList from '$lib/components/diagnoses/diagnoses-list.svelte';
 	import { canAccessDiagnoses, diagnosisSession } from '$lib/utils/diagnoses';
 	import NotesList from '$lib/components/clinical-notes/notes-list.svelte';
@@ -70,6 +72,11 @@
 	const prescriptionContext = $derived<PrescriptionContext>({
 		...noteContext,
 		session: prescriptionSession(stores),
+		mode: 'create'
+	});
+	const investigationContext = $derived<InvestigationModalContext>({
+		...noteContext,
+		session: investigationSession(stores),
 		mode: 'create'
 	});
 	const allergyContext = $derived({ ...noteContext, session: allergySession(stores) });
@@ -128,6 +135,7 @@
 	let tab = $state(untrack(() => context.tab));
 	const tabRefs = $state<Record<string, HTMLElement | null>>({
 		overview: null,
+		investigations: null,
 		history: null,
 		practitioners: null,
 		allergies: null,
@@ -263,6 +271,10 @@
 									bind:ref={tabRefs.allergies}
 									value="allergies">Allergies</TabsTrigger
 								>{/if}
+							{#if canAccessInvestigations(stores, investigationContext)}<TabsTrigger
+									bind:ref={tabRefs.investigations}
+									value="investigations">Investigations</TabsTrigger
+								>{/if}
 							{#if canAccessDiagnoses(stores, diagnosisContext)}<TabsTrigger
 									bind:ref={tabRefs.diagnoses}
 									value="diagnoses">Diagnoses</TabsTrigger
@@ -286,6 +298,13 @@
 										encounter={allergyContext}
 										writable={record.status === 'in_progress' && !detail.isFetching}
 										{timezone}
+									/>{/if}</TabsContent
+							>{/if}
+						{#if canAccessInvestigations(stores, investigationContext)}<TabsContent
+								value="investigations"
+								>{#if tab === 'investigations'}<InvestigationsList
+										context={investigationContext}
+										writable={record.status === 'in_progress' && !detail.isFetching}
 									/>{/if}</TabsContent
 							>{/if}
 						{#if canAccessDiagnoses(stores, diagnosisContext)}<TabsContent value="diagnoses"

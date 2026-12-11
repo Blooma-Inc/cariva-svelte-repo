@@ -1,0 +1,448 @@
+<script lang="ts">
+	import { untrack } from 'svelte';
+	import { z } from 'zod';
+	import {
+		parseAbsolute,
+		toCalendarDateTime,
+		type CalendarDateTime
+	} from '@internationalized/date';
+	import { superForm } from 'sveltekit-superforms';
+	import { zod4Client } from 'sveltekit-superforms/adapters';
+	import { FormField } from '@cariva/ui/components/ui/form/index.js';
+	import { InputField } from '@cariva/ui/components/form-inputs/input-field/index.js';
+	import { TextareaField } from '@cariva/ui/components/form-inputs/textarea-field/index.js';
+	import { SelectField } from '@cariva/ui/components/form-inputs/select-field/index.js';
+	import { CheckField } from '@cariva/ui/components/form-inputs/check-field/index.js';
+	import { DateTimeField } from '@cariva/ui/components/date-fields/index.js';
+	import { Button } from '@cariva/ui/components/ui/button/index.js';
+	import { stores } from '$lib/store/index.svelte';
+	import { noteActor } from '$lib/utils/clinical-notes';
+	import { investigationCareLabels } from '$lib/utils/investigations';
+	import {
+		investigationResultDraft,
+		investigationResultPayload
+	} from '$lib/utils/investigation-results';
+	import { absenceReasons, interpretations } from '$lib/validators/investigation-care';
+	import { parseError } from '$lib/utils/errorHandler';
+	let {
+		action,
+		order,
+		report,
+		locked,
+		onSave,
+		onCancel,
+		onDirty
+	}: {
+		action: InvestigationCareAction;
+		order: InvestigationOrderItem;
+		report?: InvestigationReportItem;
+		locked: boolean;
+		onSave: (payload: InvestigationCareAttempt['payload']) => Promise<void>;
+		onCancel: () => void;
+		onDirty: (value: boolean) => void;
+	} = $props();
+	const original = untrack(() => report);
+	const editing = untrack(() => action === 'draft_update');
+	const resultsMode = untrack(() => action === 'draft_create' || editing);
+	const timezone = untrack(() => order.source_branch_timezone);
+	const initialTime = untrack(() =>
+		editing && original
+			? toCalendarDateTime(parseAbsolute(original.content.performed_at, timezone))
+			: undefined
+	);
+	let time = $state<CalendarDateTime | undefined>(initialTime);
+	let timeIncomplete = $state(false);
+	let localError = $state('');
+	const initial = untrack(() => ({
+		reason: '',
+		specimen: '',
+		kind: 'unable_to_perform',
+		confirmed: false,
+		attested: false,
+		laboratory: editing ? (original?.content.performing_laboratory ?? '') : '',
+		conclusion: editing ? (original?.content.conclusion ?? '') : '',
+		interpretation: String(
+			editing ? (original?.content.interpretation ?? 'not_assessed') : 'not_assessed'
+		),
+		results: order.test.definition.components.map((definition) =>
+			investigationResultDraft(
+				definition,
+				editing
+					? original?.components.find((item) => item.definition.code === definition.code)?.result
+					: undefined
+			)
+		)
+	}));
+	const rowSchema = z.object({
+		value: z.string().max(2000),
+		unit: z.string(),
+		comparator: z.string(),
+		absent: z.string(),
+		interpretation: z.string(),
+		range: z.string(),
+		low: z.string().max(100),
+		high: z.string().max(100),
+		text: z.string().max(2000),
+		applicability: z.string().max(2000),
+		method: z.string().max(200)
+	});
+	const schema = z
+		.object({
+			reason: z.string().trim().max(2000),
+			specimen: z.string(),
+			kind: z.string(),
+			confirmed: z.boolean(),
+			attested: z.boolean(),
+			laboratory: z.string().trim().max(200),
+			conclusion: z.string().trim().max(2000),
+			interpretation: z.string(),
+			results: z.array(rowSchema).max(100)
+		})
+		.superRefine((value, ctx) => {
+			if (!value.confirmed)
+				ctx.addIssue({ code: 'custom', path: ['confirmed'], message: 'Confirm this action.' });
+			if (['not_performed', 'report_correct', 'report_withdraw'].includes(action) && !value.reason)
+				ctx.addIssue({ code: 'custom', path: ['reason'], message: 'Enter a reason.' });
+			if (resultsMode && !value.laboratory)
+				ctx.addIssue({
+					code: 'custom',
+					path: ['laboratory'],
+					message: 'Enter the performing laboratory.'
+				});
+			if (resultsMode && !value.attested)
+				ctx.addIssue({ code: 'custom', path: ['attested'], message: 'Confirm the source branch.' });
+			if (action === 'collect' && !value.specimen)
+				ctx.addIssue({ code: 'custom', path: ['specimen'], message: 'Select the specimen type.' });
+		});
+	const form = superForm(initial, {
+		SPA: true,
+		resetForm: false,
+		validators: zod4Client(schema),
+		onUpdated: async ({ form: next }) => {
+			if (!next.valid || locked) return;
+			localError = '';
+			try {
+				const revision = {
+					expected_order_revision: order.revision,
+					expected_report_revision: report?.revision ?? 0
+				};
+				if (resultsMode) {
+					if (!time || timeIncomplete) throw new Error('Enter the complete performance time.');
+					const content: InvestigationReportContentInput = {
+						specimen_uid: order.specimen?.uid ?? null,
+						performed_at: time.toDate(timezone).toISOString(),
+						performer_uid: editing && original ? original.content.performer_uid : noteActor(stores),
+						performer_attested: true,
+						performed_in_source_branch: true,
+						performing_laboratory: next.data.laboratory,
+						conclusion: next.data.conclusion || null,
+						interpretation: next.data
+							.interpretation as InvestigationReportContentInput['interpretation'],
+						components: order.test.definition.components.flatMap((definition, index) => {
+							const result = investigationResultPayload(definition, next.data.results[index]);
+							return result ? [result] : [];
+						})
+					};
+					await onSave(
+						editing
+							? { ...revision, content }
+							: { expected_order_revision: order.revision, content }
+					);
+				} else if (action === 'collect') {
+					if (!time || timeIncomplete) throw new Error('Enter the complete collection time.');
+					await onSave({
+						expected_revision: order.revision,
+						specimen_type: next.data.specimen,
+						collected_at: time.toDate(timezone).toISOString(),
+						collected_by_self: true,
+						notes: next.data.reason || null
+					});
+				} else if (action === 'accept') await onSave({ expected_revision: order.revision });
+				else if (action === 'not_performed')
+					await onSave({
+						expected_revision: order.revision,
+						reason: next.data.reason,
+						kind: next.data.kind as 'unable_to_perform' | 'specimen_rejected'
+					});
+				else if (action === 'report_review')
+					await onSave({ ...revision, follow_up_note: next.data.reason || null });
+				else if (action === 'report_release') await onSave(revision);
+				else await onSave({ ...revision, reason: next.data.reason });
+			} catch (error) {
+				localError = parseError(error);
+			}
+		}
+	});
+	const { form: data, enhance } = form;
+	$effect(() =>
+		onDirty(
+			JSON.stringify($data) !== JSON.stringify(initial) ||
+				time?.toString() !== initialTime?.toString() ||
+				timeIncomplete
+		)
+	);
+	const options = (values: readonly string[]) =>
+		values.map((value) => ({
+			value,
+			label: value.replaceAll('_', ' ').replaceAll('-', ' '),
+			enable: true
+		}));
+</script>
+
+<form use:enhance class="flex min-h-0 flex-1 flex-col overflow-hidden">
+	<div class="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-6">
+		<h3 class="font-semibold">
+			{investigationCareLabels[action]}{report ? ` · Version ${report.version}` : ''}
+		</h3>
+		{#if localError}<p role="alert" class="text-sm text-destructive">{localError}</p>{/if}
+		<fieldset disabled={locked} class="space-y-4">
+			{#if action === 'collect'}
+				<FormField {form} name="specimen"
+					><SelectField
+						type="single"
+						label="Specimen type"
+						placeholder="Select specimen"
+						selectables={(order.test.definition.specimen_types ?? []).map((item) => ({
+							value: item.code,
+							label: item.display,
+							enable: true
+						}))}
+						bind:value={$data.specimen}
+					/></FormField
+				>
+			{/if}
+			{#if action === 'collect' || resultsMode}<DateTimeField
+					label={resultsMode ? 'Performance time' : 'Collection time'}
+					bind:value={time}
+					onEditStateChange={(state) => (timeIncomplete = state.incomplete)}
+					internal
+					required
+				/>
+				<p class="text-xs text-muted-foreground">
+					Times use {timezone}. Recording time and attribution are retained separately.
+				</p>{/if}
+			{#if action === 'not_performed'}<FormField {form} name="kind"
+					><SelectField
+						type="single"
+						label="Outcome"
+						placeholder="Select outcome"
+						selectables={[
+							{ value: 'unable_to_perform', label: 'Unable to perform', enable: true },
+							{ value: 'specimen_rejected', label: 'Specimen rejected', enable: !!order.specimen }
+						]}
+						bind:value={$data.kind}
+					/></FormField
+				>
+				<p class="text-sm">
+					Recollection requires a new linked replacement order. This does not record a normal or
+					negative result.
+				</p>{/if}
+			{#if resultsMode}
+				<FormField {form} name="laboratory"
+					><InputField
+						label="Performing laboratory"
+						maxlength={200}
+						bind:value={$data.laboratory}
+					/></FormField
+				>
+				<p class="text-sm">
+					Performer: {editing ? original?.performer.actor_name : 'You'}. {editing
+						? 'The saved performer will be retained.'
+						: 'This form records tests you performed yourself.'}
+				</p>
+				<FormField {form} name="attested"
+					><CheckField
+						label="I confirm this test was performed in the order’s source branch"
+						bind:checked={$data.attested}
+					/></FormField
+				>
+				{#each order.test.definition.components as definition, index (definition.code)}<section
+						class="space-y-3 rounded-lg border p-3"
+					>
+						<h4 class="text-sm font-semibold">
+							{definition.display}{definition.required ? ' · Required for release' : ' · Optional'}
+						</h4>
+						<FormField {form} name={`results[${index}].absent`}
+							><SelectField
+								type="single"
+								label="Measurement state"
+								placeholder="Select state"
+								selectables={[
+									{ value: '', label: 'Measured / not yet entered', enable: true },
+									...options(absenceReasons)
+								]}
+								bind:value={$data.results[index].absent}
+							/></FormField
+						>
+						{#if !$data.results[index].absent}<FormField {form} name={`results[${index}].value`}
+								>{#if definition.value_type === 'coded'}<SelectField
+										type="single"
+										label="Result"
+										placeholder="Select result"
+										selectables={(definition.choices ?? []).map((item) => ({
+											value: item.code,
+											label: item.display,
+											enable: true
+										}))}
+										bind:value={$data.results[index].value}
+									/>{:else if definition.value_type === 'text'}<TextareaField
+										label="Result"
+										rows={3}
+										maxlength={definition.text_max_length ?? 2000}
+										bind:value={$data.results[index].value}
+									/>{:else}<InputField
+										label="Decimal result"
+										inputmode="decimal"
+										bind:value={$data.results[index].value}
+									/>{/if}</FormField
+							>{/if}
+						{#if definition.value_type === 'quantity'}<FormField
+								{form}
+								name={`results[${index}].unit`}
+								><SelectField
+									type="single"
+									label="Unit"
+									placeholder="Select unit"
+									selectables={(definition.quantity?.units ?? []).map((item, position) => ({
+										value: String(position),
+										label: item.display,
+										enable: true
+									}))}
+									bind:value={$data.results[index].unit}
+								/></FormField
+							>
+							<FormField {form} name={`results[${index}].comparator`}
+								><SelectField
+									type="single"
+									label="Comparator"
+									placeholder="Select comparator"
+									selectables={[
+										{ value: '', label: 'Exact value', enable: true },
+										...options(definition.quantity?.comparators ?? [])
+									]}
+									bind:value={$data.results[index].comparator}
+								/></FormField
+							>{/if}
+						<FormField {form} name={`results[${index}].interpretation`}
+							><SelectField
+								type="single"
+								label="Reported interpretation"
+								placeholder="Select interpretation"
+								selectables={options(interpretations)}
+								bind:value={$data.results[index].interpretation}
+							/></FormField
+						>
+						<FormField {form} name={`results[${index}].range`}
+							><SelectField
+								type="single"
+								label="Reference interval"
+								placeholder="Select range state"
+								selectables={options(['unavailable', 'provided'])}
+								bind:value={$data.results[index].range}
+							/></FormField
+						>
+						{#if $data.results[index].range === 'provided'}
+							{#if definition.value_type === 'quantity'}<FormField
+									{form}
+									name={`results[${index}].low`}
+									><InputField
+										label="Reference low (optional)"
+										inputmode="decimal"
+										bind:value={$data.results[index].low}
+									/></FormField
+								><FormField {form} name={`results[${index}].high`}
+									><InputField
+										label="Reference high (optional)"
+										inputmode="decimal"
+										bind:value={$data.results[index].high}
+									/></FormField
+								>{/if}
+							<FormField {form} name={`results[${index}].text`}
+								><TextareaField
+									label="Supplied reference text (optional)"
+									maxlength={2000}
+									bind:value={$data.results[index].text}
+								/></FormField
+							>
+							<FormField {form} name={`results[${index}].applicability`}
+								><TextareaField
+									label="Range applicability (optional)"
+									maxlength={2000}
+									bind:value={$data.results[index].applicability}
+								/></FormField
+							>
+							<FormField {form} name={`results[${index}].method`}
+								><InputField
+									label="Method (optional)"
+									maxlength={200}
+									bind:value={$data.results[index].method}
+								/></FormField
+							>
+						{/if}
+					</section>{/each}
+				<FormField {form} name="interpretation"
+					><SelectField
+						type="single"
+						label="Overall reported interpretation"
+						placeholder="Select interpretation"
+						selectables={options(interpretations)}
+						bind:value={$data.interpretation}
+					/></FormField
+				>
+				<FormField {form} name="conclusion"
+					><TextareaField
+						label="Conclusion (optional)"
+						rows={3}
+						maxlength={2000}
+						bind:value={$data.conclusion}
+					/></FormField
+				>
+				<p class="text-sm text-muted-foreground">
+					Saving creates a private draft. Release is a separate action. No ranges or interpretations
+					are inferred.
+				</p>
+			{:else if !['accept', 'report_release'].includes(action)}<FormField {form} name="reason"
+					><TextareaField
+						label={action === 'report_review'
+							? 'Follow-up note (optional)'
+							: action === 'collect'
+								? 'Collection notes (optional)'
+								: 'Reason'}
+						rows={4}
+						maxlength={2000}
+						bind:value={$data.reason}
+					/></FormField
+				>{/if}
+			{#if action === 'report_release'}<p class="text-sm">
+					Release makes this report available to authorized clinical readers and completes the
+					order. The released content cannot be edited directly.
+				</p>{/if}
+			{#if action === 'report_review'}<p class="text-sm">
+					This acknowledges the exact current report version. It does not confirm treatment, patient
+					contact or critical-result escalation.
+				</p>{/if}
+			<FormField {form} name="confirmed"
+				><CheckField
+					label={action === 'collect'
+						? 'I collected this specimen myself'
+						: resultsMode
+							? editing
+								? 'I confirm the recorded performer and results'
+								: 'I performed this test and confirm the recorded results'
+							: `I confirm: ${investigationCareLabels[action].toLowerCase()}`}
+					bind:checked={$data.confirmed}
+				/></FormField
+			>
+		</fieldset>
+	</div>
+	<div class="flex shrink-0 flex-wrap justify-end gap-2 border-t p-4 sm:p-6">
+		<Button type="button" variant="secondary" disabled={locked} onclick={onCancel}>Back</Button
+		><Button
+			type="submit"
+			disabled={locked}
+			variant={action === 'report_withdraw' || action === 'not_performed'
+				? 'destructive'
+				: 'default'}>{resultsMode ? 'Save result draft' : investigationCareLabels[action]}</Button
+		>
+	</div>
+</form>

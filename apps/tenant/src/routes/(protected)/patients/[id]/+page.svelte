@@ -28,6 +28,8 @@
 	import { canReadAllergies } from '$lib/utils/allergies';
 	import PatientVitals from '$lib/components/vitals/patient-vitals.svelte';
 	import { canReadPatientVitals } from '$lib/utils/patient-vitals';
+	import InvestigationHistory from '$lib/components/investigations/collection.svelte';
+	import { canReadInvestigationHistory } from '$lib/utils/investigations';
 	import Overview from './components/patient-overview.svelte';
 	import Loading from './components/patient-record-skeleton.svelte';
 	const patientUid = $derived(page.params.id ?? '');
@@ -44,6 +46,7 @@
 	const canSeeAppointments = $derived(stores.PermissionStore.can(PERMISSIONS.APPOINTMENTS_READ));
 	const canSeeCorrections = $derived(canReadCorrections(stores));
 	const canSeeAllergies = $derived(canReadAllergies(stores));
+	const canSeeInvestigations = $derived(canReadInvestigationHistory(stores));
 	const canSeeVitals = $derived(canReadPatientVitals(stores));
 	const tab = $derived(
 		patientTab(
@@ -52,7 +55,8 @@
 			canSeeAppointments,
 			canSeeCorrections,
 			canSeeVitals,
-			canSeeAllergies
+			canSeeAllergies,
+			canSeeInvestigations
 		)
 	);
 	const canCreate = $derived(!!branch && stores.PermissionStore.can(PERMISSIONS.ENCOUNTERS_CREATE));
@@ -78,7 +82,8 @@
 				canSeeAppointments,
 				canSeeCorrections,
 				canSeeVitals,
-				canSeeAllergies
+				canSeeAllergies,
+				canSeeInvestigations
 			)
 		);
 		void goto(
@@ -169,6 +174,14 @@
 						linkUid: query.data!.uid
 					}}
 				/>{/snippet}
+			{#snippet investigationContent()}<InvestigationHistory
+					scope={{
+						kind: 'patient',
+						tenantUid: stores.AppStore.currentTenant.uid ?? '',
+						patientUid,
+						linkUid: query.data!.uid
+					}}
+				/>{/snippet}
 			{#snippet allergyContent()}<PatientAllergies
 					scope={{
 						tenantUid: stores.AppStore.currentTenant.uid ?? '',
@@ -187,6 +200,7 @@
 				corrections={canSeeCorrections ? correctionContent : undefined}
 				vitals={canSeeVitals ? vitalsContent : undefined}
 				allergies={canSeeAllergies ? allergyContent : undefined}
+				investigations={canSeeInvestigations ? investigationContent : undefined}
 				{readOnly}
 				{timezone}
 			/>
