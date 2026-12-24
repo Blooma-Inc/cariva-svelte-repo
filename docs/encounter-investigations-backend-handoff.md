@@ -5,6 +5,12 @@ Status: Proposed first slice for backend review; not a delivered API or implemen
 
 Access baseline: [CARIVA-ACCESS-001](patient-data-access-policy.md). Orders and results belong to the tenant and patient, retaining their originating branch and encounter. This proposal preserves that policy and specifies new operations rather than widening existing endpoints.
 
+## Authorization revision — 11 December 2026
+
+The [permission-based access backend handoff](investigations-permission-based-access-backend-handoff.md) supersedes this document's original role-code eligibility requirements under CARIVA-ACCESS-001 revision 2. Investigation ordering, cancellation, follow-up, processing, reports, review and private content use effective permissions with the retained operational and record restrictions. Roles remain default permission bundles. Backend/frontend implementation of this revision is pending.
+
+The evidence and initial-delivery descriptions below are historical; consult `.docs/openapi.json` and [frontend delivery slices](investigations-frontend-slices.md) for implemented contracts and verification limits.
+
 ## Current evidence and delivery gaps
 
 Reviewed the local `.docs/openapi.json` at SHA-256 `fab4ebfdf015e14ba33c67118a0c2bd08494b74d58bf3ecb25490218f9e0eee3`, frontend permission constants, clinical access policy and existing encounter handoffs. The export has no investigation catalogue, lab-order, specimen or diagnostic-report endpoints. Frontend constants include `laboratory.create/read/update/manage`, but no laboratory workflow integration was found. These constants do not establish ordering, result-release or clinical-review authority.
@@ -62,13 +68,13 @@ Paths are relative to `/api/v1`. All endpoint and permission names below are pro
 
 Patient history spans authorized records within the tenant without a selected branch, `branches.manage` or an unrelated clinical-category permission. A branch filter narrows history; it does not grant access. Return released results and order states, never another category's content or hidden draft text. Apply documented confidentiality restrictions, authorization and RLS before pagination, counts and summaries. Do not assemble history by fetching every encounter.
 
-All mutations and laboratory worklists use the order's originating operational branch. Validate active tenant membership and active branch assignment, along with the operation-specific grant and eligible role codes. Ordering/review/cancellation require eligible clinical roles; processing/result operations require explicitly eligible laboratory roles. Backend must publish stable role-code allowlists using existing role definitions, distinguishing permissions from eligibility. Do not create new account grants or broaden memberships to make the workflow pass. Primary-practitioner status is not an independent permission.
+All mutations and laboratory worklists use the order's originating operational branch. Validate active tenant membership and active branch assignment, along with the operation-specific effective permissions and existing operational branch authority. Ordering/review/cancellation and processing/result operations require their explicit effective permissions, including overrides; no clinical or laboratory role-code allowlist applies. See the authorization revision for implementation and acceptance details. Do not create new account grants or broaden memberships to make the workflow pass. Primary-practitioner status is not an independent permission.
 
-If cross-branch administrative operation is supported, publish its exact existing branch-authority prerequisite; branch-management authority alone never substitutes for clinical/laboratory eligibility. Derive patient, tenant and encounter from server relationships, even for order-UID routes. Cross-tenant identity matches confer no access. No client-supplied actor, patient or branch may override those relationships.
+If cross-branch administrative operation is supported, publish its exact existing branch-authority prerequisite; branch-management authority alone never substitutes for clinical/laboratory permissions or active source-branch assignment. Derive patient, tenant and encounter from server relationships, even for order-UID routes. Cross-tenant identity matches confer no access. No client-supplied actor, patient or branch may override those relationships.
 
-Draft visibility: require the read grants plus current laboratory eligibility and either result-record, release or correct authority in that branch. Clinical readers see only released versions and public workflow states. Audit responses must not reveal draft bodies through differences or events.
+Draft visibility: require the read grants plus active operational source-branch access and either result-record, release or correct authority in that branch, independently of role code. Clinical readers see only released versions and public workflow states. Audit responses must not reveal draft bodies through differences or events.
 
-Update `seeds/data/permissions_metadata.py`, `seeds/data/roles_metadata.py` when necessary, and `seeds/data/roles_permission_matrix.py` through the existing `make seed-role-permissions ENV=staging` flow. Preserve custom grants and explicit overrides. Publish the intended clinical/laboratory role matrix; no automatic broad mapping from legacy laboratory grants.
+Update `seeds/data/permissions_metadata.py`, `seeds/data/roles_metadata.py` when necessary, and `seeds/data/roles_permission_matrix.py` through the existing `make seed-role-permissions ENV=staging` flow. Preserve custom grants and explicit overrides. Publish the intended clinical/laboratory default permission bundles; no automatic broad mapping from legacy laboratory grants.
 
 ## Payloads and read projections
 
@@ -114,7 +120,7 @@ Before operational rollout, the facility must agree who monitors pending/unrevie
 
 ## Backend delivery chunks and acceptance
 
-1. **Audit and publish contract:** identify existing models; settle permission/role mappings, lifecycle and post-closure operations; publish catalogue data dictionary, seed fixtures, schemas, examples and errors. Add scoped migrations/RLS and central grants without changing existing clinical access.
+1. **Audit and publish contract:** identify existing models; settle effective-permission mappings, operational scope, lifecycle and post-closure operations; publish catalogue data dictionary, seed fixtures, schemas, examples and errors. Add scoped migrations/RLS and central grants without changing existing clinical access.
 2. **Orders and worklist:** deliver catalogue selection, encounter ordering, patient history, branch queue, acceptance, collection, cancellation and non-performance. Verify snapshots, pagination, exact permissions, closed-encounter creation denial and accept/cancel races.
 3. **Results and integrity:** deliver draft validation, release, immutable version reads, correction, entered-in-error and audit. Verify panel quantities/coded/text values, absence reasons, units/ranges, specimen timing, draft privacy, transactional release and correction races.
 4. **Review and integration readiness:** deliver exact-version review, unreviewed/unresolved queues and post-closure follow-up. Export updated OpenAPI and run the complete authorization/lifecycle matrix before frontend implementation.
@@ -122,7 +128,7 @@ Before operational rollout, the facility must agree who monitors pending/unrevie
 Required acceptance scenarios across those chunks:
 
 - Same-tenant authorized history across two branches, including a branchless reader without `branches.manage`; deny foreign tenant/patient/order/report/specimen substitution. Filter counts before returning them.
-- Missing and explicitly blocked grants, receptionist/admin without clinical grants, inactive or out-of-branch staff, nonclinical ordering actors and clinical-only users attempting lab release. Direct API calls must enforce the same restrictions as visible actions.
+- Missing and explicitly blocked grants, receptionist/admin without clinical grants, inactive or out-of-branch staff, ordering actors without creation permission and users without result-release permission. Direct API calls must enforce the same restrictions as visible actions.
 - Clinical readers cannot see draft values, conclusions or audit diffs. Laboratory read-only staff cannot mutate. Record/release/correct authority is separately tested; publish whether the same eligible person may record and release (proposed yes for this manual slice).
 - Single tests and multi-component panels; zero/negative where allowed; nonfinite and excessive-precision rejection; type mismatches; unavailable ranges; unknown interpretation; value/absence exclusivity; historical snapshots after catalogue changes.
 - Cancellation before acceptance; rejected specimen and linked replacement; no collection-required report without valid specimen; incomplete required components block release; no partial release or silent result overwrite.
@@ -141,4 +147,4 @@ Use central modals with shared fields, fixed bordered headers/footers, a bounded
 
 FHIR R5 distinguishes the service request from its diagnostic report and individual observations. Use [ServiceRequest](https://hl7.org/fhir/R5/servicerequest.html), [DiagnosticReport](https://hl7.org/fhir/R5/diagnosticreport.html) and [Observation](https://hl7.org/fhir/R5/observation.html) to guide that separation. The application statuses and permissions above are Cariva proposals, not automatic FHIR mappings. Any serialization requires explicit mappings and validation; this handoff establishes no FHIR conformance.
 
-Backend review must resolve or confirm the proposed names, exact role allowlists, seeded catalogue, result-definition support, review ownership and critical-result escalation arrangements before integration/rollout. No deployed capability or completed clinical QA is asserted by this document.
+Backend review must resolve or confirm the proposed names, effective permissions and operational scope, seeded catalogue, result-definition support, review ownership and critical-result escalation arrangements before integration/rollout. No deployed capability or completed clinical QA is asserted by this document.

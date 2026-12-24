@@ -1,8 +1,8 @@
 # Patient data ownership and access policy
 
-Decision: CARIVA-ACCESS-001  
-Status: Accepted project baseline, revision 1  
-Date: 2 December 2026
+Decision: CARIVA-ACCESS-001\
+Status: Accepted project baseline, revision 2\
+Date: 11 December 2026
 
 ## Decision
 
@@ -24,6 +24,14 @@ Apply this baseline to new features and reviews. Existing endpoints may have nar
 | Other tenants and external hospitals   | No automatic access or sharing, including identity-matched patients.                                                                                                                                                  |
 
 The shared-history baseline does not automatically expose every encounter body or every category of clinical information. Publish each read operation's scope and permission requirements before widening access. Clinical exceptions must be explicit and documented; do not infer a new exception from the role name, branch assignment or absence of a selected branch.
+
+## Investigations and laboratory authorization
+
+Revision 2 records the approved decision of 11 December 2026: roles bundle default permissions; investigation and laboratory operations must not impose role-name/code allowlists in addition to effective permissions. This replaces the investigation-specific clinical/laboratory role eligibility requirement, including worklists, private report visibility, action hints, performer validation and retry authorization.
+
+Require each operation's effective permissions, including explicit overrides, and retain active tenant staff, active source branch/assignment, existing operational branch authority, patient/tenant relationships, draft restrictions and lifecycle checks where applicable. Released-report and patient-history reads retain their tenant-wide scope. Administrative permissions and a laboratory role do not substitute for missing clinical/laboratory grants. Keep result recording, release, correction and clinical review separately authorized.
+
+This revision does not automatically grant laboratory permissions to nurses or change staff roles/assignments. It does not change practitioner-selection rules or authorization in other clinical modules. See the [permission-based investigations backend handoff](investigations-permission-based-access-backend-handoff.md) for the exact endpoint matrix, performer policy and acceptance checks. Backend and frontend alignment is pending; this accepted policy is not a claim of deployed behavior.
 
 ## Staff selection and assignment
 
