@@ -404,9 +404,9 @@ it('loads the clinical worklist without laboratory grants and retains queue filt
 		expect.objectContaining({ params })
 	);
 });
-it('blocks clinical worklists for a nonclinical role or absent branch', async () => {
+it('permits worklists independently of role but requires an active branch', async () => {
 	state.role = 'receptionist';
-	expect(collectionOptions(worklistCollection()).enabled).toBe(false);
+	expect(collectionOptions(worklistCollection()).enabled).toBe(true);
 	state.role = 'medical_officer';
 	state.branch = '';
 	const query = collectionOptions(worklistCollection());

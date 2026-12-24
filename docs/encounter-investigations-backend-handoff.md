@@ -7,7 +7,7 @@ Access baseline: [CARIVA-ACCESS-001](patient-data-access-policy.md). Orders and 
 
 ## Authorization revision — 11 December 2026
 
-The [permission-based access backend handoff](investigations-permission-based-access-backend-handoff.md) supersedes this document's original role-code eligibility requirements under CARIVA-ACCESS-001 revision 2. Investigation ordering, cancellation, follow-up, processing, reports, review and private content use effective permissions with the retained operational and record restrictions. Roles remain default permission bundles. Backend/frontend implementation of this revision is pending.
+The [permission-based access backend handoff](investigations-permission-based-access-backend-handoff.md) supersedes this document's original role-code eligibility requirements under CARIVA-ACCESS-001 revision 2. Investigation ordering, cancellation, follow-up, processing, reports, review and private content use effective permissions with the retained operational and record restrictions. Roles remain default permission bundles. Backend source and frontend alignment are implemented locally; deployment and live verification remain pending.
 
 The evidence and initial-delivery descriptions below are historical; consult `.docs/openapi.json` and [frontend delivery slices](investigations-frontend-slices.md) for implemented contracts and verification limits.
 

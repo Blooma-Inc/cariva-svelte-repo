@@ -31,7 +31,7 @@ Revision 2 records the approved decision of 11 December 2026: roles bundle defau
 
 Require each operation's effective permissions, including explicit overrides, and retain active tenant staff, active source branch/assignment, existing operational branch authority, patient/tenant relationships, draft restrictions and lifecycle checks where applicable. Released-report and patient-history reads retain their tenant-wide scope. Administrative permissions and a laboratory role do not substitute for missing clinical/laboratory grants. Keep result recording, release, correction and clinical review separately authorized.
 
-This revision does not automatically grant laboratory permissions to nurses or change staff roles/assignments. It does not change practitioner-selection rules or authorization in other clinical modules. See the [permission-based investigations backend handoff](investigations-permission-based-access-backend-handoff.md) for the exact endpoint matrix, performer policy and acceptance checks. Backend and frontend alignment is pending; this accepted policy is not a claim of deployed behavior.
+This revision does not automatically grant laboratory permissions to nurses or change staff roles/assignments. It does not change practitioner-selection rules or authorization in other clinical modules. See the [permission-based investigations backend handoff](investigations-permission-based-access-backend-handoff.md) for the exact endpoint matrix, performer policy and acceptance checks. Backend source and frontend alignment are implemented locally; deployment and live verification remain pending. This accepted policy is not a claim of deployed behavior.
 
 ## Staff selection and assignment
 

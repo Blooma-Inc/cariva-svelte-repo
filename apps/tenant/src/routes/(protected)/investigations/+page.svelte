@@ -23,6 +23,6 @@
 			/>{/key}
 	{:else}<EmptyState
 			title="Clinical follow-up unavailable"
-			description="An active clinical role, branch assignment and patient/investigation read permissions are required."
+			description="An active branch assignment and patient/investigation read permissions are required."
 		/>{/if}
 </div>

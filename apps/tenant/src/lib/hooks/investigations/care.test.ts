@@ -6,7 +6,8 @@ import { PERMISSIONS } from '$lib/configs/permissions';
 import {
 	investigationSession,
 	canActOnInvestigationCare,
-	canReadLaboratory
+	canReadLaboratory,
+	canReadPrivateReports
 } from '$lib/utils/investigations';
 import {
 	validateInvestigationContent,
@@ -291,15 +292,82 @@ it('builds exact result payloads without inventing default values, units or rang
 		interpretation: 'not_assessed'
 	});
 });
-it('gates laboratory access and actions independently of clinical roles/admin grants', () => {
-	expect(canReadLaboratory(stores)).toBe(true);
-	state.role = 'medical_officer';
+it.each(['lab_technician', 'nurse', 'medical_officer', 'receptionist', 'custom_role', ''])(
+	'uses effective grants for laboratory access and actions with role %s',
+	(role) => {
+		const session = investigationSession(stores);
+		state.role = role;
+		expect(investigationSession(stores)).toBe(session);
+		expect(canReadLaboratory(stores)).toBe(true);
+		expect(canReadPrivateReports(stores, 'branch-a')).toBe(true);
+		expect(
+			canActOnInvestigationCare(stores, context(), order({ status: 'ordered' }), 'accept')
+		).toBe(true);
+		expect(canActOnInvestigationCare(stores, context(), order(), 'draft_create')).toBe(true);
+		expect(canActOnInvestigationCare(stores, context(), order(), 'report_release', report())).toBe(
+			true
+		);
+		expect(
+			canActOnInvestigationCare(
+				stores,
+				context(),
+				order({ status: 'completed' }),
+				'report_review',
+				report({ status: 'final', is_released: true, is_current: true })
+			)
+		).toBe(true);
+	}
+);
+it('keeps worklist, processing, result and review authority independent', () => {
+	state.role = 'nurse';
+	state.grants = [
+		PERMISSIONS.PATIENTS_READ,
+		PERMISSIONS.INVESTIGATIONS_READ,
+		PERMISSIONS.LABORATORY_PROCESS
+	];
 	expect(canReadLaboratory(stores)).toBe(false);
+	expect(canReadPrivateReports(stores, 'branch-a')).toBe(false);
+	expect(canActOnInvestigationCare(stores, context(), order({ status: 'ordered' }), 'accept')).toBe(
+		true
+	);
+	expect(canActOnInvestigationCare(stores, context(), order(), 'draft_create')).toBe(false);
+	state.grants.push(PERMISSIONS.LABORATORY_READ);
+	expect(canReadLaboratory(stores)).toBe(true);
+	state.grants = [
+		PERMISSIONS.PATIENTS_READ,
+		PERMISSIONS.INVESTIGATIONS_READ,
+		PERMISSIONS.LABORATORY_RESULTS_RECORD
+	];
+	expect(canReadPrivateReports(stores, 'branch-a')).toBe(true);
+	expect(canActOnInvestigationCare(stores, context(), order(), 'draft_create')).toBe(true);
+	expect(canActOnInvestigationCare(stores, context(), order(), 'report_release', report())).toBe(
+		false
+	);
+	expect(
+		canActOnInvestigationCare(
+			stores,
+			context(),
+			order({ status: 'completed' }),
+			'report_review',
+			report({ status: 'final', is_released: true, is_current: true })
+		)
+	).toBe(false);
+});
+it.each([
+	PERMISSIONS.PATIENTS_READ,
+	PERMISSIONS.INVESTIGATIONS_READ,
+	PERMISSIONS.LABORATORY_PROCESS
+])('denies laboratory processing without %s even for the laboratory role', (permission) => {
+	state.grants = state.grants.filter((grant) => grant !== permission);
 	expect(canActOnInvestigationCare(stores, context(), order({ status: 'ordered' }), 'accept')).toBe(
 		false
 	);
-	state.role = 'lab_technician';
-	state.grants = state.grants.filter((item) => item !== PERMISSIONS.LABORATORY_PROCESS);
+});
+it('keeps private content and writes in the active source branch', () => {
+	expect(canReadPrivateReports(stores, 'branch-b')).toBe(false);
+	state.branch = '';
+	expect(canReadLaboratory(stores)).toBe(false);
+	expect(canReadPrivateReports(stores, 'branch-a')).toBe(false);
 	expect(canActOnInvestigationCare(stores, context(), order({ status: 'ordered' }), 'accept')).toBe(
 		false
 	);
@@ -409,6 +477,42 @@ it('discards late receipts after session replacement', async () => {
 	expect(await editor.submit(attempt())).toBeNull();
 	expect(editor.saved).toBeNull();
 	expect(editor.pending).toBeNull();
+});
+it('accepts private report responses for a nurse with result authority', async () => {
+	state.role = 'nurse';
+	state.grants = [
+		PERMISSIONS.PATIENTS_READ,
+		PERMISSIONS.INVESTIGATIONS_READ,
+		PERMISSIONS.LABORATORY_RESULTS_RECORD
+	];
+	useInvestigationReports(context, () => ({ limit: 5, offset: 0 }));
+	const options = state.options as {
+		enabled: boolean;
+		queryFn: (arg: { signal: AbortSignal }) => Promise<unknown>;
+	};
+	expect(options.enabled).toBe(true);
+	vi.mocked(server.get).mockResolvedValue({ data: { data: [report()] } });
+	await expect(options.queryFn({ signal: new AbortController().signal })).resolves.toBeDefined();
+});
+it('rechecks permissions before retrying an uncertain mutation', async () => {
+	const current = context();
+	const input = attempt();
+	vi.mocked(server.post).mockRejectedValueOnce(new Error('Network lost'));
+	await expect(mutateInvestigationCare(current, input)).rejects.toThrow('Network lost');
+	state.grants = state.grants.filter((grant) => grant !== PERMISSIONS.LABORATORY_PROCESS);
+	await expect(mutateInvestigationCare(current, input)).rejects.toThrow('changed');
+	expect(server.post).toHaveBeenCalledTimes(1);
+});
+it('keeps an uncertain retry valid after a role-only change', async () => {
+	const editor = new InvestigationCareStore(stores, context());
+	vi.mocked(server.post)
+		.mockRejectedValueOnce(new Error('Network lost'))
+		.mockResolvedValueOnce({ data: { data: { item: order(), replayed: true } } });
+	await editor.submit(attempt());
+	state.role = 'nurse';
+	await editor.submit(attempt());
+	expect(vi.mocked(server.post).mock.calls[1]).toEqual(vi.mocked(server.post).mock.calls[0]);
+	expect(editor.saved?.replayed).toBe(true);
 });
 it('allows branchless released-report reads but rejects draft leakage', async () => {
 	state.role = 'receptionist';

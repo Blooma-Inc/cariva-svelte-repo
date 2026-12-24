@@ -1,7 +1,7 @@
 # Investigations: permission-based access backend handoff
 
 Date: 11 December 2026\
-Status: Product policy approved; backend changes requested, implementation and live verification pending.
+Status: Product policy approved; backend source and frontend alignment implemented locally. Deployment and live verification pending.
 
 Access baseline: [CARIVA-ACCESS-001 revision 2](patient-data-access-policy.md). This supersedes the role-code eligibility requirements in the [original investigations handoff](encounter-investigations-backend-handoff.md) for investigations and laboratory workflows. Other clinical modules and practitioner selection are outside this change.
 
@@ -100,7 +100,7 @@ Run focused tests for order policy/service, report policy/service, repository ac
 
 ## Frontend pickup and rollout
 
-The frontend also contains explicit role checks in `apps/tenant/src/lib/utils/investigations.ts`, including laboratory access, private reports, clinical worklists and actions. Its investigation tests assert some of the old restrictions. Backend delivery alone will not unblock the nurse workflow in the UI.
+The frontend previously contained explicit role checks in `apps/tenant/src/lib/utils/investigations.ts`, including laboratory access, private reports, clinical worklists and actions. Local alignment completed on 24 December 2026 removes those gates and updates the authorization tests using the backend-generated permission-access contract. See the [delivery notes](investigations-frontend-slices.md) for current verification boundaries.
 
 After the updated contract is delivered, remove investigation role-code gates from navigation, request enablement, private-report loading and mutation submission. Keep effective permission checks, source-branch/session isolation, server actions and lifecycle guards. Replace role-required copy and update the affected tests and [delivery notes](investigations-frontend-slices.md). Do not hand-edit OpenAPI to claim an undelivered backend policy.
 

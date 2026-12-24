@@ -22,6 +22,6 @@
 				}}
 			/>{/key}{:else}<EmptyState
 			title="Laboratory access unavailable"
-			description="An active laboratory role, source-branch assignment, and patient, investigation and laboratory read permissions are required."
+			description="An active source-branch assignment and patient, investigation and laboratory read permissions are required."
 		/>{/if}
 </div>

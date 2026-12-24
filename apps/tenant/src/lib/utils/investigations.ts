@@ -24,7 +24,6 @@ export function investigationSession(root: Context) {
 				root.AuthStore.sessionKey,
 				encounterViewer(root),
 				root.AppStore.currentTenant.uid,
-				root.AuthStore.user.role?.code,
 				encounterBranch(root)?.branch_uid,
 				...grants.map((permission) => root.PermissionStore.can(permission))
 			])
@@ -72,13 +71,7 @@ export function canReadInvestigationHistory(root: Context) {
 }
 
 export function canReadInvestigationWorklist(root: Context) {
-	return Boolean(
-		canReadInvestigationHistory(root) &&
-		encounterBranch(root) &&
-		['psychiatrist', 'medical_officer', 'psychologist', 'nurse'].includes(
-			root.AuthStore.user.role?.code ?? ''
-		)
-	);
+	return Boolean(canReadInvestigationHistory(root) && encounterBranch(root));
 }
 
 export function canReadInvestigationCollection(root: Context, scope: InvestigationCollectionScope) {
@@ -123,19 +116,14 @@ export function canCancelInvestigation(
 	);
 }
 
-export function isLaboratoryActor(root: Context) {
-	return Boolean(
-		canReadInvestigationHistory(root) &&
-		encounterBranch(root) &&
-		root.AuthStore.user.role?.code === 'lab_technician'
-	);
-}
 export function canReadLaboratory(root: Context) {
-	return isLaboratoryActor(root) && root.PermissionStore.can(PERMISSIONS.LABORATORY_READ);
+	return (
+		canReadInvestigationWorklist(root) && root.PermissionStore.can(PERMISSIONS.LABORATORY_READ)
+	);
 }
 export function canReadPrivateReports(root: Context, branch: string) {
 	return Boolean(
-		isLaboratoryActor(root) &&
+		canReadInvestigationWorklist(root) &&
 		encounterBranch(root)?.branch_uid === branch &&
 		[
 			PERMISSIONS.LABORATORY_RESULTS_RECORD,
@@ -175,7 +163,6 @@ export function canActOnInvestigationCare(
 		matchesInvestigation(order, context) &&
 		encounterBranch(root)?.branch_uid === context.branchUid &&
 		!order.historical &&
-		(action === 'report_review' ? canReadInvestigationWorklist(root) : isLaboratoryActor(root)) &&
 		root.PermissionStore.can(investigationCareGrants[action]) &&
 		(!(['draft_update', 'report_release'].includes(action) && report?.supersedes_report_uid) ||
 			root.PermissionStore.can(PERMISSIONS.LABORATORY_RESULTS_CORRECT)) &&
