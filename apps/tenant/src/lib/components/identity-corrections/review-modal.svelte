@@ -38,10 +38,17 @@
 		identityText
 	} from '$lib/utils/identity-corrections';
 	import { corrections } from '$lib/hooks/identity-corrections/fetch-key-factory';
+	import { useFetchPatient } from '$lib/hooks/patients/use-fetch-patient';
+	import { isEstimated, patientBirthDate, patientDate } from '$lib/utils/patient-profile';
 	const context = untrack(() => $state.snapshot(stores.AppStore.identityCorrectionModal));
 	const session = untrack(() => correctionSession(stores));
 	const review = new ReviewStore(stores, session, context.patient_uid, context.request_uid);
 	const client = useQueryClient();
+	const patient = useFetchPatient(() =>
+		review.record?.changes && 'date_of_birth' in review.record.changes
+			? review.record.patient_uid
+			: ''
+	);
 	const allowed = $derived(
 		!!session && session === correctionSession(stores) && canReadCorrections(stores)
 	);
@@ -106,7 +113,16 @@
 	$effect(() => {
 		if (!allowed) review.dispose();
 	});
+	function currentValue(key: string, value: unknown) {
+		if (key !== 'date_of_birth') return display(key, value);
+		const person = patient.data?.patient;
+		if (!person) return patient.isError ? 'Not available' : 'Checking…';
+		return isEstimated(person) && person.date_of_birth === value
+			? patientBirthDate(person)
+			: display(key, value);
+	}
 	function display(key: string, value: unknown) {
+		if (key === 'date_of_birth' && typeof value === 'string') return patientDate(value);
 		return key === 'nin' && !reveal && value ? '•••••••••••' : identityText(value);
 	}
 </script>
@@ -157,7 +173,7 @@
 						><TableBody
 							>{#each Object.entries(review.record.changes ?? {}) as [key, value] (key)}<TableRow
 									><TableCell class="capitalize">{key.replaceAll('_', ' ')}</TableCell><TableCell
-										>{display(key, review.record.current_identity?.[key])}</TableCell
+										>{currentValue(key, review.record.current_identity?.[key])}</TableCell
 									><TableCell>{display(key, value)}</TableCell></TableRow
 								>{/each}</TableBody
 						></Table

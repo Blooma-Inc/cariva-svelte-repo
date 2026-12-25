@@ -28,6 +28,7 @@
 	import { correctionSession, canReadCorrections } from '$lib/utils/identity-corrections';
 	import { corrections } from '$lib/hooks/identity-corrections/fetch-key-factory';
 	import { patients } from '$lib/hooks/patients/fetch-key-factory';
+	import { isEstimated, patientAge } from '$lib/utils/patient-profile';
 	import CreateStore from '$lib/store/identity-corrections/create.svelte';
 	let {
 		patient,
@@ -49,7 +50,9 @@
 			stores.PermissionStore.can(PERMISSIONS.CORRECTIONS_CREATE)
 	);
 	let dob = $state<CalendarDate | undefined>(
-		untrack(() => parseDate(initial.patient.date_of_birth))
+		untrack(() =>
+			isEstimated(initial.patient) ? undefined : parseDate(initial.patient.date_of_birth)
+		)
 	);
 	const form = superForm<IdentityProposal>(
 		{
@@ -57,7 +60,7 @@
 			first_name: initial.patient.first_name,
 			last_name: initial.patient.last_name,
 			other_name: initial.patient.other_name ?? '',
-			date_of_birth: initial.patient.date_of_birth,
+			date_of_birth: isEstimated(initial.patient) ? '' : initial.patient.date_of_birth,
 			gender: initial.patient.gender,
 			nin: '',
 			reason: '',
@@ -170,6 +173,9 @@
 													dob = value;
 													$values.date_of_birth = value?.toString() ?? '';
 												}}
+												description={isEstimated(initial.patient)
+													? `Recorded as an estimate: ${patientAge(initial.patient).toLowerCase()}. Enter the real date.`
+													: undefined}
 											/>{:else if field.key === 'gender'}<SelectField
 												type="single"
 												label="Gender"

@@ -4,6 +4,7 @@ import { renderComponent } from '@cariva/ui/components/ui/data-table/render-help
 import { Checkbox } from '@cariva/ui/components/ui/checkbox/index.js';
 import PatientActions from './patient-actions.svelte';
 import PatientName from './patient-name.svelte';
+import { patientBirthDate } from '$lib/utils/patient-profile';
 
 export const columns: ColumnDef<LinkedTenantPatientItem, unknown>[] = [
 	{
@@ -62,7 +63,7 @@ export const columns: ColumnDef<LinkedTenantPatientItem, unknown>[] = [
 		accessorKey: 'date_of_birth',
 		header: 'Date of Birth',
 		cell: (info) => {
-			return info.row.original.patient.date_of_birth;
+			return patientBirthDate(info.row.original.patient);
 		},
 		enableSorting: false,
 		enableHiding: false

@@ -2,6 +2,7 @@
 	import BookAppointment from '$lib/components/appointments/book-appointment.svelte';
 	import { resolve } from '$app/paths';
 	import { format, parseISO } from 'date-fns';
+	import { isEstimated, patientBirthDate } from '$lib/utils/patient-profile';
 	import { Button } from '@cariva/ui/components/ui/button/index.js';
 	import { Heading, Paragraph } from '@cariva/ui/components/ui/typography/index.js';
 	import { Tabs, TabsList, TabsTrigger, TabsContent } from '@cariva/ui/components/ui/tabs/index.js';
@@ -92,7 +93,10 @@
 			<ProfileSection
 				title="At a glance"
 				items={[
-					{ label: 'Date of birth', value: format(parseISO(patient.date_of_birth), 'dd MMM yyyy') },
+					{
+						label: isEstimated(patient) ? 'Age' : 'Date of birth',
+						value: patientBirthDate(patient)
+					},
 					{ label: 'Gender', value: snakeCaseToSentenceCase(patient.gender) },
 					{ label: 'Insurance provider', value: insurance?.provider_name }
 				]}
@@ -103,7 +107,10 @@
 				title="Personal details"
 				items={[
 					{ label: 'Full name', value: fullName },
-					{ label: 'Date of birth', value: format(parseISO(patient.date_of_birth), 'dd MMM yyyy') },
+					{
+						label: isEstimated(patient) ? 'Age' : 'Date of birth',
+						value: patientBirthDate(patient)
+					},
 					{ label: 'Gender', value: snakeCaseToSentenceCase(patient.gender) },
 					{ label: 'Nationality', value: details?.nationality },
 					{ label: 'State of origin', value: details?.state_of_origin },

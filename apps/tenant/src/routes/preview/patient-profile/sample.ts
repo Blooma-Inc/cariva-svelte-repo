@@ -13,6 +13,7 @@ export const sample: LinkedTenantPatientDetails = {
 		last_name: 'Okafor',
 		other_name: null,
 		date_of_birth: '1992-03-15',
+		birth_date_precision: 'exact',
 		gender: 'female',
 		created_at: '2026-06-12T09:00:00Z',
 		updated_at: '2026-11-20T10:00:00Z',

@@ -15,8 +15,10 @@
 	import ProfileSection from '../../components/profile-section.svelte';
 	import {
 		patientName,
-		patientDate,
+		isEstimated,
 		patientAge,
+		patientBirthDate,
+		patientDate,
 		primaryInsurance,
 		type PatientTab
 	} from '$lib/utils/patient-profile';
@@ -105,7 +107,7 @@
 				<section class="space-y-4 border-b py-5">
 					<h2 class="text-sm font-medium">Personal information</h2>
 					<dl class="grid grid-cols-2 gap-4 text-sm">
-						{#each [{ label: 'Gender', value: snakeCaseToSentenceCase(patient.gender) }, { label: 'Age', value: patientAge(patient.date_of_birth, today(timezone).toString()) }, { label: 'Date of birth', value: patientDate(patient.date_of_birth) }] as item (item.label)}<div
+						{#each [{ label: 'Gender', value: snakeCaseToSentenceCase(patient.gender) }, { label: 'Age', value: patientAge(patient, today(timezone).toString()) }, { label: 'Date of birth', value: isEstimated(patient) ? 'Not known' : patientDate(patient.date_of_birth) }] as item (item.label)}<div
 							>
 								<dt class="text-muted-foreground">{item.label}</dt>
 								<dd class="mt-1 font-medium">{item.value}</dd>
@@ -163,7 +165,10 @@
 								title="Details"
 								items={[
 									{ label: 'Full name', value: name },
-									{ label: 'Date of birth', value: patientDate(patient.date_of_birth) },
+									{
+										label: isEstimated(patient) ? 'Age' : 'Date of birth',
+										value: patientBirthDate(patient, today(timezone).toString())
+									},
 									{ label: 'Nationality', value: details?.nationality },
 									{ label: 'State of origin', value: details?.state_of_origin },
 									{ label: 'LGA of origin', value: details?.lga_of_origin },

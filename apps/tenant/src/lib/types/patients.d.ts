@@ -19,11 +19,19 @@ interface PatientTenantLinkItem extends BaseItem {
 	source: string;
 }
 
+type BirthDatePrecision = 'exact' | 'estimated';
+
+interface EstimatedAge {
+	value: number;
+	unit: 'years' | 'months';
+}
+
 interface PatientItem extends BaseItem {
 	first_name: string;
 	last_name: string;
 	other_name: string | null;
 	date_of_birth: string;
+	birth_date_precision: BirthDatePrecision;
 	gender: string;
 }
 

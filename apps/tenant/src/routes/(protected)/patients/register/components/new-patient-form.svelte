@@ -16,6 +16,7 @@
 	import { InputField } from '@cariva/ui/components/form-inputs/input-field/index.js';
 	import { SelectField } from '@cariva/ui/components/form-inputs/select-field/index.js';
 	import { TextareaField } from '@cariva/ui/components/form-inputs/textarea-field/index.js';
+	import { RadioField } from '@cariva/ui/components/form-inputs/radio-field/index.js';
 	import { CheckField } from '@cariva/ui/components/form-inputs/check-field/index.js';
 	import { FormField } from '@cariva/ui/components/ui/form/index.js';
 	import { DateField } from '@cariva/ui/components/date-fields/index.js';
@@ -24,11 +25,12 @@
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import { stores } from '$lib/store/index.svelte';
 	import { patients } from '$lib/hooks/patients/fetch-key-factory';
-	import { patientDate, patientName } from '$lib/utils/patient-profile';
+	import { isEstimated, patientBirthDate, patientName } from '$lib/utils/patient-profile';
 	import {
 		QuickPatientSchema,
 		LinkConfirmationSchema,
 		registrationBio,
+		registrationBirthDate,
 		patientSession,
 		canQuickRegister,
 		currentPatientLink,
@@ -66,7 +68,10 @@
 			first_name: '',
 			last_name: '',
 			other_name: '',
+			birth_mode: 'known_date' as QuickPatient['birth_mode'],
 			date_of_birth: '',
+			age_value: '',
+			age_unit: 'years' as QuickPatient['age_unit'],
 			gender: '' as QuickPatient['gender'],
 			nin: ''
 		},
@@ -188,6 +193,9 @@
 		pendingReason = null;
 		reset();
 	}
+	function birthDateLabel(candidate: PatientSearchResultItem) {
+		return `${patientBirthDate(candidate)} (${isEstimated(candidate) ? 'estimated' : 'exact'})`;
+	}
 	function select(candidate: PatientSearchResultItem) {
 		selected = candidate;
 		dismissing = false;
@@ -259,7 +267,7 @@
 								: 'Patient linked'}</Badge
 					>
 					<p class="text-sm text-muted-foreground">
-						{patientDate(checked.date_of_birth)} · {checked.gender === 'male' ? 'Male' : 'Female'}
+						{registrationBirthDate(checked)} · {checked.gender === 'male' ? 'Male' : 'Female'}
 					</p>
 				</div>
 				<div class="flex flex-wrap gap-2">
@@ -285,8 +293,8 @@
 				<Button variant="link" class="h-auto p-0" onclick={restart}>Register another patient</Button
 				>
 			{:else if full && supplementing && checked}<div class="rounded-lg bg-muted/50 p-3 text-sm">
-					{[checked.first_name, checked.other_name, checked.last_name].filter(Boolean).join(' ')} · {patientDate(
-						checked.date_of_birth
+					{[checked.first_name, checked.other_name, checked.last_name].filter(Boolean).join(' ')} · {registrationBirthDate(
+						checked
 					)} · {checked.gender}
 				</div>
 				<FullDetails
@@ -302,7 +310,7 @@
 			{:else if selected && checked}
 				<div class="space-y-2 rounded-lg border p-4">
 					<p class="font-semibold">{patientName(selected)}</p>
-					<p class="text-sm">{patientDate(selected.date_of_birth)} · {selected.gender}</p>
+					<p class="text-sm">{birthDateLabel(selected)} · {selected.gender}</p>
 					<p class="text-sm text-muted-foreground">
 						Confirm these details with the patient, guardian, identity document, or facility record
 						before registering them here. This records your confirmation; it does not verify an
@@ -350,8 +358,14 @@
 				<div class="rounded-lg bg-muted/50 p-3 text-sm">
 					Entered: {[checked.first_name, checked.other_name, checked.last_name]
 						.filter(Boolean)
-						.join(' ')} · {patientDate(checked.date_of_birth)} · {checked.gender}
+						.join(' ')} · {registrationBirthDate(checked)}
+					({checked.estimated_age ? 'estimated' : 'exact'}) · {checked.gender}
 				</div>
+				{#if matches.candidates.length && (checked.estimated_age || matches.candidates.some(isEstimated))}<p
+						class="text-sm text-muted-foreground"
+					>
+						When an age is estimated, matches can be up to 5 years apart.
+					</p>{/if}
 				{#if matches.confidence === 'ambiguous' || (matches.exists && !matches.candidates.length)}<p
 						role="alert"
 						class="text-sm"
@@ -371,7 +385,7 @@
 						<div class="space-y-3 rounded-lg border p-4">
 							<p class="font-semibold break-words">{patientName(candidate)}</p>
 							<p class="text-sm text-muted-foreground">
-								{patientDate(candidate.date_of_birth)} · {candidate.gender}
+								{birthDateLabel(candidate)} · {candidate.gender}
 							</p>
 							<Badge variant="secondary"
 								>{link ? 'Already registered here' : 'Not registered here'}</Badge
@@ -451,18 +465,6 @@
 								bind:value={$values.other_name}
 							/></FormField
 						>
-						<FormField {form} name="date_of_birth"
-							><DateField
-								label="Date of birth"
-								disabled={PatientStore.busy}
-								value={dob}
-								maxValue={parseDate(new Date().toISOString().slice(0, 10))}
-								onValueChange={(value) => {
-									dob = value;
-									$values.date_of_birth = value?.toString() ?? '';
-								}}
-							/></FormField
-						>
 						<FormField {form} name="gender"
 							><SelectField
 								label="Gender"
@@ -475,6 +477,61 @@
 								bind:value={$values.gender}
 							/></FormField
 						>
+						<div
+							role="group"
+							aria-labelledby="birth-date-heading"
+							class="grid gap-4 sm:col-span-2 sm:grid-cols-2"
+						>
+							<p id="birth-date-heading" class="text-sm font-medium sm:col-span-2">Date of birth</p>
+							<FormField {form} name="birth_mode" class="sm:col-span-2"
+								><RadioField
+									aria-labelledby="birth-date-heading"
+									class="grid gap-2 text-sm sm:grid-cols-2 sm:gap-4"
+									disabled={PatientStore.busy}
+									items={[
+										{ value: 'known_date', label: 'I know the date' },
+										{ value: 'estimated_age', label: 'Estimate the age' }
+									]}
+									bind:value={$values.birth_mode}
+								/></FormField
+							>
+							{#if $values.birth_mode === 'estimated_age'}
+								<FormField {form} name="age_value"
+									><InputField
+										label="Estimated age"
+										inputmode="numeric"
+										maxlength={3}
+										autocomplete="off"
+										bind:value={$values.age_value}
+									/></FormField
+								>
+								<FormField {form} name="age_unit"
+									><SelectField
+										label="Years or months"
+										placeholder="Select unit"
+										type="single"
+										selectables={[
+											{ value: 'years', label: 'Years', enable: true },
+											{ value: 'months', label: 'Months', enable: true }
+										]}
+										bind:value={$values.age_unit}
+									/></FormField
+								>
+							{:else}
+								<FormField {form} name="date_of_birth" class="sm:col-span-2"
+									><DateField
+										label="Date of birth"
+										disabled={PatientStore.busy}
+										value={dob}
+										maxValue={parseDate(new Date().toISOString().slice(0, 10))}
+										onValueChange={(value) => {
+											dob = value;
+											$values.date_of_birth = value?.toString() ?? '';
+										}}
+									/></FormField
+								>
+							{/if}
+						</div>
 						<FormField {form} name="nin"
 							><InputField
 								label="NIN (optional)"

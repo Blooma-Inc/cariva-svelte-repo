@@ -24,7 +24,7 @@
 	import { getChangedFields } from '$lib/utils';
 	import { stores } from '$lib/store/index.svelte';
 	import UserAvatar from '$lib/components/user-avatar.svelte';
-	import { formatDate } from '$lib/utils/date';
+	import { isEstimated, patientBirthDate } from '$lib/utils/patient-profile';
 
 	const { PatientStore } = stores;
 	let searchResult = $state<Array<PatientSearchResultItem> | undefined>([]);
@@ -115,7 +115,9 @@
 							photoUrl=""
 							firstName={patient.first_name}
 							lastName={patient.last_name}
-							email={`DOB: ${formatDate(patient.date_of_birth)}`}
+							email={isEstimated(patient)
+								? patientBirthDate(patient)
+								: `DOB: ${patientBirthDate(patient)}`}
 						/>
 					</div>
 				{/each}

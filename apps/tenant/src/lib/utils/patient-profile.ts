@@ -32,10 +32,24 @@ export function patientTab(
 export function patientName(patient: PatientItem) {
 	return [patient.first_name, patient.other_name, patient.last_name].filter(Boolean).join(' ');
 }
-export function patientAge(value: string, asOf = today(getLocalTimeZone()).toString()) {
+type BirthDate = Pick<PatientItem, 'date_of_birth' | 'birth_date_precision'>;
+export function isEstimated(patient: BirthDate) {
+	return patient.birth_date_precision === 'estimated';
+}
+export function estimatedAge({ value, unit }: EstimatedAge) {
+	const single = unit === 'years' ? 'year' : 'month';
+	return value < 1 ? `Under 1 ${single}` : `About ${value} ${value === 1 ? single : unit}`;
+}
+export function patientAge(patient: BirthDate, asOf = today(getLocalTimeZone()).toString()) {
 	try {
-		const born = parseDate(value),
+		const born = parseDate(patient.date_of_birth),
 			date = parseDate(asOf);
+		if (isEstimated(patient)) {
+			const months = (date.year - born.year) * 12 + date.month - born.month;
+			return months < 24 && born.month !== 1
+				? estimatedAge({ value: months, unit: 'months' })
+				: estimatedAge({ value: Math.floor(months / 12), unit: 'years' });
+		}
 		if (born.compare(date) > 0) return '-';
 		let years = date.year - born.year;
 		if (date.month < born.month || (date.month === born.month && date.day < born.day)) years--;
@@ -43,6 +57,9 @@ export function patientAge(value: string, asOf = today(getLocalTimeZone()).toStr
 	} catch {
 		return '-';
 	}
+}
+export function patientBirthDate(patient: BirthDate, asOf?: string) {
+	return isEstimated(patient) ? patientAge(patient, asOf) : patientDate(patient.date_of_birth);
 }
 export function patientDate(value: string) {
 	try {

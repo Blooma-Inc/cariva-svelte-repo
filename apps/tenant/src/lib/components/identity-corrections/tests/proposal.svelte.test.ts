@@ -28,6 +28,7 @@ const patient = {
 		last_name: 'Garba',
 		other_name: null,
 		date_of_birth: '1988-04-12',
+		birth_date_precision: 'exact',
 		gender: 'male'
 	}
 } as unknown as LinkedTenantPatientDetails;
@@ -76,3 +77,23 @@ it.each(['pending_review', undefined])(
 		});
 	}
 );
+
+it('leaves the date empty for an estimated patient and asks for the real one', async () => {
+	const year = new Date().getFullYear() - 45;
+	render(Harness, {
+		client,
+		patient: {
+			...patient,
+			patient: {
+				...patient.patient,
+				date_of_birth: `${year}-01-01`,
+				birth_date_precision: 'estimated'
+			}
+		}
+	});
+	await page.getByText('Correct Date of birth').click();
+	await expect
+		.element(page.getByText('Recorded as an estimate: about 45 years. Enter the real date.'))
+		.toBeVisible();
+	await expect.element(page.getByText(String(year))).not.toBeInTheDocument();
+});

@@ -97,3 +97,45 @@ it('hides Start visit when starting visits is blocked for this user', async () =
 	await expect.element(page.getByText('View patient')).toBeVisible();
 	await expect.element(page.getByRole('button', { name: 'Start visit' })).not.toBeInTheDocument();
 });
+it('registers with an estimated age and never sends or shows a date', async () => {
+	render(Harness, { client });
+	await fillNames();
+	await page.getByText('Estimate the age').click();
+	await expect.element(page.getByRole('spinbutton')).not.toBeInTheDocument();
+	await page.getByRole('button', { name: 'Check for existing patient' }).click();
+	await expect
+		.element(page.getByText('Enter a whole number, up to 120 years or 23 months.'))
+		.toBeVisible();
+	await page.getByLabelText('Estimated age').fill('45');
+	await page.getByRole('button', { name: 'Check for existing patient' }).click();
+	await expect
+		.element(page.getByText(/Halima Bello · About 45 years\s+\(estimated\)/))
+		.toBeVisible();
+	const [bio] = vi.mocked(stores.PatientStore.checkExistingPatients).mock.calls[0];
+	expect(bio).toMatchObject({ estimated_age: { value: 45, unit: 'years' } });
+	expect(bio).not.toHaveProperty('date_of_birth');
+	await page.getByRole('button', { name: 'Register patient' }).click();
+	await expect.element(page.getByText('About 45 years · Female')).toBeVisible();
+});
+it('labels each match as exact or estimated and hides the stored placeholder date', async () => {
+	const person = { first_name: 'Halima', last_name: 'Bello', other_name: null, gender: 'female' };
+	const year = new Date().getFullYear() - 47;
+	vi.mocked(stores.PatientStore.checkExistingPatients).mockResolvedValue({
+		exists: true,
+		confidence: 'possible',
+		candidates: [
+			{ ...person, uid: 'a', date_of_birth: `${year}-01-01`, birth_date_precision: 'estimated' },
+			{ ...person, uid: 'b', date_of_birth: '1980-06-09', birth_date_precision: 'exact' }
+		] as PatientSearchResultItem[]
+	});
+	render(Harness, { client });
+	await fillNames();
+	await fillDate('12', '04', '1981');
+	await page.getByRole('button', { name: 'Check for existing patient' }).click();
+	await expect.element(page.getByText('About 47 years (estimated) · female')).toBeVisible();
+	await expect.element(page.getByText('9 Jun 1980 (exact) · female')).toBeVisible();
+	await expect.element(page.getByText(/1 Jan/)).not.toBeInTheDocument();
+	await expect
+		.element(page.getByText('When an age is estimated, matches can be up to 5 years apart.'))
+		.toBeVisible();
+});

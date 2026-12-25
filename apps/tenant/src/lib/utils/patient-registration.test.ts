@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	QuickPatientSchema,
 	registrationBio,
+	registrationBirthDate,
 	currentPatientLink,
 	canDismissMatches,
 	LinkConfirmationSchema
@@ -32,6 +33,38 @@ describe('quick patient registration', () => {
 		{ nin: '123' }
 	])('rejects invalid identity %j', (change) => {
 		expect(QuickPatientSchema.safeParse({ ...bio, ...change }).success).toBe(false);
+	});
+	const estimate = { birth_mode: 'estimated_age' as const, date_of_birth: '', age_value: '45' };
+	it('sends exactly one of the date and the estimated age', () => {
+		const known = registrationBio({ ...bio, age_value: '45' });
+		expect(known).not.toHaveProperty('estimated_age');
+		expect(known).not.toHaveProperty('birth_mode');
+		const estimated = registrationBio({ ...bio, ...estimate, date_of_birth: '1992-03-15' });
+		expect(estimated).not.toHaveProperty('date_of_birth');
+		expect(estimated.estimated_age).toEqual({ value: 45, unit: 'years' });
+		expect(registrationBirthDate(estimated)).toBe('About 45 years');
+		expect(registrationBirthDate(known)).toBe('15 Mar 1992');
+	});
+	it.each([
+		['0', 'years', true],
+		['120', 'years', true],
+		['121', 'years', false],
+		['23', 'months', true],
+		['24', 'months', false],
+		['', 'years', false],
+		['4.5', 'years', false],
+		['-1', 'years', false]
+	] as const)('checks an estimate of %s %s', (age_value, age_unit, valid) => {
+		expect(QuickPatientSchema.safeParse({ ...bio, ...estimate, age_value, age_unit }).success).toBe(
+			valid
+		);
+	});
+	it('reports a missing birth date together with a missing name', () => {
+		const result = QuickPatientSchema.safeParse({ ...bio, first_name: '', date_of_birth: '' });
+		expect(result.error?.issues.map((issue) => issue.path[0]).sort()).toEqual([
+			'date_of_birth',
+			'first_name'
+		]);
 	});
 	it('uses an actual current-tenant link rather than array truthiness', () => {
 		const candidate = {
