@@ -415,7 +415,8 @@ type InvestigationCollectSpecimen = {
 	expected_revision: number;
 	specimen_type: string;
 	collected_at: string;
-	collected_by_self: true;
+	collected_by_self: boolean;
+	collector_uid?: string | null;
 	notes?: string | null;
 };
 

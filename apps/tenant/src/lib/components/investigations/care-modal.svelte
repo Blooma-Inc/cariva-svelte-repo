@@ -126,6 +126,8 @@
 			report = undefined;
 			dirty = false;
 		}
+		if (mutation.invalidCollector)
+			await client.invalidateQueries({ queryKey: investigations.collectors(context, {}).keys() });
 		if (result || mutation.needsReload) await refresh();
 	}
 	async function reviewFresh() {
@@ -184,6 +186,7 @@
 						/>
 					</div>{/if}
 				<ActionForm
+					{context}
 					{action}
 					order={baseline}
 					{report}
@@ -274,7 +277,9 @@
 									.specimen.collector_name} at {encounterDate(
 									order.specimen.collected_at,
 									order.source_branch_timezone
-								)}
+								)}{order.specimen.recorder_uid === order.specimen.collector_uid
+									? ''
+									: ` · Recorded by ${order.specimen.recorder_name}`}
 							</p>{/if}
 						{#if order.terminal}<p class="text-sm whitespace-pre-wrap">
 								{order.terminal.reason} · {order.terminal.actor_name} · {encounterDate(

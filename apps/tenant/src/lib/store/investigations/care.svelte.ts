@@ -15,6 +15,7 @@ export default class InvestigationCareStore {
 	error = $state('');
 	pending = $state<InvestigationCareAttempt | null>(null);
 	needsReload = $state(false);
+	invalidCollector = $state(false);
 	saved = $state<InvestigationCareReceipt | null>(null);
 	constructor(
 		private root: RootStore,
@@ -37,6 +38,7 @@ export default class InvestigationCareStore {
 		this.pending = attempt;
 		this.busy = true;
 		this.error = '';
+		this.invalidCollector = false;
 		try {
 			const receipt = await mutateInvestigationCare(this.context, attempt);
 			if (!this.allowed) return null;
@@ -50,6 +52,11 @@ export default class InvestigationCareStore {
 						? (error.issues[0]?.message ?? 'Check the entered values.')
 						: parseError(error);
 				const status = isAxiosError(error) ? error.response?.status : undefined;
+				this.invalidCollector =
+					isAxiosError(error) && error.response?.data?.code === 'INVALID_SPECIMEN_COLLECTOR';
+				if (this.invalidCollector)
+					this.error =
+						'This person cannot be recorded as the collector at this branch. Choose someone else.';
 				if (
 					error instanceof InvestigationInputError ||
 					error instanceof ZodError ||
@@ -73,5 +80,6 @@ export default class InvestigationCareStore {
 		this.saved = null;
 		this.error = '';
 		this.needsReload = false;
+		this.invalidCollector = false;
 	}
 }

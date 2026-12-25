@@ -584,6 +584,78 @@ it('records a self-collected specimen and rejects future collection times', asyn
 	expect(server.post).toHaveBeenCalledTimes(1);
 });
 
+const nurse = '8186b124-f8f4-41df-90c8-f8260d039fd9';
+const needsSpecimen = () =>
+	order({
+		test: { ...order().test, definition: { ...order().test.definition, specimen_required: true } }
+	});
+function collection(changes: Partial<InvestigationCollectSpecimen> = {}): InvestigationCareAttempt {
+	return {
+		action: 'collect',
+		key: crypto.randomUUID(),
+		order: needsSpecimen(),
+		payload: {
+			expected_revision: 1,
+			specimen_type: 'blood',
+			collected_at: content().performed_at,
+			collected_by_self: false,
+			collector_uid: nurse,
+			...changes
+		}
+	};
+}
+function collected(collector_uid: string) {
+	vi.mocked(server.post).mockResolvedValue({
+		data: {
+			data: {
+				item: {
+					...needsSpecimen(),
+					revision: 2,
+					specimen: { uid: actor, collector_uid, recorder_uid: actor }
+				}
+			}
+		}
+	});
+}
+it('records a specimen collected by another staff member', async () => {
+	collected(nurse);
+	const attempt = collection();
+	await expect(mutateInvestigationCare(context(), attempt)).resolves.toMatchObject({
+		order: { specimen: { collector_uid: nurse, recorder_uid: actor } }
+	});
+	expect(server.post).toHaveBeenCalledWith(
+		`/investigations/${order().uid}/specimens`,
+		expect.objectContaining({ collected_by_self: false, collector_uid: nurse }),
+		{ headers: { 'Idempotency-Key': attempt.key } }
+	);
+});
+it('rejects a receipt that names a different collector', async () => {
+	collected(actor);
+	await expect(mutateInvestigationCare(context(), collection())).rejects.toThrow('does not match');
+});
+it.each([
+	{ collector_uid: undefined },
+	{ collector_uid: 'nurse' },
+	{ collected_by_self: true, collector_uid: nurse }
+])('never sends an unclear collector %j', async (changes) => {
+	await expect(mutateInvestigationCare(context(), collection(changes))).rejects.toThrow();
+	expect(server.post).not.toHaveBeenCalled();
+});
+it('keeps the form open when the server refuses the collector', async () => {
+	const store = new InvestigationCareStore(stores, context());
+	vi.mocked(server.post).mockRejectedValue(
+		new AxiosError('Bad request', undefined, undefined, undefined, {
+			status: 400,
+			data: { code: 'INVALID_SPECIMEN_COLLECTOR', message: 'Invalid collector' }
+		} as never)
+	);
+	expect(await store.submit(collection())).toBeNull();
+	expect(store.invalidCollector).toBe(true);
+	expect(store.needsReload).toBe(false);
+	expect(store.pending).toBeNull();
+	expect(store.error).toContain('Choose someone else');
+});
+
 it('keeps draft saving distinct from release and uses PATCH only for draft replacement', async () => {
 	const input: InvestigationCareAttempt = {
 		action: 'draft_create',

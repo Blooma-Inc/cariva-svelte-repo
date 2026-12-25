@@ -48,7 +48,7 @@
           </Form.Label>
         {/if}
         <Select {...controlProps} {...props} bind:value={value as never} bind:open>
-          <SelectTrigger {floatingLabel} {label}>
+          <SelectTrigger {floatingLabel} {label} aria-label={`${label}: ${triggerContent}`}>
             {triggerContent}
           </SelectTrigger>
           <SelectContent class="max-h-60">

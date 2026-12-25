@@ -45,8 +45,10 @@ export async function mutateInvestigationCare(
 	if ('content' in payload) validateInvestigationContent(payload.content, attempt.order);
 	if (attempt.action === 'report_release' && attempt.report)
 		validateInvestigationContent(attempt.report.content, attempt.order, true);
+	let collector: string | null | undefined;
 	if (attempt.action === 'collect') {
 		const collected = investigationCareSchemas.collect.parse(attempt.payload);
+		collector = collected.collected_by_self ? noteActor(stores) : collected.collector_uid;
 		if (
 			!attempt.order.test.definition.specimen_types?.some(
 				(item) => item.code === collected.specimen_type
@@ -81,7 +83,7 @@ export async function mutateInvestigationCare(
 		attempt.action === 'accept'
 			? order.status === 'accepted'
 			: attempt.action === 'collect'
-				? order.status === 'accepted' && !!order.specimen
+				? order.status === 'accepted' && order.specimen?.collector_uid === collector
 				: attempt.action === 'not_performed'
 					? order.status === 'not_performed'
 					: ['draft_create', 'draft_update', 'report_correct'].includes(attempt.action)

@@ -24,6 +24,16 @@ export const investigations = {
 		};
 		return paths[action];
 	},
+	collectors<T extends object>(
+		scope: Pick<InvestigationScope, 'tenantUid' | 'branchUid'>,
+		params: T
+	) {
+		return {
+			path: `/investigations/branch/${scope.branchUid}/collectors`,
+			params,
+			keys: () => ['investigation-collectors', scope.tenantUid, scope.branchUid] as const
+		};
+	},
 	collections(tenant: string) {
 		return ['investigation-collections', tenant] as const;
 	},

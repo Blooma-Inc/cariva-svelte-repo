@@ -88,12 +88,18 @@ export const InvestigationReportContentSchema = z.strictObject({
 });
 export const investigationCareSchemas = {
 	accept: orderRevision,
-	collect: orderRevision.extend({
-		specimen_type: z.string().min(1).max(80),
-		collected_at: timestamp,
-		collected_by_self: z.literal(true),
-		notes: z.string().trim().max(2000).nullable().optional()
-	}),
+	collect: orderRevision
+		.extend({
+			specimen_type: z.string().min(1).max(80),
+			collected_at: timestamp,
+			collected_by_self: z.boolean(),
+			collector_uid: z.uuid().nullable().optional(),
+			notes: z.string().trim().max(2000).nullable().optional()
+		})
+		.refine((value) => value.collected_by_self !== !!value.collector_uid, {
+			path: ['collector_uid'],
+			error: 'Choose who collected the specimen.'
+		}),
 	not_performed: orderRevision.extend({
 		reason,
 		kind: z.enum(['unable_to_perform', 'specimen_rejected'])

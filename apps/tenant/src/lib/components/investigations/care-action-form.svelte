@@ -8,16 +8,21 @@
 	} from '@internationalized/date';
 	import { superForm } from 'sveltekit-superforms';
 	import { zod4Client } from 'sveltekit-superforms/adapters';
-	import { FormField } from '@cariva/ui/components/ui/form/index.js';
+	import { FormField, FormFieldErrors } from '@cariva/ui/components/ui/form/index.js';
 	import { InputField } from '@cariva/ui/components/form-inputs/input-field/index.js';
 	import { TextareaField } from '@cariva/ui/components/form-inputs/textarea-field/index.js';
 	import { SelectField } from '@cariva/ui/components/form-inputs/select-field/index.js';
+	import { SearchableSelectField } from '@cariva/ui/components/form-inputs/searchable-select-field/index.js';
+	import { RadioField } from '@cariva/ui/components/form-inputs/radio-field/index.js';
 	import { CheckField } from '@cariva/ui/components/form-inputs/check-field/index.js';
 	import { DateTimeField } from '@cariva/ui/components/date-fields/index.js';
 	import { Button } from '@cariva/ui/components/ui/button/index.js';
 	import { stores } from '$lib/store/index.svelte';
 	import { noteActor } from '$lib/utils/clinical-notes';
-	import { investigationCareLabels } from '$lib/utils/investigations';
+	import { canActOnInvestigationCare, investigationCareLabels } from '$lib/utils/investigations';
+	import { useSelectPages } from '$lib/hooks/app/use-select-pages';
+	import { useDebounce } from '$lib/hooks/app/use-debounce.svelte';
+	import { investigations } from '$lib/hooks/investigations/fetch-key-factory';
 	import {
 		investigationResultDraft,
 		investigationResultPayload
@@ -25,6 +30,7 @@
 	import { absenceReasons, interpretations } from '$lib/validators/investigation-care';
 	import { parseError } from '$lib/utils/errorHandler';
 	let {
+		context,
 		action,
 		order,
 		report,
@@ -33,6 +39,7 @@
 		onCancel,
 		onDirty
 	}: {
+		context: InvestigationCareContext;
 		action: InvestigationCareAction;
 		order: InvestigationOrderItem;
 		report?: InvestigationReportItem;
@@ -58,6 +65,8 @@
 		specimen: '',
 		kind: 'unable_to_perform',
 		confirmed: false,
+		collected_by: '',
+		collector_uid: '',
 		attested: false,
 		laboratory: editing ? (original?.content.performing_laboratory ?? '') : '',
 		conclusion: editing ? (original?.content.conclusion ?? '') : '',
@@ -92,6 +101,8 @@
 			specimen: z.string(),
 			kind: z.string(),
 			confirmed: z.boolean(),
+			collected_by: z.string(),
+			collector_uid: z.string(),
 			attested: z.boolean(),
 			laboratory: z.string().trim().max(200),
 			conclusion: z.string().trim().max(2000),
@@ -99,7 +110,7 @@
 			results: z.array(rowSchema).max(100)
 		})
 		.superRefine((value, ctx) => {
-			if (!value.confirmed)
+			if (action !== 'collect' && !value.confirmed)
 				ctx.addIssue({ code: 'custom', path: ['confirmed'], message: 'Confirm this action.' });
 			if (['not_performed', 'report_correct', 'report_withdraw'].includes(action) && !value.reason)
 				ctx.addIssue({ code: 'custom', path: ['reason'], message: 'Enter a reason.' });
@@ -113,6 +124,18 @@
 				ctx.addIssue({ code: 'custom', path: ['attested'], message: 'Confirm the source branch.' });
 			if (action === 'collect' && !value.specimen)
 				ctx.addIssue({ code: 'custom', path: ['specimen'], message: 'Select the specimen type.' });
+			if (action === 'collect' && !value.collected_by)
+				ctx.addIssue({
+					code: 'custom',
+					path: ['collected_by'],
+					message: 'Choose who collected the specimen.'
+				});
+			if (action === 'collect' && value.collected_by === 'someone_else' && !value.collector_uid)
+				ctx.addIssue({
+					code: 'custom',
+					path: ['collector_uid'],
+					message: 'Select the staff member who collected it.'
+				});
 		});
 	const form = superForm(initial, {
 		SPA: true,
@@ -154,7 +177,9 @@
 						expected_revision: order.revision,
 						specimen_type: next.data.specimen,
 						collected_at: time.toDate(timezone).toISOString(),
-						collected_by_self: true,
+						...(next.data.collected_by === 'someone_else'
+							? { collected_by_self: false, collector_uid: next.data.collector_uid }
+							: { collected_by_self: true }),
 						notes: next.data.reason || null
 					});
 				} else if (action === 'accept') await onSave({ expected_revision: order.revision });
@@ -174,6 +199,26 @@
 		}
 	});
 	const { form: data, enhance } = form;
+	const otherCollector = $derived(action === 'collect' && $data.collected_by === 'someone_else');
+	let search = $state('');
+	const debounced = useDebounce(() => search.trim());
+	const collectors = useSelectPages<EncounterPersonSummary>(
+		() =>
+			investigations.collectors(context, {
+				q: debounced.value || undefined,
+				limit: 10,
+				offset: 0
+			}),
+		() => otherCollector && canActOnInvestigationCare(stores, context, order, 'collect')
+	);
+	const collectorOptions = $derived(
+		(collectors.data?.pages.flatMap((page) => page.data) ?? [])
+			.filter((person) => person.uid !== noteActor(stores))
+			.map((person) => ({ value: person.uid, label: person.display_name }))
+	);
+	$effect(() => {
+		if (!otherCollector) untrack(() => ($data.collector_uid = ''));
+	});
 	$effect(() =>
 		onDirty(
 			JSON.stringify($data) !== JSON.stringify(initial) ||
@@ -210,6 +255,52 @@
 						bind:value={$data.specimen}
 					/></FormField
 				>
+			{/if}
+			{#if action === 'collect'}
+				<FormField {form} name="collected_by">
+					<p id="collected-by-heading" class="text-sm font-medium">Who collected this specimen?</p>
+					<RadioField
+						aria-labelledby="collected-by-heading"
+						class="grid gap-2 text-sm sm:grid-cols-2 sm:gap-4"
+						disabled={locked}
+						items={[
+							{ value: 'self', label: 'I collected it' },
+							{ value: 'someone_else', label: 'Someone else collected it' }
+						]}
+						bind:value={$data.collected_by}
+					/>
+					<FormFieldErrors />
+				</FormField>
+				{#if otherCollector}<FormField {form} name="collector_uid"
+						><SearchableSelectField
+							label="Collected by"
+							placeholder="Select staff member"
+							filterMode="remote"
+							disabled={locked}
+							bind:value={$data.collector_uid}
+							options={collectorOptions}
+							{search}
+							onSearchChange={(value) => (search = value)}
+							isLoading={collectors.isPending && !search.trim()}
+							isSearching={search.trim() !== debounced.value ||
+								(collectors.isFetching && !collectors.isFetchingNextPage)}
+							isLoadingMore={collectors.isFetchingNextPage}
+							hasMore={!!collectors.hasNextPage}
+							onLoadMore={() => {
+								void collectors.fetchNextPage();
+							}}
+							error={collectors.isError ? parseError(collectors.error) : ''}
+							onRetry={() => {
+								if (collectors.isFetchNextPageError) void collectors.fetchNextPage();
+								else void collectors.refetch();
+							}}
+							labels={{
+								empty: 'No other staff are assigned to this branch.',
+								noResults: 'No matching staff.'
+							}}
+							description="You will be recorded as the person who entered this."
+						/></FormField
+					>{/if}
 			{/if}
 			{#if action === 'collect' || resultsMode}<DateTimeField
 					label={resultsMode ? 'Performance time' : 'Collection time'}
@@ -421,18 +512,16 @@
 					This acknowledges the exact current report version. It does not confirm treatment, patient
 					contact or critical-result escalation.
 				</p>{/if}
-			<FormField {form} name="confirmed"
-				><CheckField
-					label={action === 'collect'
-						? 'I collected this specimen myself'
-						: resultsMode
+			{#if action !== 'collect'}<FormField {form} name="confirmed"
+					><CheckField
+						label={resultsMode
 							? editing
 								? 'I confirm the recorded performer and results'
 								: 'I performed this test and confirm the recorded results'
 							: `I confirm: ${investigationCareLabels[action].toLowerCase()}`}
-					bind:checked={$data.confirmed}
-				/></FormField
-			>
+						bind:checked={$data.confirmed}
+					/></FormField
+				>{/if}
 		</fieldset>
 	</div>
 	<div class="flex shrink-0 flex-wrap justify-end gap-2 border-t p-4 sm:p-6">
