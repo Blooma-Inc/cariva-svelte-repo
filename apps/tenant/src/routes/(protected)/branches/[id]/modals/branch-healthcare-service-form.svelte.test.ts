@@ -13,14 +13,20 @@ vi.mock('$lib/store/index.svelte', () => ({
 		BranchHealthcareServiceStore: { loading: false, error: '', save: vi.fn() }
 	}
 }));
-vi.mock('$lib/hooks/healthcare-services/use-fetch-healthcare-services', () => ({
-	useFetchHealthcareServices: () => ({
+vi.mock('$lib/hooks/app/use-select-pages', () => ({
+	useSelectPages: () => ({
 		isPending: false,
 		isError: false,
 		isFetching: false,
+		isFetchingNextPage: false,
+		hasNextPage: false,
 		data: {
-			data: [{ uid: 'catalog-a', name: 'Therapy', is_active: true }],
-			meta: { total: 1, page: 1, total_pages: 1 }
+			pages: [
+				{
+					data: [{ uid: 'catalog-a', name: 'Therapy', is_active: true }],
+					meta: { total: 1, page: 1, total_pages: 1 }
+				}
+			]
 		}
 	})
 }));

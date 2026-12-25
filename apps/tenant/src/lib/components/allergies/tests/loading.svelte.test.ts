@@ -4,6 +4,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import Harness from './harness.svelte';
 import server from '$lib/requests';
+import '../../../../routes/layout.css';
 
 vi.mock('$lib/store/index.svelte', () => ({
 	stores: {

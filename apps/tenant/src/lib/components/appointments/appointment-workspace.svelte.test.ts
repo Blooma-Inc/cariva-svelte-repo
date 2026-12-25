@@ -159,9 +159,9 @@ beforeEach(() => {
 });
 it('renders server totals separately from the page and opens appointment details for read-only users', async () => {
 	render(Workspace, {
-		context: { branch_uid: 'branch-a', branch_name: 'Main', timezone: 'Africa/Lagos' }
+		props: { context: { branch_uid: 'branch-a', branch_name: 'Main', timezone: 'Africa/Lagos' } }
 	});
-	await expect.element(page.getByText('Ada Test', { exact: true })).toBeVisible();
+	await expect.element(page.getByRole('button', { name: 'Ada Test', exact: true })).toBeVisible();
 	await expect.element(page.getByText('42', { exact: true })).toBeVisible();
 	await expect
 		.element(page.getByRole('button', { name: 'Book appointment', exact: true }))
@@ -179,18 +179,18 @@ it('renders server totals separately from the page and opens appointment details
 });
 it('searches the full worklist and shows a filtered empty state', async () => {
 	render(Workspace, {
-		context: { branch_uid: 'branch-a', branch_name: 'Main', timezone: 'Africa/Lagos' }
+		props: { context: { branch_uid: 'branch-a', branch_name: 'Main', timezone: 'Africa/Lagos' } }
 	});
 	await page.getByRole('searchbox', { name: 'Search appointments' }).fill('missing patient');
 	await expect.element(page.getByText('No matching appointments', { exact: true })).toBeVisible();
 	expect(state.params?.().q).toBe('missing patient');
 	await page.getByRole('button', { name: 'Clear filters', exact: true }).first().click();
-	await expect.element(page.getByText('Ada Test', { exact: true })).toBeVisible();
+	await expect.element(page.getByRole('button', { name: 'Ada Test', exact: true })).toBeVisible();
 });
 
 it('opens the full-width week calendar and reuses the central appointment details sheet', async () => {
 	render(Workspace, {
-		context: { branch_uid: 'branch-a', branch_name: 'Main', timezone: 'Africa/Lagos' }
+		props: { context: { branch_uid: 'branch-a', branch_name: 'Main', timezone: 'Africa/Lagos' } }
 	});
 	await page.getByRole('tab', { name: 'Week', exact: true }).click();
 	await expect.element(page.getByRole('button', { name: 'Next week', exact: true })).toBeVisible();
@@ -205,7 +205,7 @@ it('opens the full-width week calendar and reuses the central appointment detail
 
 it('opens the day timeline with appointment details and switches its date heading back to List', async () => {
 	render(Workspace, {
-		context: { branch_uid: 'branch-a', branch_name: 'Main', timezone: 'Africa/Lagos' }
+		props: { context: { branch_uid: 'branch-a', branch_name: 'Main', timezone: 'Africa/Lagos' } }
 	});
 	await page.getByRole('tab', { name: 'Day', exact: true }).click();
 	await expect
@@ -227,7 +227,7 @@ it('opens the day timeline with appointment details and switches its date headin
 
 it('opens month appointment details and drills into the selected date in Day view', async () => {
 	render(Workspace, {
-		context: { branch_uid: 'branch-a', branch_name: 'Main', timezone: 'Africa/Lagos' }
+		props: { context: { branch_uid: 'branch-a', branch_name: 'Main', timezone: 'Africa/Lagos' } }
 	});
 	await page.getByRole('tab', { name: 'Month', exact: true }).click();
 	await expect
