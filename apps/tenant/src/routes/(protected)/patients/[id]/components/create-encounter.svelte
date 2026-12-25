@@ -8,15 +8,23 @@
 	let {
 		patientUid,
 		branchUid,
-		branchName
+		branchName,
+		label = 'Create encounter',
+		variant = 'default',
+		onOpen
 	}: {
 		patientUid: string;
-		branchUid: string;
-		branchName: string;
+		branchUid?: string;
+		branchName?: string;
+		label?: string;
+		variant?: 'default' | 'info';
+		onOpen?: () => void;
 	} = $props();
+	const allowed = $derived(stores.PermissionStore.can(PERMISSIONS.ENCOUNTERS_CREATE));
 
 	function openModal() {
-		if (!stores.PermissionStore.can(PERMISSIONS.ENCOUNTERS_CREATE)) return;
+		if (!allowed) return;
+		onOpen?.();
 		stores.AppStore.toggleModals({
 			name: AppModals.ENCOUNTER_FORM_MODAL,
 			open: true,
@@ -27,4 +35,4 @@
 	}
 </script>
 
-<Button onclick={openModal}><PlusIcon class="size-3" />Create encounter</Button>
+{#if allowed}<Button {variant} onclick={openModal}><PlusIcon class="size-3" />{label}</Button>{/if}

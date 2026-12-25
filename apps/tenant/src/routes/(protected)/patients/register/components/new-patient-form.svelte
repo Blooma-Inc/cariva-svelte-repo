@@ -38,6 +38,8 @@
 		type RegistrationBio
 	} from '$lib/utils/patient-registration';
 	import BookAppointment from '$lib/components/appointments/book-appointment.svelte';
+	import CreateEncounter from '../../[id]/components/create-encounter.svelte';
+	import { encounterBranch } from '$lib/utils/encounter-workspace';
 	let {
 		full = false,
 		embedded = false,
@@ -52,6 +54,7 @@
 	const session = untrack(() => patientSession(stores));
 	const tenant = untrack(() => stores.AppStore.currentTenant.uid ?? '');
 	const allowed = $derived(session === patientSession(stores) && canQuickRegister(stores));
+	const branch = $derived(encounterBranch(stores));
 	let dob = $state<CalendarDate>();
 	let checked = $state<RegistrationBio>();
 	let matches = $state<PatientExistenceCheckResult>();
@@ -266,6 +269,13 @@
 							uid: result.patient_uid,
 							label: `${[checked.first_name, checked.last_name].join(' ')} · ${result.patient_no}`
 						}}
+					/><CreateEncounter
+						label="Start visit"
+						variant="info"
+						patientUid={result.patient_uid}
+						branchUid={branch?.branch_uid}
+						branchName={branch?.branch_name}
+						onOpen={onNavigate}
 					/><Button
 						variant="secondary"
 						href={resolve('/(protected)/patients/[id]', { id: result.patient_uid })}
