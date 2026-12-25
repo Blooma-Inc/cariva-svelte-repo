@@ -21,6 +21,7 @@ export const PERMISSIONS = {
 	CORRECTIONS_READ: 'patient_corrections.read',
 	CORRECTIONS_CREATE: 'patient_corrections.create',
 	CORRECTIONS_CANCEL: 'patient_corrections.cancel',
+	CORRECTIONS_APPLY: 'patient_corrections.apply',
 	PLATFORM_CREATE: 'platform.create',
 	PLATFORM_READ: 'platform.read',
 	PLATFORM_UPDATE: 'platform.update',

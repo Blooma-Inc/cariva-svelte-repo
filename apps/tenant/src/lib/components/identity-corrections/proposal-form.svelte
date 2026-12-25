@@ -25,7 +25,14 @@
 		type IdentityField,
 		type IdentityProposal
 	} from '$lib/utils/identity-proposal';
-	import { correctionSession, canReadCorrections } from '$lib/utils/identity-corrections';
+	import {
+		canApplyCorrection,
+		canReadCorrections,
+		correctionSession
+	} from '$lib/utils/identity-corrections';
+	import { encounterBranch } from '$lib/utils/encounter-workspace';
+	import { encounters } from '$lib/hooks/encounters/fetch-key-factory';
+	import { appointments } from '$lib/hooks/appointments/fetch-key-factory';
 	import { corrections } from '$lib/hooks/identity-corrections/fetch-key-factory';
 	import { patients } from '$lib/hooks/patients/fetch-key-factory';
 	import { isEstimated, patientAge } from '$lib/utils/patient-profile';
@@ -38,6 +45,8 @@
 	const initial = untrack(() => $state.snapshot(patient));
 	const session = untrack(() => correctionSession(stores));
 	let submitted = $state<Pick<IdentityCorrection, 'uid' | 'status' | 'outcome'> | null>(null);
+	const canApply = $derived(canApplyCorrection(stores));
+	const applied = $derived(submitted?.outcome === 'applied');
 	const canTrack = $derived(session === correctionSession(stores) && canReadCorrections(stores));
 	const mutation = new CreateStore(stores, session, initial.patient_uid, initial.uid);
 	const client = useQueryClient();
@@ -81,10 +90,9 @@
 					toast.success(
 						result.outcome === 'applied'
 							? 'Patient details updated.'
-							: 'Identity correction request submitted.'
+							: 'Correction sent for review.'
 					);
-					if (result.outcome === 'applied')
-						await client.invalidateQueries({ queryKey: patients.all(initial.tenant_uid) });
+					if (result.outcome === 'applied') await refreshPatient();
 					await client.invalidateQueries({
 						queryKey: corrections.root(session)
 					});
@@ -97,6 +105,16 @@
 	$effect(() => {
 		if (!allowed) mutation.dispose();
 	});
+	async function refreshPatient() {
+		const tenant = initial.tenant_uid,
+			branch = encounterBranch(stores)?.branch_uid;
+		await Promise.all(
+			[
+				patients.all(tenant),
+				...(branch ? [encounters.all(tenant, branch), appointments.all(tenant, branch)] : [])
+			].map((queryKey) => client.invalidateQueries({ queryKey }))
+		);
+	}
 	function close() {
 		if (!busy) onClose();
 	}
@@ -115,20 +133,20 @@
 			<CircleCheck class="size-8 text-primary" aria-hidden="true" />
 			<div>
 				<h2 class="text-lg font-semibold">
-					{submitted.outcome === 'applied' ? 'Details updated' : 'Request submitted'}
+					{applied ? 'Details updated' : 'This change needs review before it appears'}
 				</h2>
 				<p class="mt-1 text-sm text-muted-foreground">
-					{submitted.outcome === 'applied'
+					{applied
 						? 'The corrected identity details are now on the patient record.'
-						: 'The patient identity will stay unchanged until an internal reviewer approves the correction.'}
+						: `The patient record stays as it is until then.${canTrack ? ' You can follow it in Requests.' : ''}`}
 				</p>
 			</div>
-			<StatusBadge status={submitted.status} />
+			{#if !applied}<StatusBadge status={submitted.status} />{/if}
 			<div class="text-sm">
 				<p class="text-muted-foreground">Request reference</p>
 				<p class="mt-1 font-medium break-all">{submitted.uid}</p>
 			</div>
-			{#if !canTrack}<p class="rounded-lg border bg-muted p-3 text-sm">
+			{#if !canTrack && !applied}<p class="rounded-lg border bg-muted p-3 text-sm">
 					Your account can submit requests but cannot view request history. Contact your
 					administrator to enable tracking.
 				</p>{/if}
@@ -136,19 +154,17 @@
 		<div class="flex shrink-0 flex-wrap justify-end gap-2 border-t p-4 sm:p-6">
 			<Button variant="secondary" onclick={close}>Close</Button>{#if canTrack}<Button
 					variant="secondary"
-					href={resolve('/(protected)/patients/requests')}
-					onclick={onClose}><ClipboardList class="size-3" aria-hidden="true" />All requests</Button
-				><Button
 					href={`${resolve('/(protected)/patients/[id]', { id: initial.patient_uid })}?tab=corrections`}
 					onclick={onClose}
 					><ClipboardList class="size-3" aria-hidden="true" />View request history</Button
-				>{/if}
+				>{#if !applied}<Button href={resolve('/(protected)/patients/requests')} onclick={onClose}
+						><ClipboardList class="size-3" aria-hidden="true" />Open Requests</Button
+					>{/if}{/if}
 		</div>
 	{:else}
 		<div class="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-6">
 			<p class="text-sm text-muted-foreground">
-				Select the fields that need correcting. Your request goes to the internal review team; the
-				patient identity stays unchanged until approval.
+				Select the fields that need correcting. Some changes need review before they appear.
 			</p>
 			<fieldset disabled={!allowed || mutation.busy || mutation.conflict} class="space-y-4">
 				<FormField {form} name="selected"
@@ -218,7 +234,9 @@
 				>
 			</fieldset>
 		</div>
-		{#if mutation.error}<p role="alert" class="text-sm text-destructive">{mutation.error}</p>{/if}
+		{#if mutation.error}<p role="alert" class="px-4 py-3 text-sm text-destructive sm:px-6">
+				{mutation.error}
+			</p>{/if}
 		<div class="flex shrink-0 flex-wrap justify-end gap-2 border-t p-4 sm:p-6">
 			<Button type="button" variant="secondary" disabled={mutation.busy} onclick={close}
 				>Close</Button
@@ -227,7 +245,9 @@
 				disabled={!allowed || mutation.busy || mutation.conflict || !initial.identity_revision}
 				><Send class="size-3" aria-hidden="true" />{mutation.busy
 					? 'Submitting…'
-					: 'Submit correction request'}</Button
+					: canApply
+						? 'Save correction'
+						: 'Submit correction request'}</Button
 			>
 		</div>
 	{/if}

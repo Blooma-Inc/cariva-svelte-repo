@@ -11,7 +11,11 @@
 	import FilePenLine from '@lucide/svelte/icons/file-pen-line';
 	import { AppModals } from '$lib/store/app/modal-types';
 	import RequestList from '$lib/components/identity-corrections/request-list.svelte';
-	import { canReadCorrections, correctionSession } from '$lib/utils/identity-corrections';
+	import {
+		canCreateCorrection,
+		canReadCorrections,
+		correctionActionLabel
+	} from '$lib/utils/identity-corrections';
 	import { profileEditSession } from '$lib/utils/patient-profile-edit';
 	import { stores } from '$lib/store/index.svelte';
 	import { PERMISSIONS } from '$lib/configs/permissions';
@@ -127,19 +131,17 @@
 							});
 					}}><Pencil class="size-3" />Update details</Button
 				>{/if}
-			{#if query.data && correctionSession(stores) && stores.PermissionStore.can(PERMISSIONS.CORRECTIONS_CREATE)}<Button
+			{#if query.data && canCreateCorrection(stores)}<Button
 					variant="warning"
 					onclick={() => {
-						if (
-							correctionSession(stores) &&
-							stores.PermissionStore.can(PERMISSIONS.CORRECTIONS_CREATE)
-						)
+						if (canCreateCorrection(stores))
 							stores.AppStore.toggleModals({
 								name: AppModals.IDENTITY_CORRECTION_CREATE_MODAL,
 								open: true,
 								patient_uid: patientUid
 							});
-					}}><FilePenLine class="size-3" aria-hidden="true" />Request identity correction</Button
+					}}
+					><FilePenLine class="size-3" aria-hidden="true" />{correctionActionLabel(stores)}</Button
 				>{/if}
 		</div>
 	</div>

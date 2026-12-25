@@ -8,6 +8,15 @@ export function correctionSession(root: RootStore) {
 export function canReadCorrections(root: RootStore) {
 	return !!correctionSession(root) && root.PermissionStore.can(PERMISSIONS.CORRECTIONS_READ);
 }
+export function canCreateCorrection(root: RootStore) {
+	return !!correctionSession(root) && root.PermissionStore.can(PERMISSIONS.CORRECTIONS_CREATE);
+}
+export function canApplyCorrection(root: RootStore) {
+	return canCreateCorrection(root) && root.PermissionStore.can(PERMISSIONS.CORRECTIONS_APPLY);
+}
+export function correctionActionLabel(root: RootStore) {
+	return canApplyCorrection(root) ? 'Correct identity details' : 'Request identity correction';
+}
 export function canDecideCorrection(
 	root: RootStore,
 	value: IdentityCorrection,

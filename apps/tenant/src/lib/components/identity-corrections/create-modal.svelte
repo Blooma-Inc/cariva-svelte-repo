@@ -13,7 +13,7 @@
 	import { AppModals } from '$lib/store/app/modal-types';
 	import { PERMISSIONS } from '$lib/configs/permissions';
 	import { useFetchPatient } from '$lib/hooks/patients/use-fetch-patient';
-	import { correctionSession } from '$lib/utils/identity-corrections';
+	import { correctionActionLabel, correctionSession } from '$lib/utils/identity-corrections';
 	import ProposalForm from './proposal-form.svelte';
 	const patient = untrack(() => stores.AppStore.identityCorrectionCreateModal.patient_uid);
 	const session = untrack(() => correctionSession(stores));
@@ -43,8 +43,8 @@
 			if (busy) event.preventDefault();
 		}}
 		><SheetHeader class="shrink-0 border-b p-2 pr-12"
-			><SheetTitle>Request identity correction</SheetTitle><SheetDescription
-				>Changes to shared patient identity require internal review.</SheetDescription
+			><SheetTitle>{correctionActionLabel(stores)}</SheetTitle><SheetDescription
+				>Correct a wrong name, date of birth, gender or NIN.</SheetDescription
 			></SheetHeader
 		>
 		{#if !allowed}<EmptyState

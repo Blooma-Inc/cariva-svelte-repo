@@ -187,19 +187,6 @@
 							<dd class="mt-1 break-words whitespace-pre-wrap">{identityText(item.value)}</dd>
 						</div>{/each}
 				</dl>
-				{#if review.record.demographic_review_ambiguous}<p
-						class="rounded-lg border bg-muted p-3 text-sm"
-					>
-						Possible matching patient records require review before approval.
-					</p>{/if}
-				{#if review.record.demographic_candidate_uids?.length}<section class="space-y-2">
-						<h2 class="text-sm font-semibold">Possible matching patient records</h2>
-						<ul class="space-y-1 text-xs">
-							{#each review.record.demographic_candidate_uids as uid (uid)}<li class="break-all">
-									{uid}
-								</li>{/each}
-						</ul>
-					</section>{/if}
 				<p class="text-xs text-muted-foreground">
 					Submitted at identity revision {review.record.base_revision}. Current identity revision: {review
 						.record.current_identity_revision}.
