@@ -7,9 +7,7 @@ export const patientTabs = [
 	'vitals',
 	'allergies',
 	'investigations',
-	'consents',
-	'insurance',
-	'timeline'
+	'insurance'
 ] as const;
 export type PatientTab = (typeof patientTabs)[number];
 export function patientTab(

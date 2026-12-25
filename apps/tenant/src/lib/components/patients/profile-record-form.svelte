@@ -33,6 +33,9 @@
 		onBack: () => void;
 	} = $props();
 	const initial = untrack(() => profileForm(section, record));
+	const fields = $derived(
+		profileFields[section].filter((field) => field.key !== 'zip_code' || initial.zip_code)
+	);
 	const form = superForm(initial, {
 		SPA: true,
 		dataType: 'json',
@@ -79,7 +82,7 @@
 					/></FormField
 				>
 			{/if}
-			{#each profileFields[section] as field (field.key)}
+			{#each fields as field (field.key)}
 				<FormField
 					{form}
 					name={field.key}

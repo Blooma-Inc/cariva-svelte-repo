@@ -9,7 +9,6 @@
 	import IdCard from '@lucide/svelte/icons/id-card';
 	import CalendarClock from '@lucide/svelte/icons/calendar-clock';
 	import ClipboardList from '@lucide/svelte/icons/clipboard-list';
-	import FileCheck from '@lucide/svelte/icons/file-check';
 	import ShieldCheck from '@lucide/svelte/icons/shield-check';
 	import History from '@lucide/svelte/icons/history';
 	import Info from '@lucide/svelte/icons/info';
@@ -72,24 +71,6 @@
 				.toSorted((a, b) => a.priority - b.priority)
 		}
 	]);
-	const events = $derived(
-		[
-			{
-				label: 'Patient record added to this tenant',
-				at: data.created_at,
-				detail: `Registration source: ${snakeCaseToSentenceCase(data.source)}`
-			},
-			...(patient.updated_at !== patient.created_at
-				? [
-						{
-							label: 'Patient record last updated',
-							at: patient.updated_at,
-							detail: 'Latest update timestamp supplied by the patient record.'
-						}
-					]
-				: [])
-		].toSorted((a, b) => Date.parse(b.at) - Date.parse(a.at))
-	);
 </script>
 
 <div class="space-y-4">
@@ -172,9 +153,7 @@
 							{#if investigations}<TabsTrigger value="investigations">Investigations</TabsTrigger
 								>{/if}
 							{#if allergies}<TabsTrigger value="allergies">Allergies</TabsTrigger>{/if}
-							<TabsTrigger value="consents"><FileCheck class="size-3" />Consents</TabsTrigger>
 							<TabsTrigger value="insurance"><ShieldCheck class="size-3" />Insurance</TabsTrigger>
-							<TabsTrigger value="timeline"><History class="size-3" />Timeline</TabsTrigger>
 						</TabsList>
 					</div>
 					<div class="min-w-0 p-4 sm:p-6">
@@ -229,7 +208,7 @@
 										{ label: 'LGA', value: item.lga },
 										{ label: 'State', value: item.state },
 										{ label: 'Country', value: item.country },
-										{ label: 'Postal code', value: item.zip_code }
+										...(item.zip_code ? [{ label: 'Postal code', value: item.zip_code }] : [])
 									]}
 								/>{/each}
 							<ProfileSection
@@ -261,13 +240,6 @@
 						<TabsContent value="allergies"
 							>{#if tab === 'allergies' && allergies}{@render allergies()}{/if}</TabsContent
 						>
-						<TabsContent value="consents"
-							><EmptyState
-								compact
-								title="Consent records are not available yet"
-								description="This view cannot confirm whether consent has been given, refused, or withdrawn."
-							/></TabsContent
-						>
 						<TabsContent value="insurance" class="space-y-6"
 							>{#each patient.insurances as item, index (index)}<section class="space-y-4">
 									<div class="flex items-center gap-2">
@@ -294,27 +266,6 @@
 									title="No insurance recorded"
 									description="Insurance details have not been added to this patient’s record."
 								/>{/each}</TabsContent
-						>
-						<TabsContent value="timeline" class="space-y-5"
-							><div>
-								<h2 class="text-base font-semibold">Record timeline</h2>
-								<p class="mt-1 text-sm text-muted-foreground">
-									Registration and last-updated timestamps only. Detailed activity history is not
-									available yet.
-								</p>
-								<p class="mt-1 text-xs text-muted-foreground">Times use {timezone}.</p>
-							</div>
-							<ol class="space-y-5">
-								{#each events as event (event.label)}<li class="border-l-2 border-primary pl-4">
-										<div class="flex flex-wrap justify-between gap-2">
-											<h3 class="text-sm font-medium">{event.label}</h3>
-											<time class="text-xs text-muted-foreground" datetime={event.at}
-												>{encounterDate(event.at, timezone)}</time
-											>
-										</div>
-										<p class="mt-1 text-sm text-muted-foreground">{event.detail}</p>
-									</li>{/each}
-							</ol></TabsContent
 						>
 					</div></Tabs
 				></Card

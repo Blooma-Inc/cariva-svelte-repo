@@ -204,7 +204,9 @@ class Routes {
 			this.SETTINGS,
 			this.WARDS,
 			this.HEALTHCARE_SERVICES,
-			this.APPOINTMENTS
+			this.APPOINTMENTS,
+			this.LABORATORY,
+			this.INVESTIGATIONS
 		];
 	}
 }

@@ -94,13 +94,6 @@
 							goto(ROUTES.WARDS.resolve());
 						}}>Manage wards</Button
 					>
-					<Button
-						variant="outline"
-						size="lg"
-						onclick={() => {
-							goto(ROUTES.AUDIT_LOGS.resolve());
-						}}>View Audit Logs</Button
-					>
 				</div>
 			</div>
 

@@ -77,7 +77,6 @@
 		>
 			<TabsTrigger value="overview">Overview</TabsTrigger>
 			<TabsTrigger value="demographics">Demographics</TabsTrigger>
-			<TabsTrigger value="consents">Consents</TabsTrigger>
 			<TabsTrigger value="insurance">Insurance</TabsTrigger>
 		</TabsList>
 		<TabsContent value="overview" class="space-y-4">
@@ -135,7 +134,7 @@
 						{ label: 'LGA', value: address.lga },
 						{ label: 'State', value: address.state },
 						{ label: 'Country', value: address.country },
-						{ label: 'Postal code', value: address.zip_code }
+						...(address.zip_code ? [{ label: 'Postal code', value: address.zip_code }] : [])
 					]}
 				/>
 			{/each}
@@ -154,15 +153,6 @@
 					]}
 				/>
 			{/each}
-		</TabsContent>
-		<TabsContent value="consents">
-			<section class="rounded-xl bg-muted/40 p-5">
-				<Heading level="h3">Consent records</Heading>
-				<Paragraph size="sm" muted class="mt-2"
-					>Consent management is not available yet. Consent status cannot be confirmed from this
-					profile.</Paragraph
-				>
-			</section>
 		</TabsContent>
 		<TabsContent value="insurance" class="space-y-4">
 			{#each patient.insurances as item, index (index)}

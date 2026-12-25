@@ -24,7 +24,7 @@
 	<SheetContent class="h-dvh w-full! gap-0 overflow-hidden p-0 sm:max-w-xl!">
 		<SheetHeader class="shrink-0 border-b p-2 pr-12"
 			><SheetTitle>Patient profile</SheetTitle><SheetDescription
-				>Patient registration, demographics, consents and insurance.</SheetDescription
+				>Patient registration, demographics and insurance.</SheetDescription
 			></SheetHeader
 		>
 		<div class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">

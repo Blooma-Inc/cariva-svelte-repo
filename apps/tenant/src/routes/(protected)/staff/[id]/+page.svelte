@@ -4,17 +4,20 @@
 	import { goto } from '$app/navigation';
 	import { Heading, Paragraph } from '@cariva/ui/components/ui/typography/index.js';
 	import { useFetchStaff } from '$lib/hooks/staff/use-fetch-staff.js';
-	import LoginAttempts from '../components/login-attempts.svelte';
 	import StaffDetails from '../components/staff-details.svelte';
 	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
 	import ROUTES from '$lib/configs/routes.svelte';
-	import StaffRecentActions from '../components/staff-recent-actions.svelte';
+	import { stores } from '$lib/store/index.svelte';
+	import { PERMISSIONS } from '$lib/configs/permissions';
 	import PractitionerScheduleCard from '$lib/components/scheduling/practitioner-schedule-card.svelte';
 
 	let { data } = $props();
 	const staff_uid = () => data.staff_uid;
 
 	const staffQuery = useFetchStaff(staff_uid);
+	const canReadSchedule = $derived(
+		stores.PermissionStore.can(PERMISSIONS.PRACTITIONER_AVAILABILITY_READ)
+	);
 </script>
 
 <section>
@@ -28,14 +31,16 @@
 				<Paragraph muted>Staff / {staffQuery.data.last_name} {staffQuery.data.first_name}</Paragraph
 				>
 			</div>
-			<section class="grid grid-cols-1 gap-3 md:grid-cols-[.6fr_.4fr]">
-				<div class="flex flex-col gap-3">
-					<LoginAttempts email={staffQuery.data.email} />
-					{#key staffQuery.data.uid}<PractitionerScheduleCard
-							practitioner={staffQuery.data}
-						/>{/key}
-					<StaffRecentActions />
-				</div>
+			<section
+				class={canReadSchedule
+					? 'grid grid-cols-1 gap-3 md:grid-cols-[.6fr_.4fr]'
+					: 'grid grid-cols-1 gap-3'}
+			>
+				{#if canReadSchedule}<div class="flex flex-col gap-3">
+						{#key staffQuery.data.uid}<PractitionerScheduleCard
+								practitioner={staffQuery.data}
+							/>{/key}
+					</div>{/if}
 
 				<StaffDetails data={staffQuery.data} />
 			</section>

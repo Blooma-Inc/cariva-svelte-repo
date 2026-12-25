@@ -127,12 +127,6 @@
 					goto(ROUTES.PATIENTS.resolve());
 				}}>View Patients</Button
 			>
-			<Button
-				variant="outline"
-				onclick={() => {
-					goto(ROUTES.AUDIT_LOGS.resolve());
-				}}>View Audit Logs</Button
-			>
 		</div>
 	</div>
 </section>

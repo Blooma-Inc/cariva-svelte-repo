@@ -92,8 +92,7 @@
 	const addressFields = [
 		{ key: 'country', label: 'Country (optional)' },
 		{ key: 'state', label: 'State (optional)' },
-		{ key: 'lga', label: 'LGA (optional)' },
-		{ key: 'zip_code', label: 'Postal code (optional)' }
+		{ key: 'lga', label: 'LGA (optional)' }
 	] as const;
 	const groups = [
 		{

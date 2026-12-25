@@ -15,6 +15,8 @@ it('uses a safe tab fallback and does not expose the encounters tab without acce
 	expect(patientTab('corrections', true, true, true)).toBe('corrections');
 	expect(patientTab('corrections', true, true, false)).toBe('demographics');
 	expect(patientTab('unknown', true)).toBe('demographics');
+	expect(patientTab('consents', true)).toBe('demographics');
+	expect(patientTab('timeline', true)).toBe('demographics');
 	expect(patientTab('vitals', true, true, true)).toBe('demographics');
 	expect(patientTab('vitals', true, true, true, true)).toBe('vitals');
 	expect(patientTab(null, true)).toBe('demographics');
