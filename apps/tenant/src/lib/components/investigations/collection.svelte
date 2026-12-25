@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { z } from 'zod';
+	import { superForm } from 'sveltekit-superforms';
+	import { zod4Client } from 'sveltekit-superforms/adapters';
 	import { resolve } from '$app/paths';
 	import { AppModals as CareModals } from '$lib/store/app/modal-types';
 	import {
@@ -15,15 +18,33 @@
 	import { Button } from '@cariva/ui/components/ui/button/index.js';
 	import { Card } from '@cariva/ui/components/ui/card/index.js';
 	import { Badge } from '@cariva/ui/components/ui/badge/index.js';
+	import { FormField } from '@cariva/ui/components/ui/form/index.js';
 	import { InputField } from '@cariva/ui/components/form-inputs/input-field/index.js';
 	import { SelectField } from '@cariva/ui/components/form-inputs/select-field/index.js';
 	import { Skeleton } from '@cariva/ui/components/ui/skeleton/index.js';
 	import { EmptyState } from '@cariva/ui/components/empty-state/index.js';
 	let { scope }: { scope: InvestigationCollectionScope } = $props();
-	let search = $state('');
-	let status = $state('all');
-	let priority = $state('all');
-	let view = $state('follow_up');
+	const defaults = { search: '', status: 'all', priority: 'all', view: 'follow_up' };
+	const form = superForm(
+		{ ...defaults },
+		{
+			SPA: true,
+			validators: zod4Client(
+				z.object({
+					search: z.string(),
+					status: z.string(),
+					priority: z.string(),
+					view: z.string()
+				})
+			),
+			onSubmit: ({ cancel }) => cancel()
+		}
+	);
+	const { form: filters, enhance } = form;
+	const search = $derived($filters.search);
+	const status = $derived($filters.status);
+	const priority = $derived($filters.priority);
+	const view = $derived($filters.view);
 	let offset = $state(0);
 	const debounced = useDebounce(() => search.trim());
 	const allowed = $derived(canReadInvestigationCollection(stores, scope));
@@ -63,10 +84,7 @@
 			offset = Math.max(0, Math.ceil(total / 10) - 1) * 10;
 	});
 	function clear() {
-		search = '';
-		status = 'all';
-		priority = 'all';
-		view = 'follow_up';
+		$filters = { ...defaults };
 		offset = 0;
 	}
 	const statusOptions = [
@@ -92,34 +110,49 @@
 	/>
 {:else}
 	<div class="space-y-4">
-		<div class="grid gap-3 sm:grid-cols-2">
-			<InputField label="Search investigations" maxlength={200} bind:value={search} />
-			{#if scope.kind !== 'patient'}<SelectField
+		<form use:enhance class="grid gap-3 sm:grid-cols-2">
+			<FormField {form} name="search"
+				><InputField
+					label="Search investigations"
+					maxlength={200}
+					bind:value={$filters.search}
+				/></FormField
+			>
+			{#if scope.kind !== 'patient'}<FormField {form} name="view"
+					><SelectField
+						type="single"
+						label="Follow-up view"
+						placeholder="Select view"
+						selectables={views}
+						bind:value={$filters.view}
+					/></FormField
+				>{:else}<FormField {form} name="status"
+					><SelectField
+						type="single"
+						label="Order status"
+						placeholder="Select status"
+						selectables={statusOptions}
+						bind:value={$filters.status}
+					/></FormField
+				>{/if}
+			<FormField {form} name="priority"
+				><SelectField
 					type="single"
-					label="Follow-up view"
-					placeholder="Select view"
-					selectables={views}
-					bind:value={view}
-				/>{:else}<SelectField
-					type="single"
-					label="Order status"
-					placeholder="Select status"
-					selectables={statusOptions}
-					bind:value={status}
-				/>{/if}
-			<SelectField
-				type="single"
-				label="Priority"
-				placeholder="Select priority"
-				selectables={['all', 'routine', 'urgent'].map((value) => ({
-					value,
-					label: value === 'all' ? 'All priorities' : snakeCaseToSentenceCase(value),
-					enable: true
-				}))}
-				bind:value={priority}
-			/>
+					label="Priority"
+					placeholder="Select priority"
+					selectables={['all', 'routine', 'urgent'].map((value) => ({
+						value,
+						label: value === 'all' ? 'All priorities' : snakeCaseToSentenceCase(value),
+						enable: true
+					}))}
+					bind:value={$filters.priority}
+				/></FormField
+			>
 			<div class="flex flex-wrap items-center gap-2">
-				{#if filtered}<Button variant="secondary" onclick={clear}>Clear filters</Button>{/if}<Button
+				{#if filtered}<Button type="button" variant="secondary" onclick={clear}
+						>Clear filters</Button
+					>{/if}<Button
+					type="button"
 					variant="secondary"
 					disabled={query.isFetching}
 					onclick={() => {
@@ -127,7 +160,7 @@
 					}}>Refresh</Button
 				>
 			</div>
-		</div>
+		</form>
 		{#if query.isPending}<div class="space-y-3" aria-label="Loading investigation history">
 				{#each [0, 1, 2] as row (row)}<Card class="gap-3 p-4"
 						><Skeleton class="h-5 w-52" /><Skeleton class="h-4 w-40" /><Skeleton

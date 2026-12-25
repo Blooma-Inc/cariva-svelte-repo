@@ -35,7 +35,12 @@
 	const context = untrack(() => $state.snapshot(stores.AppStore.investigationModal)!);
 	const mutation = new InvestigationEditorStore(stores, context);
 	const client = useQueryClient();
-	let search = $state('');
+	const finder = superForm(
+		{ search: '' },
+		{ SPA: true, validators: zod4Client(z.object({ search: z.string() })) }
+	);
+	const { form: finderData } = finder;
+	const search = $derived($finderData.search);
 	let offset = $state(0);
 	let selected = $state<InvestigationCatalogueItem | null>(null);
 	let replacement = $state<InvestigationOrderItem | null>(null);
@@ -314,7 +319,7 @@
 											onclick={() => {
 												replacement = $state.snapshot(previous);
 												selected = null;
-												search = previous.test.definition.code;
+												$finderData.search = previous.test.definition.code;
 											}}>{previous.order_number} · {previous.test.definition.display}</Button
 										>{/each}
 									<div class="flex justify-between gap-2">
@@ -332,7 +337,13 @@
 										>
 									</div>{/if}
 							{/if}
-							<InputField label="Search tests or panels" bind:value={search} maxlength={200} />
+							<FormField form={finder} name="search"
+								><InputField
+									label="Search tests or panels"
+									bind:value={$finderData.search}
+									maxlength={200}
+								/></FormField
+							>
 							{#if search.trim().length === 1}<p class="text-sm text-muted-foreground">
 									Enter at least two characters.
 								</p>
@@ -361,7 +372,7 @@
 									kind="no-results"
 									title="No matching tests"
 									onAction={() => {
-										search = '';
+										$finderData.search = '';
 										offset = 0;
 									}}
 								/>
