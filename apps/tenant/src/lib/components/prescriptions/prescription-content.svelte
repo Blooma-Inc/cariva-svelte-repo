@@ -1,7 +1,11 @@
 <script lang="ts">
 	import { Badge } from '@cariva/ui/components/ui/badge/index.js';
 	import { encounterDate } from '$lib/utils/encounter-workspace';
-	import { prescriptionLabel } from '$lib/utils/prescriptions';
+	import {
+		medicationSource,
+		prescriptionCourse,
+		prescriptionLabel
+	} from '$lib/utils/prescriptions';
 	let { item, timezone }: { item: PrescriptionItem; timezone: string } = $props();
 </script>
 
@@ -12,6 +16,10 @@
 	>
 	<p class="break-words whitespace-pre-wrap">{item.dosage_text}</p>
 	<dl class="space-y-2">
+		{#if item.schedule || item.duration_value === null}<div>
+				<dt class="text-muted-foreground">Course</dt>
+				<dd>{prescriptionCourse(item, timezone)}</dd>
+			</div>{/if}
 		<div>
 			<dt class="text-muted-foreground">Patient instructions</dt>
 			<dd class="break-words whitespace-pre-wrap">{item.patient_instructions}</dd>
@@ -26,7 +34,10 @@
 		</div>
 		<div>
 			<dt class="text-muted-foreground">Product reference</dt>
-			<dd>RxNorm {item.medication.code} · {item.medication.version}</dd>
+			<dd>
+				{medicationSource(item.medication)}
+				{item.medication.code} · {item.medication.version}
+			</dd>
 		</div>
 	</dl>
 	{#if item.status_reason}<div class="space-y-1 rounded-lg border p-3">

@@ -55,7 +55,7 @@
 				<Skeleton class="h-10 w-full" /><Skeleton class="h-56 w-full" /><Skeleton
 					class="h-20 w-full"
 				/>
-			</div>{:else if query.isError}<EmptyState
+			</div>{:else if query.isError && !query.data}<EmptyState
 				compact
 				kind="error"
 				title="Unable to load patient identity"

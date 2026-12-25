@@ -1,7 +1,9 @@
 import type { RootStore } from '$lib/store/index.svelte';
 import { PERMISSIONS } from '$lib/configs/permissions';
-import { canReadEncounters, encounterViewer } from './encounter-workspace';
+import { canReadEncounters, encounterDate, encounterViewer } from './encounter-workspace';
 import { sameNoteScope, noteActor } from './clinical-notes';
+import { snakeCaseToSentenceCase } from './strings';
+import { PrescribeSchema } from '$lib/validators/prescriptions';
 type Context = Pick<RootStore, 'AppStore' | 'AuthStore' | 'PermissionStore'>;
 const grants = {
 	read: PERMISSIONS.PRESCRIPTIONS_READ,
@@ -64,10 +66,28 @@ export function canActOnPrescription(
 		item.allowed_actions.includes(action)
 	);
 }
-export function prescriptionLabel(status: string) {
-	return status === 'entered-in-error'
-		? 'Entered in error'
-		: status === 'prescribed'
-			? 'Prescribed'
-			: 'Cancelled';
+export function prescriptionLabel(code: string) {
+	return snakeCaseToSentenceCase(code.replaceAll('-', '_'));
+}
+export function medicationSource(item: PrescriptionCatalogueItem) {
+	return item.system === 'urn:cariva:medication-product' ? 'Local product' : 'RxNorm';
+}
+export function prescriptionCourse(item: PrescriptionItem, timezone: string) {
+	if (item.schedule?.kind === 'once') return 'One dose';
+	const unit = item.duration_unit === 'wk' ? 'week' : 'day';
+	const length =
+		item.duration_value === null
+			? 'Until stopped'
+			: `${item.duration_value} ${unit}${item.duration_value === 1 ? '' : 's'}`;
+	return item.ends_at && item.status === 'prescribed'
+		? `${length} · ends ${encounterDate(item.ends_at, item.schedule_timezone ?? timezone)}`
+		: length;
+}
+const orderableUnits: readonly string[] = PrescribeSchema.shape.dose_unit.options;
+export function orderableDoseUnits(item: PrescriptionCatalogueItem) {
+	return item.dose_units.filter((unit) => orderableUnits.includes(unit));
+}
+export function prescribingRestriction(item: PrescriptionCatalogueItem) {
+	if (!item.routes.includes('oral')) return 'Not given by mouth. It cannot be prescribed here yet.';
+	return orderableDoseUnits(item).length ? '' : 'Its dose unit cannot be prescribed here yet.';
 }

@@ -234,7 +234,13 @@
                     disabled={disabled || busy || option.disabled}
                     onSelect={() => select(option)}
                     class="min-h-9 [&_svg]:size-3"
-                    ><span class="min-w-0 flex-1 truncate">{option.label}</span></Command.Item
+                    ><span class="min-w-0 flex-1"
+                      ><span class="block truncate">{option.label}</span
+                      >{#if option.description}<span
+                          class={cn('block text-xs', !option.disabled && 'text-muted-foreground')}
+                          >{option.description}</span
+                        >{/if}</span
+                    ></Command.Item
                   >{/each}{/if}
             </Command.List>
           </Command.Root>

@@ -27,6 +27,7 @@
 	} from '$lib/utils/identity-proposal';
 	import { correctionSession, canReadCorrections } from '$lib/utils/identity-corrections';
 	import { corrections } from '$lib/hooks/identity-corrections/fetch-key-factory';
+	import { patients } from '$lib/hooks/patients/fetch-key-factory';
 	import CreateStore from '$lib/store/identity-corrections/create.svelte';
 	let {
 		patient,
@@ -35,7 +36,7 @@
 	}: { patient: LinkedTenantPatientDetails; onClose: () => void; busy?: boolean } = $props();
 	const initial = untrack(() => $state.snapshot(patient));
 	const session = untrack(() => correctionSession(stores));
-	let submitted = $state<Pick<IdentityCorrection, 'uid' | 'status'> | null>(null);
+	let submitted = $state<Pick<IdentityCorrection, 'uid' | 'status' | 'outcome'> | null>(null);
 	const canTrack = $derived(session === correctionSession(stores) && canReadCorrections(stores));
 	const mutation = new CreateStore(stores, session, initial.patient_uid, initial.uid);
 	const client = useQueryClient();
@@ -73,8 +74,14 @@
 					return;
 				const result = await mutation.create(form.data, initial.identity_revision);
 				if (result) {
-					submitted = { uid: result.uid, status: result.status };
-					toast.success('Identity correction request submitted.');
+					submitted = { uid: result.uid, status: result.status, outcome: result.outcome };
+					toast.success(
+						result.outcome === 'applied'
+							? 'Patient details updated.'
+							: 'Identity correction request submitted.'
+					);
+					if (result.outcome === 'applied')
+						await client.invalidateQueries({ queryKey: patients.all(initial.tenant_uid) });
 					await client.invalidateQueries({
 						queryKey: corrections.root(session)
 					});
@@ -104,10 +111,13 @@
 		>
 			<CircleCheck class="size-8 text-primary" aria-hidden="true" />
 			<div>
-				<h2 class="text-lg font-semibold">Request submitted</h2>
+				<h2 class="text-lg font-semibold">
+					{submitted.outcome === 'applied' ? 'Details updated' : 'Request submitted'}
+				</h2>
 				<p class="mt-1 text-sm text-muted-foreground">
-					The patient identity will stay unchanged until an internal reviewer approves the
-					correction.
+					{submitted.outcome === 'applied'
+						? 'The corrected identity details are now on the patient record.'
+						: 'The patient identity will stay unchanged until an internal reviewer approves the correction.'}
 				</p>
 			</div>
 			<StatusBadge status={submitted.status} />

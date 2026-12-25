@@ -20,6 +20,12 @@
 	import { useAllergies } from '$lib/hooks/allergies/use-allergies';
 	import { useDebounce } from '$lib/hooks/app/use-debounce.svelte';
 	import { PrescribeSchema } from '$lib/validators/prescriptions';
+	import {
+		medicationSource,
+		orderableDoseUnits,
+		prescribingRestriction,
+		prescriptionLabel
+	} from '$lib/utils/prescriptions';
 	import { parseError } from '$lib/utils/errorHandler';
 	import PatientAllergies from '$lib/components/allergies/patient-allergies.svelte';
 	import { assessmentLabels } from '$lib/utils/allergies';
@@ -85,7 +91,7 @@
 					!next.valid ||
 					disabled ||
 					!product ||
-					!product.dose_units.includes(next.data.dose_unit as 'tablet' | 'capsule' | 'mL')
+					!orderableDoseUnits(product).includes(next.data.dose_unit)
 				)
 					return;
 				const parsed = PrescribeSchema.safeParse({
@@ -134,6 +140,7 @@
 	const product = $derived(
 		medication.data?.data.uid === $data.medication_uid ? medication.data.data : undefined
 	);
+	const restriction = $derived(product ? prescribingRestriction(product) : '');
 	let selected = $state<{ value: string; label: string } | null>(null);
 	let loaded = $state<{ search: string; items: PrescriptionCatalogueItem[]; total: number }>({
 		search: '',
@@ -207,6 +214,7 @@
 			!allergyCurrent ||
 			!product?.is_active ||
 			!product.is_selectable ||
+			!!restriction ||
 			medication.isFetching ||
 			medication.isError ||
 			!options.data ||
@@ -215,7 +223,7 @@
 	);
 	const units = $derived(
 		(options.data?.data.dose_units ?? [])
-			.filter((i) => product?.dose_units.includes(i.code as 'tablet' | 'capsule' | 'mL'))
+			.filter((i) => product && orderableDoseUnits(product).includes(i.code))
 			.map((i) => ({ value: i.code, label: i.display, enable: true }))
 	);
 	let baseline = '';
@@ -318,7 +326,15 @@
 						placeholder="Search by name, brand or RxCUI"
 						value={$data.medication_uid}
 						selectedOption={selected}
-						options={candidates.map((i) => ({ value: i.uid, label: i.display }))}
+						options={candidates.map((i) => ({
+							value: i.uid,
+							label: i.display,
+							description:
+								[i.matched_alias && `Also called ${i.matched_alias}.`, prescribingRestriction(i)]
+									.filter(Boolean)
+									.join(' ') || undefined,
+							disabled: !!prescribingRestriction(i)
+						}))}
 						filterMode="remote"
 						{search}
 						onSearchChange={(v) => (search = v)}
@@ -368,7 +384,11 @@
 						}}
 					/>{:else if product}<div class="space-y-2 rounded-xl border p-4 text-sm">
 						<p class="font-semibold break-words">{product.display}</p>
-						<p>{product.dosage_form.display} · Oral · RxNorm {product.code} · {product.version}</p>
+						<p>
+							{product.dosage_form.display} · {product.routes.map(prescriptionLabel).join(', ')} ·
+							{medicationSource(product)}
+							{product.code} · {product.version}
+						</p>
 						{#each product.ingredients as ingredient, index (index)}<p>
 								{ingredient.display}: {ingredient.numerator_value}
 								{ingredient.numerator_unit} / {ingredient.denominator_value}
@@ -380,6 +400,8 @@
 						</p>
 						{#if !product.is_active || !product.is_selectable}<p class="text-destructive">
 								This product is no longer selectable. Choose another medication.
+							</p>{:else if restriction}<p class="text-destructive">
+								{restriction} Choose another medication.
 							</p>{/if}
 					</div>{/if}
 				{#if options.isPending}<Skeleton class="h-16 w-full" />{:else if options.isError}<EmptyState

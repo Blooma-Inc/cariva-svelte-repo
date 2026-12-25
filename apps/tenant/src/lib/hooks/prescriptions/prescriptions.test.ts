@@ -11,9 +11,20 @@ import {
 	useMedicationCatalogue
 } from './use-prescriptions';
 import { prescriptions } from './fetch-key-factory';
-import { prescriptionSession, canActOnPrescription } from '$lib/utils/prescriptions';
+import {
+	prescriptionSession,
+	canActOnPrescription,
+	medicationSource,
+	prescribingRestriction,
+	prescriptionCourse,
+	prescriptionLabel
+} from '$lib/utils/prescriptions';
 import { mutatePrescription } from '$lib/requests/prescriptions';
-import { PrescribeSchema, CancelPrescriptionSchema } from '$lib/validators/prescriptions';
+import {
+	PrescribeSchema,
+	CancelPrescriptionSchema,
+	PrescriptionPageSchema
+} from '$lib/validators/prescriptions';
 const state = vi.hoisted(() => ({
 	actor: '8186b124-f8f4-41df-90c8-f8260d039fc1',
 	session: 0,
@@ -350,4 +361,135 @@ it('rejects a receipt with a different prescribed dose', async () => {
 			prescriptionSession(stores)
 		)
 	).rejects.toThrow('receipt could not be verified');
+});
+
+const injection: PrescriptionCatalogueItem = {
+	uid: '8186b124-f8f4-41df-90c8-f8260d039fc9',
+	system: 'urn:cariva:medication-product',
+	code: 'CAR-ART-60',
+	version: '2026-12-local',
+	display: 'Artesunate 60 MG Powder for Injection',
+	term_type: null,
+	ingredients: [
+		{
+			code: 'artesunate',
+			display: 'Artesunate',
+			numerator_value: '60',
+			numerator_unit: 'MG',
+			denominator_value: '1',
+			denominator_unit: 'vial',
+			system: 'urn:cariva:medication-ingredient'
+		}
+	],
+	dosage_form: { code: 'injection', display: 'Injection' },
+	routes: ['intravenous', 'intramuscular'],
+	dose_units: ['mg', 'vial'],
+	source_uri: null,
+	terms_uri: null,
+	matched_alias: null,
+	catalogue_revision: 1,
+	is_active: true,
+	is_selectable: true
+};
+const ward = (changes: Partial<PrescriptionItem> = {}) =>
+	item({
+		medication: injection,
+		dose_value: '120',
+		dose_unit: 'mg',
+		route: 'intravenous',
+		frequency: 'Every 12 hours',
+		schedule: { kind: 'interval', starts_at: '2026-12-25T08:00:00Z', interval_hours: 12 },
+		schedule_timezone: 'Africa/Lagos',
+		ends_at: '2026-12-28T08:00:00Z',
+		group_uid: '8186b124-f8f4-41df-90c8-f8260d039fd1',
+		duration_value: 3,
+		duration_unit: 'd',
+		dosage_text: '120 mg intravenously every 12 hours for 3 days',
+		allowed_actions: ['cancel', 'stop', 'entered_in_error'],
+		...changes
+	});
+it('reads injections, stopped orders and orders without a set length', async () => {
+	usePrescriptions(() => scope);
+	const items = [
+		ward(),
+		ward({
+			status: 'stopped',
+			status_reason: 'Malaria parasite test negative',
+			status_changed_by_uid: state.actor,
+			status_changed_by_name: 'Abiola Adesina',
+			status_changed_at: '2026-12-26T09:00:00Z',
+			allowed_actions: []
+		}),
+		ward({ duration_value: null, duration_unit: null, ends_at: null })
+	];
+	vi.mocked(server.get).mockResolvedValueOnce({
+		data: { data: { items, eligibility: { can_create: true, reason: null } } }
+	});
+	expect(await run()).toMatchObject({
+		data: {
+			items: [
+				{
+					route: 'intravenous',
+					dose_unit: 'mg',
+					allowed_actions: ['cancel', 'stop', 'entered_in_error']
+				},
+				{ status: 'stopped' },
+				{ duration_value: null }
+			]
+		}
+	});
+});
+it('keeps the list readable when the server adds a code this version does not know', () => {
+	const parsed = PrescriptionPageSchema.parse({
+		items: [ward({ status: 'on-hold', route: 'nasal', allowed_actions: ['resume'] })],
+		eligibility: { can_create: false, reason: null }
+	});
+	expect(prescriptionLabel(parsed.items[0].status)).toBe('On hold');
+});
+it('reads local and multi-route products from the catalogue', async () => {
+	useMedicationCatalogue(
+		() => ({ q: 'para', limit: 20, offset: 0 }),
+		() => true
+	);
+	const paracetamol = {
+		...medication,
+		display: 'Acetaminophen 500 MG Oral Tablet',
+		matched_alias: 'Paracetamol',
+		routes: ['oral', 'rectal'],
+		dose_units: ['tablet', 'mg', 'g']
+	};
+	vi.mocked(server.get).mockResolvedValueOnce({
+		data: { data: { ready: true, items: [paracetamol, injection] } }
+	});
+	expect(await run()).toMatchObject({
+		data: { items: [{ matched_alias: 'Paracetamol' }, { source_uri: null, term_type: null }] }
+	});
+});
+it('describes new prescription values in plain words', () => {
+	expect(prescriptionLabel('stopped')).toBe('Stopped');
+	expect(prescriptionLabel('entered-in-error')).toBe('Entered in error');
+	expect(prescriptionLabel('intravenous')).toBe('Intravenous');
+	expect(medicationSource(medication)).toBe('RxNorm');
+	expect(medicationSource(injection)).toBe('Local product');
+	expect(prescriptionCourse(item({ duration_value: 1 }), 'Africa/Lagos')).toBe('1 day');
+	expect(prescriptionCourse(ward(), 'UTC')).toBe('3 days · ends 28 Dec 2026, 09:00');
+	expect(prescriptionCourse(ward({ status: 'stopped' }), 'UTC')).toBe('3 days');
+	expect(prescriptionCourse(ward({ duration_value: null, ends_at: null }), 'UTC')).toBe(
+		'Until stopped'
+	);
+	expect(
+		prescriptionCourse(ward({ schedule: { kind: 'once' }, duration_value: null }), 'UTC')
+	).toBe('One dose');
+});
+it('allows only oral products with a supported dose unit to be prescribed', () => {
+	expect(prescribingRestriction(medication)).toBe('');
+	expect(prescribingRestriction({ ...medication, routes: ['oral', 'rectal'] })).toBe('');
+	expect(prescribingRestriction(injection)).toContain('Not given by mouth');
+	expect(prescribingRestriction({ ...medication, dose_units: ['puff'] })).toContain('dose unit');
+	expect(PrescribeSchema.safeParse({ ...payload, route: 'intravenous' }).success).toBe(false);
+});
+it('never offers cancel or correction on a stopped order', () => {
+	const stopped = ward({ status: 'stopped' });
+	expect(canActOnPrescription(stores, scope, stopped, 'cancel')).toBe(false);
+	expect(canActOnPrescription(stores, scope, stopped, 'entered_in_error')).toBe(false);
 });

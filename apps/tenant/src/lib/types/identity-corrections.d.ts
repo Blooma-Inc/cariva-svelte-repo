@@ -16,6 +16,7 @@ interface IdentityCorrection {
 	decision_reason?: string | null;
 	created_at: string;
 	decided_at: string | null;
+	outcome?: 'applied' | 'pending_review' | null;
 	demographic_review_ambiguous: boolean;
 	demographic_candidate_uids?: string[];
 	allowed_actions?: string[];

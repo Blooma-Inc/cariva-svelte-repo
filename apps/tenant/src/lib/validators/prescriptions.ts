@@ -11,24 +11,23 @@ export const PrescriptionIngredientSchema = z.object({
 	numerator_unit: z.string().min(1).max(200),
 	denominator_value: z.string(),
 	denominator_unit: z.string().min(1).max(200),
-	active_ingredient: z.union([PrescriptionCodingSchema, z.null()]).optional()
+	active_ingredient: z.union([PrescriptionCodingSchema, z.null()]).optional(),
+	system: z.string().optional()
 });
 export const PrescriptionCatalogueItemSchema = z.object({
-	system: z.literal('http://www.nlm.nih.gov/research/umls/rxnorm').optional(),
+	system: z.string().optional(),
 	code: z.string(),
 	version: z.string().min(1).max(200),
 	display: z.string().min(1).max(1000),
-	term_type: z.enum(['SCD', 'SBD']),
-	ingredients: z.array(PrescriptionIngredientSchema).min(1).max(20),
+	term_type: z.string().nullish(),
+	ingredients: z.array(PrescriptionIngredientSchema),
 	dosage_form: PrescriptionCodingSchema,
 	brand: z.union([z.string().min(1).max(200), z.null()]).optional(),
-	routes: z.array(z.literal('oral')).min(1).max(1),
-	dose_units: z
-		.array(z.enum(['tablet', 'capsule', 'mL']))
-		.min(1)
-		.max(3),
-	source_uri: z.string(),
-	terms_uri: z.literal('https://lhncbc.nlm.nih.gov/RxNav/TermsofService.html').optional(),
+	routes: z.array(z.string()),
+	dose_units: z.array(z.string()),
+	source_uri: z.string().nullish(),
+	terms_uri: z.string().nullish(),
+	matched_alias: z.string().nullish(),
 	uid: z.uuid(),
 	catalogue_revision: z.number().int(),
 	is_active: z.boolean(),
@@ -70,14 +69,18 @@ export const PrescriptionItemSchema = z.object({
 	source_branch_uid: z.uuid(),
 	source_encounter_uid: z.uuid(),
 	revision: z.number().int(),
-	status: z.enum(['prescribed', 'cancelled', 'entered-in-error']),
+	status: z.string(),
 	medication: PrescriptionCatalogueItemSchema,
 	dose_value: z.string(),
-	dose_unit: z.enum(['tablet', 'capsule', 'mL']),
-	route: z.literal('oral'),
+	dose_unit: z.string(),
+	route: z.string(),
 	frequency: z.string(),
-	duration_value: z.number().int(),
-	duration_unit: z.enum(['d', 'wk']),
+	schedule: z.looseObject({ kind: z.string() }).nullish(),
+	schedule_timezone: z.string().nullish(),
+	ends_at: z.string().nullish(),
+	group_uid: z.uuid().nullish(),
+	duration_value: z.number().int().nullable(),
+	duration_unit: z.string().nullable(),
 	patient_instructions: z.string(),
 	dosage_text: z.string(),
 	notes: z.union([z.string(), z.null()]),
@@ -92,7 +95,7 @@ export const PrescriptionItemSchema = z.object({
 	status_changed_by_name: z.union([z.string(), z.null()]),
 	status_changed_at: z.union([z.string(), z.null()]),
 	no_administrations_confirmed: z.union([z.boolean(), z.null()]),
-	allowed_actions: z.array(z.enum(['cancel', 'entered_in_error']))
+	allowed_actions: z.array(z.string())
 });
 export const PrescriptionPageSchema = z.object({
 	items: z.array(PrescriptionItemSchema),

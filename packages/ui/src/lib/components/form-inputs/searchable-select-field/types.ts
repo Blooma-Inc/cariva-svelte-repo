@@ -3,6 +3,7 @@ import type { Snippet } from 'svelte';
 export interface SearchableSelectOption {
   value: string;
   label: string;
+  description?: string;
   disabled?: boolean;
 }
 
