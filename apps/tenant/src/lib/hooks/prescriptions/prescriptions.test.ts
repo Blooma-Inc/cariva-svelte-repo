@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AxiosError } from 'axios';
 import { compile } from 'svelte/compiler';
 import { readFileSync } from 'node:fs';
@@ -19,11 +19,13 @@ import {
 	medicationSource,
 	prescriptionCourse,
 	prescriptionError,
+	prescriptionLineProblem,
 	prescriptionLabel
 } from '$lib/utils/prescriptions';
 import { mutatePrescription } from '$lib/requests/prescriptions';
 import {
-	PrescribeSchema,
+	PrescribeBatchSchema,
+	PrescriptionLineSchema,
 	CancelPrescriptionSchema,
 	PrescriptionPageSchema
 } from '$lib/validators/prescriptions';
@@ -111,7 +113,7 @@ const medication: PrescriptionCatalogueItem = {
 	is_active: true,
 	is_selectable: true
 };
-const payload: PrescriptionPayload = {
+const line: PrescriptionLine = {
 	medication_uid: medication.uid,
 	medication_version: medication.version,
 	expected_catalogue_revision: 1,
@@ -127,11 +129,18 @@ const payload: PrescriptionPayload = {
 	duration_value: 5,
 	duration_unit: 'd',
 	patient_instructions: 'Follow the prescribed schedule.',
-	notes: null,
+	notes: null
+};
+const payload: PrescriptionBatchPayload = {
 	allergy_list_revision: 2,
 	allergy_read_token: 'signed-token',
-	allergy_acknowledged: true
+	allergy_acknowledged: true,
+	items: [line]
 };
+const group = '8186b124-f8f4-41df-90c8-f8260d039fe1';
+const receipt = (...items: PrescriptionItem[]) => ({
+	data: { data: { group_uid: group, items, replayed: false } }
+});
 const item = (changes: Partial<PrescriptionItem> = {}): PrescriptionItem => ({
 	uid: '8186b124-f8f4-41df-90c8-f8260d039fc8',
 	tenant_uid: scope.tenantUid,
@@ -146,11 +155,12 @@ const item = (changes: Partial<PrescriptionItem> = {}): PrescriptionItem => ({
 	dose_unit: 'capsule',
 	route: 'oral',
 	frequency: '3 times a day',
-	schedule: payload.schedule,
+	schedule: line.schedule,
+	group_uid: '8186b124-f8f4-41df-90c8-f8260d039fe1',
 	schedule_timezone: 'Africa/Lagos',
 	duration_value: 5,
 	duration_unit: 'd',
-	patient_instructions: payload.patient_instructions,
+	patient_instructions: line.patient_instructions,
 	dosage_text: '1 capsule orally three times daily for 5 days',
 	notes: null,
 	prescriber_uid: state.actor,
@@ -242,18 +252,20 @@ it('keeps catalogue-not-loaded distinct from no matching products', async () => 
 it.each(['', '0', '-1', 'NaN', 'Infinity', '1e3', '1.123456789'])(
 	'rejects invalid dose %s',
 	(dose_value) => {
-		expect(PrescribeSchema.safeParse({ ...payload, dose_value }).success).toBe(false);
+		expect(PrescriptionLineSchema.safeParse({ ...line, dose_value }).success).toBe(false);
 	}
 );
 it('preserves notes separately and normalizes blank notes', () => {
-	expect(PrescribeSchema.parse({ ...payload, notes: '  \n  ' }).notes).toBeNull();
-	expect(PrescribeSchema.parse({ ...payload, notes: ' Note\nSecond line ' }).notes).toBe(
+	expect(PrescriptionLineSchema.parse({ ...line, notes: '  \n  ' }).notes).toBeNull();
+	expect(PrescriptionLineSchema.parse({ ...line, notes: ' Note\nSecond line ' }).notes).toBe(
 		'Note\nSecond line'
 	);
-	expect(PrescribeSchema.safeParse({ ...payload, notes: 'a'.repeat(2001) }).success).toBe(false);
+	expect(PrescriptionLineSchema.safeParse({ ...line, notes: 'a'.repeat(2001) }).success).toBe(
+		false
+	);
 });
 it('requires allergy acknowledgement and explicit no-administration confirmation', () => {
-	expect(PrescribeSchema.safeParse({ ...payload, allergy_acknowledged: false }).success).toBe(
+	expect(PrescribeBatchSchema.safeParse({ ...payload, allergy_acknowledged: false }).success).toBe(
 		false
 	);
 	expect(
@@ -283,15 +295,15 @@ it.each([PERMISSIONS.ALLERGIES_READ, PERMISSIONS.PATIENTS_READ, PERMISSIONS.PRES
 );
 it('sends the exact create key and validates the receipt', async () => {
 	const key = crypto.randomUUID();
-	vi.mocked(server.post).mockResolvedValueOnce({
-		data: { data: { item: item(), replayed: false } }
-	});
+	vi.mocked(server.post).mockResolvedValueOnce(receipt(item()));
 	await expect(
 		mutatePrescription(scope, { operation: 'create', key, payload }, prescriptionSession(stores))
-	).resolves.toMatchObject({ item: { uid: item().uid } });
-	expect(server.post).toHaveBeenCalledWith(prescriptions.read(scope, 'list').path, payload, {
-		headers: { 'Idempotency-Key': key }
-	});
+	).resolves.toMatchObject({ items: [{ uid: item().uid }] });
+	expect(server.post).toHaveBeenCalledWith(
+		`${prescriptions.read(scope, 'list').path}/batch`,
+		payload,
+		{ headers: { 'Idempotency-Key': key } }
+	);
 });
 it('gates terminal actions by permissions and current server actions', () => {
 	expect(canActOnPrescription(stores, scope, item(), 'cancel')).toBe(true);
@@ -303,6 +315,8 @@ it('gates terminal actions by permissions and current server actions', () => {
 it.each([
 	'prescription-modal',
 	'prescribe-form',
+	'prescription-line-form',
+	'prescription-lines',
 	'schedule-fields',
 	'dose-time-field',
 	'prescriptions-list',
@@ -361,7 +375,7 @@ it.each(['cancel', 'stop', 'entered_in_error'] as const)(
 				},
 				prescriptionSession(stores)
 			)
-		).resolves.toMatchObject({ item: { revision: 2 } });
+		).resolves.toMatchObject({ items: [{ revision: 2 }] });
 		expect(vi.mocked(server.post).mock.calls[0][0]).toBe(
 			`${prescriptions.read(scope, 'list').path}/${before.uid}/${outcomes[operation][0]}`
 		);
@@ -376,9 +390,7 @@ it.each(['cancel', 'stop', 'entered_in_error'] as const)(
 	}
 );
 it('rejects a receipt with a different prescribed dose', async () => {
-	vi.mocked(server.post).mockResolvedValueOnce({
-		data: { data: { item: item({ dose_value: '2' }) } }
-	});
+	vi.mocked(server.post).mockResolvedValueOnce(receipt(item({ dose_value: '2' })));
 	await expect(
 		mutatePrescription(
 			scope,
@@ -508,28 +520,30 @@ it('describes new prescription values in plain words', () => {
 });
 it('accepts every published route and unit and rejects unknown ones', () => {
 	expect(
-		PrescribeSchema.safeParse({ ...payload, route: 'intravenous', dose_unit: 'vial' }).success
+		PrescriptionLineSchema.safeParse({ ...line, route: 'intravenous', dose_unit: 'vial' }).success
 	).toBe(true);
-	expect(PrescribeSchema.safeParse({ ...payload, route: 'nasal' }).success).toBe(false);
-	expect(PrescribeSchema.safeParse({ ...payload, dose_unit: 'spoon' }).success).toBe(false);
+	expect(PrescriptionLineSchema.safeParse({ ...line, route: 'nasal' }).success).toBe(false);
+	expect(PrescriptionLineSchema.safeParse({ ...line, dose_unit: 'spoon' }).success).toBe(false);
 });
 it('never sends free-text frequency and keeps duration and schedule consistent', () => {
-	expect(PrescribeSchema.parse({ ...payload, frequency: 'TDS' })).not.toHaveProperty('frequency');
-	expect(PrescribeSchema.safeParse({ ...payload, schedule: undefined }).success).toBe(false);
-	expect(PrescribeSchema.safeParse({ ...payload, duration_unit: null }).success).toBe(false);
+	expect(PrescriptionLineSchema.parse({ ...line, frequency: 'TDS' })).not.toHaveProperty(
+		'frequency'
+	);
+	expect(PrescriptionLineSchema.safeParse({ ...line, schedule: undefined }).success).toBe(false);
+	expect(PrescriptionLineSchema.safeParse({ ...line, duration_unit: null }).success).toBe(false);
 	expect(
-		PrescribeSchema.safeParse({ ...payload, duration_value: null, duration_unit: null }).success
+		PrescriptionLineSchema.safeParse({ ...line, duration_value: null, duration_unit: null }).success
 	).toBe(true);
 	expect(
-		PrescribeSchema.safeParse({
-			...payload,
+		PrescriptionLineSchema.safeParse({
+			...line,
 			schedule: { kind: 'once', starts_at: '2026-12-07T13:00:00Z' }
 		}).success
 	).toBe(false);
 	expect(
-		PrescribeSchema.safeParse({
-			...payload,
-			schedule: { ...payload.schedule, starts_at: '2026-12-07T13:00:00' }
+		PrescriptionLineSchema.safeParse({
+			...line,
+			schedule: { ...line.schedule, starts_at: '2026-12-07T13:00:00' }
 		}).success
 	).toBe(false);
 });
@@ -563,13 +577,13 @@ it('ignores the server frequency text but rejects a receipt with another schedul
 			prescriptionSession(stores)
 		);
 	const reply = (changes: Partial<PrescriptionItem>) =>
-		vi.mocked(server.post).mockResolvedValueOnce({ data: { data: { item: item(changes) } } });
+		vi.mocked(server.post).mockResolvedValueOnce(receipt(item(changes)));
 	reply({
 		frequency: 'Any words the server writes',
-		schedule: { ...payload.schedule, starts_at: '2026-12-07T14:00:00+01:00' }
+		schedule: { ...line.schedule, starts_at: '2026-12-07T14:00:00+01:00' }
 	});
-	await expect(send()).resolves.toMatchObject({ item: { uid: item().uid } });
-	reply({ schedule: { ...payload.schedule, times: ['08:00', '20:00'] } });
+	await expect(send()).resolves.toMatchObject({ items: [{ uid: item().uid }] });
+	reply({ schedule: { ...line.schedule, times: ['08:00', '20:00'] } });
 	await expect(send()).rejects.toThrow('receipt could not be verified');
 	reply({ schedule: null });
 	await expect(send()).rejects.toThrow('receipt could not be verified');
@@ -577,7 +591,8 @@ it('ignores the server frequency text but rejects a receipt with another schedul
 	await expect(send()).rejects.toThrow('receipt could not be verified');
 });
 it.each([
-	['INVALID_MEDICATION_REGIMEN', /dose, route or schedule was not accepted/],
+	['PRESCRIPTION_ALLERGIES_CHANGED', /Nothing was saved and your list is kept/],
+	['PRESCRIPTION_ALLERGY_READ_REQUIRED', /Nothing was saved and your list is kept/],
 	['BRANCH_TIMEZONE_REQUIRED', /no valid time zone/]
 ])('explains %s plainly', (code, message) => {
 	const error = Object.assign(new AxiosError('Bad request'), {
@@ -627,4 +642,62 @@ it('never offers cancel or correction on a stopped order', () => {
 	const stopped = ward({ status: 'stopped' });
 	expect(canActOnPrescription(stores, scope, stopped, 'cancel')).toBe(false);
 	expect(canActOnPrescription(stores, scope, stopped, 'entered_in_error')).toBe(false);
+});
+const second = { ...line, dose_value: '2' };
+const secondItem = item({ uid: '8186b124-f8f4-41df-90c8-f8260d039fe2', dose_value: '2' });
+const sendBatch = () =>
+	mutatePrescription(
+		scope,
+		{
+			operation: 'create',
+			key: '8186b124-f8f4-41df-90c8-f8260d039fe3',
+			payload: { ...payload, items: [line, second] }
+		},
+		prescriptionSession(stores)
+	);
+it('sends several drugs under one allergy check and accepts them in any order', async () => {
+	vi.mocked(server.post).mockResolvedValueOnce(receipt(secondItem, item()));
+	await expect(sendBatch()).resolves.toMatchObject({ items: [{ dose_value: '2' }, {}] });
+	expect(vi.mocked(server.post).mock.calls[0][1]).toEqual({ ...payload, items: [line, second] });
+});
+it.each([
+	['one drug is missing', [item()]],
+	['one drug is repeated', [item(), item()]],
+	['one drug differs', [item(), { ...secondItem, dose_value: '3' }]],
+	['one drug belongs to another group', [item(), { ...secondItem, group_uid: null }]],
+	['one drug belongs to another patient', [item(), { ...secondItem, patient_uid: state.actor }]]
+])('rejects a batch receipt when %s', async (_, items) => {
+	vi.mocked(server.post).mockResolvedValueOnce(receipt(...items));
+	await expect(sendBatch()).rejects.toThrow('receipt could not be verified');
+});
+it('allows 1 to 20 drugs in one save', () => {
+	const size = (length: number) =>
+		PrescribeBatchSchema.safeParse({ ...payload, items: Array.from({ length }, () => line) })
+			.success;
+	expect([0, 1, 20, 21].map(size)).toEqual([false, true, true, false]);
+});
+describe('finding the refused drug', () => {
+	const refused = (data: object, status = 400) =>
+		Object.assign(new AxiosError('Refused'), { response: { status, data } });
+	it.each([
+		[{ code: 'INVALID_MEDICATION_REGIMEN', details: { index: 1 } }],
+		[{ code: 'VALIDATION_ERROR', details: { field: 'items.1.dose_value' } }],
+		[{ code: 'VALIDATION_ERROR', details: [{ loc: ['body', 'items', 1, 'schedule'] }] }],
+		[{ code: 'VALIDATION_ERROR', details: { 'body.items[1].route': 'Bad value' } }],
+		[{ code: 'VALIDATION_ERROR', errors: [{ field: 'items -> 1 -> times', message: 'items 0' }] }]
+	])('reads the position from %j', (data) => {
+		expect(prescriptionLineProblem(refused(data), 3)?.index).toBe(1);
+	});
+	it('does not guess a position', () => {
+		const data = { code: 'MEDICATION_CATALOGUE_CHANGED' };
+		expect(prescriptionLineProblem(refused(data, 409), 2)?.index).toBeNull();
+		expect(prescriptionLineProblem(refused(data, 409), 1)?.index).toBe(0);
+		expect(
+			prescriptionLineProblem(refused({ ...data, details: { index: 5 } }, 409), 2)?.index
+		).toBeNull();
+		expect(
+			prescriptionLineProblem(refused({ code: 'PRESCRIPTION_ENCOUNTER_CLOSED' }, 409), 1)
+		).toBeNull();
+		expect(prescriptionLineProblem(new Error('Connection lost'), 1)).toBeNull();
+	});
 });

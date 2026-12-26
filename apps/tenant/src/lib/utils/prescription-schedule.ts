@@ -45,8 +45,7 @@ export const emptyPrescriptionDraft: PrescriptionDraft = {
 	duration_value: '',
 	duration_unit: '',
 	patient_instructions: '',
-	notes: '',
-	allergy_acknowledged: false
+	notes: ''
 };
 function minuteStart(value: ZonedDateTime) {
 	return value.set({ second: 0, millisecond: 0 });

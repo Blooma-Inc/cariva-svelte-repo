@@ -55,11 +55,25 @@ interface PrescriptionContext extends PrescriptionScope {
 	mode: 'create' | PrescriptionAction | 'view';
 	item?: PrescriptionItem;
 }
-type PrescriptionPayload = import('zod').infer<
-	typeof import('$lib/validators/prescriptions').PrescribeSchema
+type PrescriptionBatchPayload = import('zod').infer<
+	typeof import('$lib/validators/prescriptions').PrescribeBatchSchema
 >;
+interface PrescriptionEntry {
+	id: string;
+	name: string;
+	draft: PrescriptionDraft;
+	line: PrescriptionLine;
+}
+interface PrescriptionLineProblem {
+	index: number | null;
+	message: string;
+}
+interface PrescriptionReceipt {
+	items: PrescriptionItem[];
+	replayed: boolean;
+}
 type PrescriptionAttempt = { key: string } & (
-	| { operation: 'create'; payload: PrescriptionPayload }
+	| { operation: 'create'; payload: PrescriptionBatchPayload }
 	| {
 			operation: PrescriptionAction;
 			item: PrescriptionItem;

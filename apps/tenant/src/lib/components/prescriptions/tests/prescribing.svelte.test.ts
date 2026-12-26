@@ -56,6 +56,7 @@ const summary = {
 let client: QueryClient;
 let failAllergies = false;
 let failOptions = false;
+let token = 'signed-token';
 let catalogue: { items: PrescriptionCatalogueItem[]; ready: boolean };
 const product = (changes: Partial<PrescriptionCatalogueItem>): PrescriptionCatalogueItem => ({
 	uid: '8186b124-f8f4-41df-90c8-f8260d039fd1',
@@ -100,6 +101,7 @@ beforeEach(() => {
 	client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
 	failAllergies = false;
 	failOptions = false;
+	token = 'signed-token';
 	context.inpatient = false;
 	catalogue = { items: [], ready: false };
 	vi.mocked(server.get).mockReset();
@@ -111,7 +113,7 @@ beforeEach(() => {
 				patient_uid: context.patientUid,
 				eligibility: { can_create: true, reason: null },
 				allergy_summary: summary,
-				allergy_read_token: 'signed-token',
+				allergy_read_token: token,
 				token_valid_for_seconds: 900
 			};
 		else if (String(path).endsWith('/allergies')) {
@@ -152,7 +154,7 @@ it('leaves loading and explains an unloaded catalogue without enabling prescribi
 		.element(page.getByRole('heading', { name: 'Medication catalogue not loaded' }))
 		.toBeVisible();
 	await expect.element(page.getByLabelText('Loading prescription editor')).not.toBeInTheDocument();
-	await expect.element(page.getByRole('button', { name: 'Review prescription' })).toBeDisabled();
+	await expect.element(page.getByRole('button', { name: 'Add to list' })).toBeDisabled();
 	await expect
 		.element(
 			page.getByRole('checkbox', { name: 'I have reviewed the displayed allergy information.' })
@@ -170,7 +172,7 @@ it('blocks acknowledgement when the full allergy collection cannot load', async 
 			page.getByRole('checkbox', { name: 'I have reviewed the displayed allergy information.' })
 		)
 		.toBeDisabled();
-	await expect.element(page.getByRole('button', { name: 'Review prescription' })).toBeDisabled();
+	await expect.element(page.getByRole('button', { name: 'Add to list' })).toBeDisabled();
 });
 
 const combobox = () => page.getByRole('combobox', { name: 'Medication', exact: true });
@@ -181,6 +183,9 @@ async function pick(trigger: RegExp, option: string | RegExp) {
 async function fillOrder(howOften = 'BD · Twice a day') {
 	catalogue = { items: [product({}), injection], ready: true };
 	render(Harness, { client });
+	await fillTablet(howOften);
+}
+async function fillTablet(howOften = 'BD · Twice a day') {
 	await combobox().click();
 	await page.getByRole('option', { name: /^Paracetamol/ }).click();
 	await page.getByLabelText('Dose', { exact: true }).fill('1');
@@ -192,18 +197,19 @@ async function fillDuration() {
 	await page.getByLabelText('For how long').fill('5');
 	await pick(/^Days or weeks/, 'Days');
 }
-async function review() {
-	await page
+const acknowledge = () =>
+	page
 		.getByRole('checkbox', { name: 'I have reviewed the displayed allergy information.' })
 		.click();
-	await page.getByRole('button', { name: 'Review prescription' }).click();
+async function review() {
+	await page.getByRole('button', { name: 'Add to list' }).click();
 }
-const refusal = (status: number, code: string, message = 'Raw server text') =>
-	Object.assign(new AxiosError(message), {
-		response: { status, data: { code, message, status } }
+const refusal = (status: number, code: string, details: unknown = undefined) =>
+	Object.assign(new AxiosError('Refused'), {
+		response: { status, data: { code, details, message: 'Raw server text', status } }
 	});
-type Sent = { schedule: PrescriptionSchedule } & Record<string, unknown>;
-const sent = (call = 0) => vi.mocked(server.post).mock.calls[call][1] as Sent;
+const batch = (call = 0) => vi.mocked(server.post).mock.calls[call][1] as PrescriptionBatchPayload;
+const sent = (call = 0) => batch(call).items[0];
 const key = (call = 0) =>
 	(vi.mocked(server.post).mock.calls[call][2] as { headers: Record<string, string> }).headers[
 		'Idempotency-Key'
@@ -252,6 +258,7 @@ it('fills dose times from the server, reviews in words and retries with the same
 		)
 		.toBeVisible();
 	vi.mocked(server.post).mockRejectedValue(new Error('Connection lost'));
+	await acknowledge();
 	await page.getByRole('button', { name: 'Save prescription' }).click();
 	await page.getByRole('button', { name: 'Retry request' }).click();
 	await vi.waitFor(() => expect(server.post).toHaveBeenCalledTimes(2));
@@ -276,7 +283,7 @@ it('asks what a when-needed order must have', async () => {
 	await page.getByLabelText('Reason it may be needed').fill('Pain');
 	await page.getByLabelText('Shortest gap between doses (hours)').fill('6');
 	await page.getByLabelText('Most doses in 24 hours').fill('4');
-	await page.getByRole('button', { name: 'Review prescription' }).click();
+	await page.getByRole('button', { name: 'Add to list' }).click();
 	await expect
 		.element(
 			page.getByText(
@@ -312,6 +319,7 @@ it('sends no duration when an inpatient order continues until stopped', async ()
 	await expect.element(page.getByLabelText('For how long')).not.toBeInTheDocument();
 	await review();
 	vi.mocked(server.post).mockRejectedValue(new Error('Connection lost'));
+	await acknowledge();
 	await page.getByRole('button', { name: 'Save prescription' }).click();
 	await vi.waitFor(() => expect(server.post).toHaveBeenCalled());
 	expect(sent()).toMatchObject({ duration_value: null, duration_unit: null });
@@ -329,9 +337,10 @@ it('keeps the order when the server refuses the schedule', async () => {
 	await fillDuration();
 	await review();
 	vi.mocked(server.post).mockRejectedValue(refusal(400, 'INVALID_MEDICATION_REGIMEN'));
+	await acknowledge();
 	await page.getByRole('button', { name: 'Save prescription' }).click();
 	await expect.element(page.getByText(/dose, route or schedule was not accepted/)).toBeVisible();
-	await page.getByRole('button', { name: 'Back' }).click();
+	await page.getByRole('button', { name: /^Edit Paracetamol/ }).click();
 	await expect.element(page.getByLabelText('For how long')).toHaveValue('5');
 	await expect
 		.element(page.getByRole('spinbutton', { name: /hour/i }).nth(1))
@@ -345,7 +354,7 @@ it('says when the schedule choices cannot load', async () => {
 		.element(page.getByRole('heading', { name: 'Couldn’t load prescribing options' }))
 		.toBeVisible();
 	await expect.element(page.getByRole('button', { name: /^How often/ })).not.toBeInTheDocument();
-	await expect.element(page.getByRole('button', { name: 'Review prescription' })).toBeDisabled();
+	await expect.element(page.getByRole('button', { name: 'Add to list' })).toBeDisabled();
 });
 it('explains that an active order without a schedule has no dose times', async () => {
 	const item = {
@@ -362,4 +371,115 @@ it('explains that an active order without a schedule has no dose times', async (
 	await expect.element(notice).toBeVisible();
 	await rerender({ item: { ...item, status: 'cancelled' } });
 	await expect.element(notice).not.toBeInTheDocument();
+});
+async function addTwo() {
+	await fillOrder();
+	await fillDuration();
+	await review();
+	await page.getByRole('button', { name: 'Add another medication' }).click();
+	await expect.element(page.getByRole('heading', { name: 'Medication 2' })).toHaveFocus();
+	await combobox().click();
+	await page.getByRole('option', { name: /Artesunate 60 MG/ }).click();
+	await page.getByLabelText('Dose', { exact: true }).fill('120');
+	await pick(/^Dose unit/, 'mg');
+	await pick(/^Route/, 'Intravenous');
+	await pick(/^How often/, 'Once');
+	await page.getByLabelText('Patient instructions').fill('Given slowly by the ward nurse.');
+	await review();
+	await expect.element(page.getByRole('heading', { name: 'Review 2 prescriptions' })).toBeVisible();
+}
+const saveTwo = () => page.getByRole('button', { name: 'Save 2 prescriptions' }).click();
+const rows = () => page.getByRole('list', { name: 'Medications to save' }).getByRole('listitem');
+it('saves several drugs with one allergy check and one key, then retries the same request', async () => {
+	await addTwo();
+	await saveTwo();
+	await expect
+		.element(page.getByText('Acknowledge the allergy information before prescribing.'))
+		.toBeVisible();
+	expect(server.post).not.toHaveBeenCalled();
+	await acknowledge();
+	vi.mocked(server.post).mockRejectedValue(new Error('Connection lost'));
+	await saveTwo();
+	await expect.element(page.getByRole('button', { name: /^Remove Artesunate/ })).toBeDisabled();
+	await page.getByRole('button', { name: 'Retry request' }).click();
+	await vi.waitFor(() => expect(server.post).toHaveBeenCalledTimes(2));
+	expect(vi.mocked(server.post).mock.calls[1]).toEqual(vi.mocked(server.post).mock.calls[0]);
+	expect(vi.mocked(server.post).mock.calls[0][0]).toMatch(/\/prescriptions\/batch$/);
+	expect(batch()).toMatchObject({
+		allergy_read_token: 'signed-token',
+		allergy_acknowledged: true,
+		items: [
+			{ route: 'oral', duration_value: 5 },
+			{ route: 'intravenous', schedule: { kind: 'once' }, duration_value: null }
+		]
+	});
+});
+it('edits and removes drugs before saving', async () => {
+	await addTwo();
+	await page.getByRole('button', { name: /^Edit Paracetamol/ }).click();
+	await expect.element(page.getByRole('heading', { name: 'Edit medication' })).toHaveFocus();
+	await expect.element(combobox()).toHaveTextContent('Paracetamol (acetaminophen)');
+	await expect.element(page.getByLabelText('For how long')).toHaveValue('5');
+	await expect.element(page.getByRole('button', { name: 'Back to list' })).toBeVisible();
+	await page.getByLabelText('Dose', { exact: true }).fill('2');
+	await expect.element(page.getByRole('button', { name: 'Discard and go back' })).toBeVisible();
+	await page.getByRole('button', { name: 'Update medication' }).click();
+	await expect.element(rows().first()).toHaveTextContent('2 tablets by mouth');
+	await expect.element(rows().nth(1)).toHaveTextContent('Artesunate');
+	await page.getByRole('button', { name: /^Remove Artesunate/ }).click();
+	await expect.element(page.getByRole('button', { name: 'Save prescription' })).toBeVisible();
+	await page.getByRole('button', { name: /^Remove Paracetamol/ }).click();
+	await expect.element(page.getByRole('button', { name: 'Add to list' })).toBeDisabled();
+	await expect.element(combobox()).toBeVisible();
+});
+it.each([
+	['its position', 409, 'MEDICATION_CATALOGUE_CHANGED', { index: 1 }],
+	['a field path', 400, 'VALIDATION_ERROR', [{ loc: ['body', 'items', 1, 'dose_value'] }]]
+])('marks only the drug refused by %s and keeps the rest', async (_, status, code, details) => {
+	await addTwo();
+	await acknowledge();
+	vi.mocked(server.post).mockRejectedValue(refusal(status, code, details));
+	await saveTwo();
+	await expect.element(page.getByText(/Edit or remove the marked medication/)).toBeVisible();
+	await expect.element(rows().nth(1).getByRole('alert')).toBeVisible();
+	await expect.element(rows().first().getByRole('alert')).not.toBeInTheDocument();
+	await expect.element(page.getByRole('button', { name: 'Save 2 prescriptions' })).toBeDisabled();
+	await page.getByRole('button', { name: /^Edit Artesunate/ }).click();
+	await page.getByRole('button', { name: 'Update medication' }).click();
+	await expect.element(rows().nth(1).getByRole('alert')).not.toBeInTheDocument();
+	await saveTwo();
+	await vi.waitFor(() => expect(server.post).toHaveBeenCalledTimes(2));
+	expect(batch(1).items).toHaveLength(2);
+	expect(key(1)).not.toBe(key(0));
+});
+it('keeps the list and asks for a fresh allergy check when the token is refused', async () => {
+	await addTwo();
+	await acknowledge();
+	token = 'fresh-token';
+	vi.mocked(server.post).mockRejectedValue(refusal(409, 'PRESCRIPTION_ALLERGY_READ_REQUIRED'));
+	await saveTwo();
+	await expect.element(page.getByText(/your list is kept/)).toBeVisible();
+	const check = page.getByRole('checkbox', {
+		name: 'I have reviewed the displayed allergy information.'
+	});
+	await expect.element(check).toBeEnabled();
+	await expect.element(check).not.toBeChecked();
+	expect(rows().elements()).toHaveLength(2);
+	await acknowledge();
+	await saveTwo();
+	await vi.waitFor(() => expect(server.post).toHaveBeenCalledTimes(2));
+	expect(batch(1).allergy_read_token).toBe('fresh-token');
+	expect(batch(1).items).toEqual(batch(0).items);
+});
+it('keeps the list when the allergy check runs out before saving', async () => {
+	await addTwo();
+	await acknowledge();
+	const later = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 901_000);
+	await expect.element(page.getByText(/expired or changed.*Your list is kept/)).toBeVisible();
+	await expect.element(page.getByRole('button', { name: 'Save 2 prescriptions' })).toBeDisabled();
+	await expect
+		.element(page.getByText('Refresh the allergy check above before saving.'))
+		.toBeVisible();
+	expect(rows().elements()).toHaveLength(2);
+	later.mockRestore();
 });

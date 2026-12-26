@@ -112,6 +112,11 @@ export const PrescriptionResultSchema = z.object({
 	item: PrescriptionItemSchema,
 	replayed: z.boolean().optional()
 });
+export const PrescriptionBatchResultSchema = z.object({
+	group_uid: z.uuid(),
+	items: z.array(PrescriptionItemSchema),
+	replayed: z.boolean().optional()
+});
 const nonblank = (max: number) => z.string().trim().min(1, 'Enter a value.').max(max);
 export const PrescriptionReasonSchema = z.object({ reason: nonblank(1000) });
 export const CancelPrescriptionSchema = PrescriptionReasonSchema.extend({
@@ -209,13 +214,18 @@ export const PrescriptionLineSchema = lineFields.refine(
 	hasValidCourse,
 	'Check how long this medication should be given for.'
 );
-export const PrescribeSchema = lineFields
-	.extend({
-		allergy_list_revision: z.number().int().min(0),
-		allergy_read_token: nonblank(2048),
-		allergy_acknowledged: z.literal(true, 'Acknowledge the allergy information before prescribing.')
-	})
-	.refine(hasValidCourse, 'Check how long this medication should be given for.');
+export const AllergyCheckSchema = z.object({
+	allergy_acknowledged: z
+		.boolean()
+		.refine((v) => v, 'Acknowledge the allergy information before prescribing.')
+});
+export const maxPrescriptionLines = 20;
+export const PrescribeBatchSchema = z.object({
+	allergy_list_revision: z.number().int().min(0),
+	allergy_read_token: nonblank(2048),
+	allergy_acknowledged: z.literal(true, 'Acknowledge the allergy information before prescribing.'),
+	items: z.array(PrescriptionLineSchema).min(1).max(maxPrescriptionLines)
+});
 export const PrescriptionDraftSchema = z.object({
 	medication_uid: z.uuid('Choose a medication from the catalogue.'),
 	dose_value,
@@ -234,8 +244,5 @@ export const PrescriptionDraftSchema = z.object({
 	duration_value: z.string(),
 	duration_unit: z.string(),
 	patient_instructions: nonblank(1000),
-	notes: z.string().max(2000),
-	allergy_acknowledged: z
-		.boolean()
-		.refine((v) => v, 'Acknowledge the allergy information before prescribing.')
+	notes: z.string().max(2000)
 });

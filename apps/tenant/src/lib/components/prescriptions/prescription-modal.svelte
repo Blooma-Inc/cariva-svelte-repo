@@ -9,6 +9,7 @@
 		SheetTitle,
 		SheetDescription
 	} from '@cariva/ui/components/ui/sheet/index.js';
+	import { Card } from '@cariva/ui/components/ui/card/index.js';
 	import { Button } from '@cariva/ui/components/ui/button/index.js';
 	import { EmptyState } from '@cariva/ui/components/empty-state/index.js';
 	import { Skeleton } from '@cariva/ui/components/ui/skeleton/index.js';
@@ -108,13 +109,12 @@
 		const result = await mutation.submit(attempt);
 		if (result || mutation.needsReload || mutation.doseGiven)
 			await client.invalidateQueries({ queryKey: prescriptions.all(context) });
-		if (mutation.needsReload)
-			await Promise.all([
-				client.invalidateQueries({
-					queryKey: prescriptions.catalogueAll(context.tenantUid, context.session)
-				}),
-				client.invalidateQueries({ queryKey: allergies.all(context) })
-			]);
+		if (mutation.needsAllergyCheck) await refresh();
+		if (mutation.needsReload || mutation.lineProblem)
+			await client.invalidateQueries({
+				queryKey: prescriptions.catalogueAll(context.tenantUid, context.session)
+			});
+		if (mutation.needsReload) await client.invalidateQueries({ queryKey: allergies.all(context) });
 		if (mode === 'cancel' && mutation.doseGiven) {
 			mode = 'view';
 			dirty = false;
@@ -126,7 +126,7 @@
 			});
 		}
 	}
-	async function save(payload: PrescriptionPayload) {
+	async function save(payload: PrescriptionBatchPayload) {
 		if (locked || mode !== 'create') return;
 		await submit({ operation: 'create', key: crypto.randomUUID(), payload });
 	}
@@ -213,12 +213,16 @@
 					{mutation.saved.replayed
 						? 'Original request confirmed'
 						: mode === 'create'
-							? 'Prescription recorded'
+							? mutation.saved.items.length === 1
+								? 'Prescription recorded'
+								: `${mutation.saved.items.length} prescriptions recorded`
 							: mode === 'stop'
 								? 'Prescription stopped'
 								: 'Prescription updated'}
 				</h3>
-				<Content item={mutation.saved.item} timezone={context.timezone} />
+				{#each mutation.saved.items as saved (saved.uid)}<Card class="gap-3 p-4"
+						><Content item={saved} timezone={context.timezone} /></Card
+					>{/each}
 				<p class="text-xs text-muted-foreground">
 					Review the encounter list for the latest order status.
 				</p>
@@ -252,7 +256,7 @@
 							}}
 						/>
 					</div>{/if}
-				{#if mutation.error}<p role="alert" class="px-4 pt-4 text-sm text-destructive sm:px-6">
+				{#if mutation.error}<p role="alert" class="p-4 text-sm text-destructive sm:px-6">
 						{mutation.error}
 						{#if mutation.doseGiven}{available.includes('stop')
 								? 'Stop it instead.'
@@ -323,6 +327,7 @@
 						receivedAt={prescribing.data.receivedAt}
 						refreshing={read.fetching || !!read.error}
 						{locked}
+						problem={mutation.lineProblem}
 						onRefresh={() => {
 							void refresh();
 						}}

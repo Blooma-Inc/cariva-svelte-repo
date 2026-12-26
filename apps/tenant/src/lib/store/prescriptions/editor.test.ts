@@ -5,16 +5,13 @@ import { mutatePrescription } from '$lib/requests/prescriptions';
 import PrescriptionEditorStore from './editor.svelte';
 const access = vi.hoisted(() => ({ allowed: true, session: 'session-a' }));
 vi.mock('$lib/requests/prescriptions', () => ({ mutatePrescription: vi.fn() }));
-vi.mock('$lib/utils/prescriptions', () => ({
+vi.mock('$lib/utils/prescriptions', async (original) => ({
+	...(await original<typeof import('$lib/utils/prescriptions')>()),
 	prescriptionSession: () => access.session,
-	canAccessPrescriptions: () => access.allowed,
-	doseGivenCode: 'PRESCRIPTION_HAS_ADMINISTRATIONS',
-	prescriptionErrorCode: (error: AxiosError<{ code?: string }>) => error.response?.data.code ?? '',
-	prescriptionError: (error: AxiosError<{ message: string }>) =>
-		error.response?.data.message ?? error.message
+	canAccessPrescriptions: () => access.allowed
 }));
 const context = { session: 'session-a', mode: 'create' } as PrescriptionContext;
-const receipt = { item: { uid: 'order-a' }, replayed: true } as PrescriptionResult;
+const receipt = { items: [{ uid: 'order-a' }], replayed: true } as PrescriptionReceipt;
 const store = () => new PrescriptionEditorStore({} as RootStore, context);
 const attempt = (operation: 'create' | PrescriptionAction): PrescriptionAttempt =>
 	operation === 'create'
@@ -22,10 +19,10 @@ const attempt = (operation: 'create' | PrescriptionAction): PrescriptionAttempt 
 				operation,
 				key: crypto.randomUUID(),
 				payload: {
-					medication_uid: 'product-a',
 					allergy_read_token: 'original-token',
-					allergy_acknowledged: true
-				} as PrescriptionPayload
+					allergy_acknowledged: true,
+					items: [{ medication_uid: 'product-a' }, { medication_uid: 'product-b' }]
+				} as PrescriptionBatchPayload
 			}
 		: {
 				operation,
@@ -90,6 +87,42 @@ it.each([
 	expect(editor.needsReload).toBe(reload);
 	expect(editor.pending).toBeNull();
 });
+const refuse = (status: number, data: object) =>
+	vi
+		.mocked(mutatePrescription)
+		.mockRejectedValueOnce(
+			new AxiosError('Refused', String(status), undefined, undefined, { status, data } as never)
+		);
+it.each(['PRESCRIPTION_ALLERGIES_CHANGED', 'PRESCRIPTION_ALLERGY_READ_REQUIRED'])(
+	'keeps the list and asks for a fresh check on %s',
+	async (code) => {
+		const editor = store();
+		refuse(409, { code });
+		await editor.submit(attempt('create'));
+		expect(editor).toMatchObject({ needsAllergyCheck: true, needsReload: false, pending: null });
+		vi.mocked(mutatePrescription).mockResolvedValueOnce(receipt);
+		expect(await editor.submit(attempt('create'))).toEqual(receipt);
+		expect(editor.needsAllergyCheck).toBe(false);
+	}
+);
+it('marks one refused drug and allows another save', async () => {
+	const editor = store();
+	refuse(409, { code: 'MEDICATION_CATALOGUE_CHANGED', details: { index: 1 } });
+	await editor.submit(attempt('create'));
+	expect(editor.lineProblem?.index).toBe(1);
+	expect(editor).toMatchObject({ needsReload: false, pending: null });
+	expect(editor.error).toContain('marked medication');
+	refuse(400, { code: 'VALIDATION_ERROR' });
+	await editor.submit(attempt('create'));
+	expect(editor.lineProblem?.index).toBeNull();
+	expect(editor.error).toContain('Check each one');
+});
+it('still closes the editor when the encounter closed', async () => {
+	const editor = store();
+	refuse(409, { code: 'PRESCRIPTION_ENCOUNTER_CLOSED', message: 'Closed' });
+	await editor.submit(attempt('create'));
+	expect(editor.needsReload).toBe(true);
+});
 it('discards late receipts after an access/session change', async () => {
 	const editor = store();
 	vi.mocked(mutatePrescription).mockImplementation(async () => {
@@ -102,7 +135,7 @@ it('discards late receipts after an access/session change', async () => {
 });
 it('prevents concurrent submissions', async () => {
 	const editor = store();
-	let finish!: (result: PrescriptionResult) => void;
+	let finish!: (result: PrescriptionReceipt) => void;
 	vi.mocked(mutatePrescription).mockImplementation(
 		() => new Promise((resolve) => (finish = resolve))
 	);

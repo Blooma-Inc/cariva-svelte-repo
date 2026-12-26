@@ -25,7 +25,6 @@ const draft = (changes: Partial<PrescriptionDraft> = {}): PrescriptionDraft => (
 	duration_value: '5',
 	duration_unit: 'd',
 	patient_instructions: 'Take with water.',
-	allergy_acknowledged: true,
 	...changes
 });
 const words = (changes: Partial<PrescriptionDraft>, timezone = lagos) =>

@@ -10,10 +10,11 @@ import {
 import { sameSchedule } from '$lib/utils/prescription-schedule';
 import { noteActor } from '$lib/utils/clinical-notes';
 import {
-	PrescribeSchema,
+	PrescribeBatchSchema,
 	CancelPrescriptionSchema,
 	CorrectPrescriptionSchema,
 	StopPrescriptionSchema,
+	PrescriptionBatchResultSchema,
 	PrescriptionResultSchema
 } from '$lib/validators/prescriptions';
 import server from './index';
@@ -32,11 +33,37 @@ function normalizedDose(value: string) {
 		.replace(/(\.\d*?)0+$/, '$1')
 		.replace(/\.$/, '');
 }
+function matchesLine(line: PrescriptionLine, item: PrescriptionItem) {
+	return (
+		item.medication.uid === line.medication_uid &&
+		item.medication.version === line.medication_version &&
+		normalizedDose(item.dose_value) === normalizedDose(line.dose_value) &&
+		item.dose_unit === line.dose_unit &&
+		item.route === line.route &&
+		sameSchedule(item.schedule, line.schedule) &&
+		item.duration_value === line.duration_value &&
+		item.duration_unit === line.duration_unit &&
+		item.patient_instructions === line.patient_instructions
+	);
+}
+function matchesLines(lines: PrescriptionLine[], items: PrescriptionItem[]) {
+	const unmatched = [...items];
+	return (
+		new Set(items.map((item) => item.uid)).size === lines.length &&
+		items.length === lines.length &&
+		lines.every((line) => {
+			const index = unmatched.findIndex((item) => matchesLine(line, item));
+			if (index < 0) return false;
+			unmatched.splice(index, 1);
+			return true;
+		})
+	);
+}
 export async function mutatePrescription(
 	scope: PrescriptionScope,
 	attempt: PrescriptionAttempt,
 	session: string
-) {
+): Promise<PrescriptionReceipt> {
 	const context = { ...scope };
 	const allowed = () =>
 		session === prescriptionSession(stores) &&
@@ -45,48 +72,47 @@ export async function mutatePrescription(
 			canActOnPrescription(stores, context, attempt.item, attempt.operation));
 	if (!allowed()) throw new Error('Your prescribing access or session changed.');
 	z.uuid().parse(attempt.key);
-	const payload =
-		attempt.operation === 'create'
-			? PrescribeSchema.parse(attempt.payload)
-			: actions[attempt.operation].schema.parse(attempt.payload);
-	const base = prescriptions.read(context, 'list').path;
-	const path =
-		attempt.operation === 'create'
-			? base
-			: `${base}/${attempt.item.uid}/${actions[attempt.operation].path}`;
-	const result = PrescriptionResultSchema.parse(
+	const actor = noteActor(stores);
+	const post = async <T>(path: string, payload: object) =>
 		(
-			await server.post<CarivaServerResp<PrescriptionResult>>(path, payload, {
-				headers: { 'Idempotency-Key': attempt.key }
-			})
-		).data.data
-	);
-	const item = result.item;
-	if (
-		!allowed() ||
-		!matchesPrescription(item, context) ||
-		(attempt.operation === 'create'
-			? item.prescriber_uid !== noteActor(stores) ||
-				item.medication.uid !== attempt.payload.medication_uid ||
-				item.medication.version !== attempt.payload.medication_version ||
-				normalizedDose(item.dose_value) !== normalizedDose(attempt.payload.dose_value) ||
-				item.dose_unit !== attempt.payload.dose_unit ||
-				item.route !== attempt.payload.route ||
-				!sameSchedule(item.schedule, attempt.payload.schedule) ||
-				item.duration_value !== attempt.payload.duration_value ||
-				item.duration_unit !== attempt.payload.duration_unit ||
-				item.patient_instructions !== attempt.payload.patient_instructions ||
-				item.allergy_list_revision !== attempt.payload.allergy_list_revision ||
-				item.allergy_acknowledged_by_uid !== noteActor(stores)
-			: item.uid !== attempt.item.uid ||
-				item.revision <= attempt.payload.expected_revision ||
-				item.status_changed_by_uid !== noteActor(stores) ||
-				item.status_reason !== attempt.payload.reason.trim() ||
-				(attempt.operation === 'cancel' && !item.no_administrations_confirmed) ||
-				item.status !== actions[attempt.operation].status)
-	)
+			await server.post<CarivaServerResp<T>>(
+				`${prescriptions.read(context, 'list').path}${path}`,
+				payload,
+				{ headers: { 'Idempotency-Key': attempt.key } }
+			)
+		).data.data;
+	let receipt: PrescriptionReceipt, verified: boolean;
+	if (attempt.operation === 'create') {
+		const payload = PrescribeBatchSchema.parse(attempt.payload);
+		const result = PrescriptionBatchResultSchema.parse(await post('/batch', payload));
+		receipt = { items: result.items, replayed: !!result.replayed };
+		verified =
+			matchesLines(payload.items, result.items) &&
+			result.items.every(
+				(item) =>
+					item.group_uid === result.group_uid &&
+					item.prescriber_uid === actor &&
+					item.allergy_acknowledged_by_uid === actor &&
+					item.allergy_list_revision === payload.allergy_list_revision
+			);
+	} else {
+		const { path, status, schema } = actions[attempt.operation];
+		const payload = schema.parse(attempt.payload);
+		const { item, replayed } = PrescriptionResultSchema.parse(
+			await post(`/${attempt.item.uid}/${path}`, payload)
+		);
+		receipt = { items: [item], replayed: !!replayed };
+		verified =
+			item.uid === attempt.item.uid &&
+			item.revision > payload.expected_revision &&
+			item.status === status &&
+			item.status_changed_by_uid === actor &&
+			item.status_reason === payload.reason &&
+			(attempt.operation !== 'cancel' || !!item.no_administrations_confirmed);
+	}
+	if (!allowed() || !verified || !receipt.items.every((item) => matchesPrescription(item, context)))
 		throw new Error(
 			'The prescription receipt could not be verified. Retry the same request before recording another order.'
 		);
-	return result;
+	return receipt;
 }

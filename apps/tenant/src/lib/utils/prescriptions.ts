@@ -118,11 +118,13 @@ export function medicationName(item: PrescriptionCatalogueItem) {
 		? `${item.matched_alias} (${generic.toLowerCase()})${item.display.slice(generic.length)}`
 		: `${item.matched_alias} (${item.display})`;
 }
+const allergyRefusal =
+	'The allergy information changed or the check expired. Nothing was saved and your list is kept. Review the allergies again, then save.';
 export const doseGivenCode = 'PRESCRIPTION_HAS_ADMINISTRATIONS';
 const refusals: Record<string, string> = {
 	[doseGivenCode]: 'A dose has already been given, so this prescription was not cancelled.',
-	INVALID_MEDICATION_REGIMEN:
-		'The dose, route or schedule was not accepted for this medication. Go back, check them and save again.',
+	PRESCRIPTION_ALLERGIES_CHANGED: allergyRefusal,
+	PRESCRIPTION_ALLERGY_READ_REQUIRED: allergyRefusal,
 	BRANCH_TIMEZONE_REQUIRED:
 		'This branch has no valid time zone, so dose times cannot be worked out. Ask an administrator to set the branch time zone, then save again.'
 };
@@ -131,4 +133,46 @@ export function prescriptionErrorCode(error: unknown): string {
 }
 export function prescriptionError(error: unknown) {
 	return refusals[prescriptionErrorCode(error)] ?? parseError(error);
+}
+const lineRefusals: Record<string, string> = {
+	INVALID_MEDICATION_REGIMEN:
+		'The dose, route or schedule was not accepted for this medication. Edit it and check them.',
+	INVALID_MEDICATION_PRODUCT:
+		'This medication cannot be prescribed. Remove it or choose another one.',
+	MEDICATION_CATALOGUE_CHANGED:
+		'This medication changed in the catalogue. Edit it and check the details.',
+	VALIDATION_ERROR: 'Some details of this medication were not accepted. Edit it and check them.'
+};
+function itemPosition(value: unknown): number | undefined {
+	if (typeof value === 'string') {
+		const match = /(?:^|\W)items\W+(\d+)/.exec(value);
+		return match ? Number(match[1]) : undefined;
+	}
+	if (!value || typeof value !== 'object') return undefined;
+	if (Array.isArray(value)) {
+		const next = value[value.indexOf('items') + 1];
+		if (value.includes('items') && /^\d+$/.test(String(next))) return Number(next);
+	}
+	for (const [key, child] of Object.entries(value)) {
+		if (['message', 'msg', 'input', 'ctx'].includes(key)) continue;
+		const found = itemPosition(key) ?? itemPosition(child);
+		if (found !== undefined) return found;
+	}
+	return undefined;
+}
+export function needsAllergyCheck(error: unknown) {
+	return refusals[prescriptionErrorCode(error)] === allergyRefusal;
+}
+export function prescriptionLineProblem(
+	error: unknown,
+	count: number
+): PrescriptionLineProblem | null {
+	const message = lineRefusals[prescriptionErrorCode(error)];
+	if (!message || !isAxiosError(error)) return null;
+	const data = error.response?.data;
+	const index =
+		data.details?.index ??
+		itemPosition([data.details, data.errors, data.detail]) ??
+		(count === 1 ? 0 : undefined);
+	return { index: Number.isInteger(index) && index >= 0 && index < count ? index : null, message };
 }
