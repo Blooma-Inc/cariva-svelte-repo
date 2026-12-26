@@ -16,6 +16,18 @@ type PrescribingOption = import('zod').infer<
 type PrescribingOptions = import('zod').infer<
 	typeof import('$lib/validators/prescriptions').PrescribingOptionsSchema
 >;
+type ScheduleShortcut = import('zod').infer<
+	typeof import('$lib/validators/prescriptions').ScheduleShortcutSchema
+>;
+type PrescriptionSchedule = import('zod').infer<
+	typeof import('$lib/validators/prescriptions').PrescriptionScheduleSchema
+>;
+type PrescriptionDraft = import('zod').infer<
+	typeof import('$lib/validators/prescriptions').PrescriptionDraftSchema
+>;
+type PrescriptionLine = import('zod').infer<
+	typeof import('$lib/validators/prescriptions').PrescriptionLineSchema
+>;
 type PrescriptionEligibility = import('zod').infer<
 	typeof import('$lib/validators/prescriptions').PrescriptionEligibilitySchema
 >;
@@ -38,6 +50,7 @@ interface PrescriptionContext extends PrescriptionScope {
 	encounterNo: string;
 	timezone: string;
 	session: string;
+	inpatient: boolean;
 	mode: 'create' | 'cancel' | 'entered_in_error' | 'view';
 	item?: PrescriptionItem;
 }

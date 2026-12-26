@@ -6,6 +6,7 @@
 	import { TextareaField } from '@cariva/ui/components/form-inputs/textarea-field/index.js';
 	import { CheckField } from '@cariva/ui/components/form-inputs/check-field/index.js';
 	import { Button } from '@cariva/ui/components/ui/button/index.js';
+	import { medicationName } from '$lib/utils/prescriptions';
 	import { PrescriptionReasonSchema } from '$lib/validators/prescriptions';
 	let {
 		item,
@@ -40,7 +41,7 @@
 
 <form use:enhance class="flex min-h-0 flex-1 flex-col overflow-hidden">
 	<div class="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-6">
-		<h3 class="font-semibold break-words">{item.medication.display}</h3>
+		<h3 class="font-semibold break-words">{medicationName(item.medication)}</h3>
 		<p class="text-sm text-muted-foreground">
 			{mode === 'cancel'
 				? 'Withdraw this order only if no administrations have occurred. If administration has started or is unknown, this action is unavailable. Cancellation does not record that the patient stopped treatment.'

@@ -7,7 +7,9 @@ const access = vi.hoisted(() => ({ allowed: true, session: 'session-a' }));
 vi.mock('$lib/requests/prescriptions', () => ({ mutatePrescription: vi.fn() }));
 vi.mock('$lib/utils/prescriptions', () => ({
 	prescriptionSession: () => access.session,
-	canAccessPrescriptions: () => access.allowed
+	canAccessPrescriptions: () => access.allowed,
+	prescriptionError: (error: AxiosError<{ message: string }>) =>
+		error.response?.data.message ?? error.message
 }));
 const context = { session: 'session-a', mode: 'create' } as PrescriptionContext;
 const receipt = { item: { uid: 'order-a' }, replayed: true } as PrescriptionResult;

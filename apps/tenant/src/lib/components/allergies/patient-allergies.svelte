@@ -108,6 +108,7 @@
 				historyUid = '';
 			}}
 			><TabsList
+				class="max-w-full justify-start overflow-x-auto [&>[data-slot=tabs-trigger]]:flex-none"
 				><TabsTrigger value="current">Current risks</TabsTrigger><TabsTrigger value="history"
 					>Past and corrected</TabsTrigger
 				><TabsTrigger value="reviews">Reviews</TabsTrigger></TabsList

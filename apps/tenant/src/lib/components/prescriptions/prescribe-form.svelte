@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { untrack, onMount } from 'svelte';
-	import { z } from 'zod';
 	import { superForm } from 'sveltekit-superforms';
 	import { zod4Client } from 'sveltekit-superforms/adapters';
 	import { FormField } from '@cariva/ui/components/ui/form/index.js';
@@ -19,15 +18,21 @@
 	} from '$lib/hooks/prescriptions/use-prescriptions';
 	import { useAllergies } from '$lib/hooks/allergies/use-allergies';
 	import { useDebounce } from '$lib/hooks/app/use-debounce.svelte';
-	import { PrescribeSchema } from '$lib/validators/prescriptions';
 	import {
-		medicationSource,
-		orderableDoseUnits,
-		prescribingRestriction,
-		prescriptionLabel
-	} from '$lib/utils/prescriptions';
+		PrescribeSchema,
+		prescribingRoutes,
+		prescribingUnits
+	} from '$lib/validators/prescriptions';
+	import { medicationName, medicationSource, prescriptionLabel } from '$lib/utils/prescriptions';
+	import {
+		describePrescription,
+		emptyPrescriptionDraft,
+		prescriptionDraftSchema,
+		prescriptionLine
+	} from '$lib/utils/prescription-schedule';
 	import { parseError } from '$lib/utils/errorHandler';
 	import PatientAllergies from '$lib/components/allergies/patient-allergies.svelte';
+	import ScheduleFields from './schedule-fields.svelte';
 	import { assessmentLabels } from '$lib/utils/allergies';
 	let {
 		context,
@@ -50,69 +55,32 @@
 		onCancel: () => void;
 		onDirty: (value: boolean) => void;
 	} = $props();
-	const visibleSchema = PrescribeSchema.pick({
-		medication_uid: true,
-		dose_value: true,
-		frequency: true,
-		patient_instructions: true
-	}).extend({
-		dose_unit: z.string().min(1, 'Select the dose unit.'),
-		duration_value: z
-			.string()
-			.regex(/^\d+$/, 'Enter a whole number of days or weeks.')
-			.refine((v) => Number(v) >= 1 && Number(v) <= 3650, 'Use a duration from 1 to 3,650.'),
-		duration_unit: z.string().refine((v) => ['d', 'wk'].includes(v), 'Select the duration unit.'),
-		notes: z.string().max(2000),
-		allergy_acknowledged: z
-			.boolean()
-			.refine((v) => v, 'Acknowledge the allergy information before prescribing.')
-	});
-	const initial = {
-		medication_uid: '',
-		dose_value: '',
-		dose_unit: '',
-		frequency: '',
-		duration_value: '',
-		duration_unit: '',
-		patient_instructions: '',
-		notes: '',
-		allergy_acknowledged: false
-	};
+	const initial = structuredClone(emptyPrescriptionDraft);
 	let review = $state<PrescriptionPayload | null>(null);
 	let formError = $state('');
-	const form = superForm(
-		{ ...initial },
-		{
-			SPA: true,
-			resetForm: false,
-			validators: zod4Client(visibleSchema),
-			onUpdated: ({ form: next }) => {
-				if (
-					!next.valid ||
-					disabled ||
-					!product ||
-					!orderableDoseUnits(product).includes(next.data.dose_unit)
-				)
-					return;
-				const parsed = PrescribeSchema.safeParse({
-					...next.data,
-					dose_unit: next.data.dose_unit,
-					duration_value: Number(next.data.duration_value),
-					route: 'oral',
-					medication_version: product.version,
-					expected_catalogue_revision: product.catalogue_revision,
-					allergy_list_revision: prescribing.allergy_summary.list_revision,
-					allergy_read_token: prescribing.allergy_read_token
-				});
-				if (!parsed.success) {
-					formError = parsed.error.issues.map((i) => i.message).join(' ');
-					return;
-				}
-				formError = '';
-				review = parsed.data;
+	const form = superForm(structuredClone(emptyPrescriptionDraft), {
+		SPA: true,
+		resetForm: false,
+		dataType: 'json',
+		validators: zod4Client(
+			untrack(() => prescriptionDraftSchema(context.timezone, context.inpatient))
+		),
+		onUpdated: ({ form: next }) => {
+			if (!next.valid || disabled || !product) return;
+			const parsed = PrescribeSchema.safeParse({
+				...prescriptionLine(next.data, product, context.timezone),
+				allergy_list_revision: prescribing.allergy_summary.list_revision,
+				allergy_read_token: prescribing.allergy_read_token,
+				allergy_acknowledged: next.data.allergy_acknowledged
+			});
+			if (!parsed.success) {
+				formError = parsed.error.issues.map((i) => i.message).join(' ');
+				return;
 			}
+			formError = '';
+			review = parsed.data;
 		}
-	);
+	});
 	const { form: data, enhance } = form;
 	let search = $state(''),
 		offset = $state(0);
@@ -140,8 +108,10 @@
 	const product = $derived(
 		medication.data?.data.uid === $data.medication_uid ? medication.data.data : undefined
 	);
-	const restriction = $derived(product ? prescribingRestriction(product) : '');
 	let selected = $state<{ value: string; label: string } | null>(null);
+	const name = $derived(
+		selected?.value === product?.uid ? selected?.label : product && medicationName(product)
+	);
 	let loaded = $state<{ search: string; items: PrescriptionCatalogueItem[]; total: number }>({
 		search: '',
 		items: [],
@@ -205,6 +175,27 @@
 			!allergyStates.fetching &&
 			allergyStates.data.data.summary.list_revision === prescribing.allergy_summary.list_revision
 	);
+	const units = $derived(
+		(options.data?.data.dose_units ?? [])
+			.filter((i) => product?.dose_units.includes(i.code) && includes(prescribingUnits, i.code))
+			.map((i) => ({ value: i.code, label: i.display, enable: true }))
+	);
+	const routes = $derived(
+		(options.data?.data.routes ?? [])
+			.filter((i) => product?.routes.includes(i.code) && includes(prescribingRoutes, i.code))
+			.map((i) => ({ value: i.code, label: i.display, enable: true }))
+	);
+	function includes(values: readonly string[], value: string) {
+		return values.includes(value);
+	}
+	$effect(() => {
+		const unit = units.length === 1 ? units[0].value : '',
+			route = routes.length === 1 ? routes[0].value : '';
+		untrack(() => {
+			if (unit && !$data.dose_unit) $data.dose_unit = unit;
+			if (route && !$data.route) $data.route = route;
+		});
+	});
 	const disabled = $derived(
 		locked ||
 			refreshing ||
@@ -214,17 +205,13 @@
 			!allergyCurrent ||
 			!product?.is_active ||
 			!product.is_selectable ||
-			!!restriction ||
+			!units.length ||
+			!routes.length ||
 			medication.isFetching ||
 			medication.isError ||
 			!options.data ||
 			options.isError ||
 			options.isFetching
-	);
-	const units = $derived(
-		(options.data?.data.dose_units ?? [])
-			.filter((i) => product && orderableDoseUnits(product).includes(i.code))
-			.map((i) => ({ value: i.code, label: i.display, enable: true }))
 	);
 	let baseline = '';
 	$effect(() => {
@@ -302,12 +289,8 @@
 		{#if review}
 			<section class="space-y-3 rounded-xl border p-4" aria-label="Review prescription">
 				<h3 class="font-semibold">Review prescription</h3>
-				<p class="break-words">{product?.display}</p>
-				<p class="text-sm">
-					{review.dose_value}
-					{review.dose_unit} · Oral · {review.frequency} · {review.duration_value}
-					{review.duration_unit === 'd' ? 'days' : 'weeks'}
-				</p>
+				<p class="font-medium break-words">{name}</p>
+				<p class="text-sm break-words">{describePrescription(review, context.timezone)}</p>
 				<p class="text-sm whitespace-pre-wrap">
 					Patient instructions: {review.patient_instructions}
 				</p>
@@ -319,7 +302,7 @@
 				</p>
 			</section>
 		{:else}
-			<fieldset disabled={locked || refreshing} class="space-y-4">
+			<fieldset disabled={locked || refreshing} class="min-w-0 space-y-4">
 				<FormField {form} name="medication_uid"
 					><SearchableSelectField
 						label="Medication"
@@ -328,12 +311,7 @@
 						selectedOption={selected}
 						options={candidates.map((i) => ({
 							value: i.uid,
-							label: i.display,
-							description:
-								[i.matched_alias && `Also called ${i.matched_alias}.`, prescribingRestriction(i)]
-									.filter(Boolean)
-									.join(' ') || undefined,
-							disabled: !!prescribingRestriction(i)
+							label: medicationName(i)
 						}))}
 						filterMode="remote"
 						{search}
@@ -360,7 +338,8 @@
 							const item = candidates.find((i) => i.uid === value);
 							$data.medication_uid = item?.uid ?? '';
 							$data.dose_unit = '';
-							selected = item ? { value: item.uid, label: item.display } : null;
+							$data.route = '';
+							selected = item ? { value: item.uid, label: medicationName(item) } : null;
 						}}
 					/></FormField
 				>
@@ -383,7 +362,10 @@
 							void medication.refetch();
 						}}
 					/>{:else if product}<div class="space-y-2 rounded-xl border p-4 text-sm">
-						<p class="font-semibold break-words">{product.display}</p>
+						<p class="font-semibold break-words">{name}</p>
+						{#if name !== product.display}<p class="break-words">
+								Catalogue name: {product.display}
+							</p>{/if}
 						<p>
 							{product.dosage_form.display} · {product.routes.map(prescriptionLabel).join(', ')} ·
 							{medicationSource(product)}
@@ -400,8 +382,10 @@
 						</p>
 						{#if !product.is_active || !product.is_selectable}<p class="text-destructive">
 								This product is no longer selectable. Choose another medication.
-							</p>{:else if restriction}<p class="text-destructive">
-								{restriction} Choose another medication.
+							</p>{:else if options.data && (!units.length || !routes.length)}<p
+								class="text-destructive"
+							>
+								Its route or dose unit is not available for prescribing. Choose another medication.
 							</p>{/if}
 					</div>{/if}
 				{#if options.isPending}<Skeleton class="h-16 w-full" />{:else if options.isError}<EmptyState
@@ -430,40 +414,30 @@
 						/></FormField
 					>
 				</div>
-				<FormField {form} name="frequency"
-					><InputField
-						label="Frequency"
-						maxlength={200}
-						description="Write the schedule clearly. Complex, tapering and as-needed regimens are outside this form."
-						bind:value={$data.frequency}
+				<FormField {form} name="route"
+					><SelectField
+						type="single"
+						label="Route"
+						placeholder="Choose route"
+						selectables={routes}
+						bind:value={$data.route}
 					/></FormField
 				>
-				<div class="grid gap-4 sm:grid-cols-2">
-					<FormField {form} name="duration_value"
-						><InputField
-							label="Course duration"
-							inputmode="numeric"
-							bind:value={$data.duration_value}
-						/></FormField
-					><FormField {form} name="duration_unit"
-						><SelectField
-							type="single"
-							label="Duration unit"
-							placeholder="Choose unit"
-							selectables={(options.data?.data.duration_units ?? []).map((i) => ({
-								value: i.code,
-								label: i.display,
-								enable: true
-							}))}
-							bind:value={$data.duration_unit}
-						/></FormField
-					>
-				</div>
+				{#if options.data}<ScheduleFields
+						{form}
+						options={options.data.data}
+						timezone={context.timezone}
+						inpatient={context.inpatient}
+						disabled={locked || refreshing}
+					/>{/if}
 				<FormField {form} name="patient_instructions"
 					><TextareaField
 						label="Patient instructions"
 						rows={3}
 						maxlength={1000}
+						description={$data.route === 'intravenous'
+							? 'Write how to give it. Cariva does not work out an infusion rate.'
+							: undefined}
 						bind:value={$data.patient_instructions}
 					/></FormField
 				>

@@ -1,9 +1,10 @@
+import { isAxiosError } from 'axios';
 import type { RootStore } from '$lib/store/index.svelte';
 import { PERMISSIONS } from '$lib/configs/permissions';
 import { canReadEncounters, encounterDate, encounterViewer } from './encounter-workspace';
 import { sameNoteScope, noteActor } from './clinical-notes';
 import { snakeCaseToSentenceCase } from './strings';
-import { PrescribeSchema } from '$lib/validators/prescriptions';
+import { parseError } from './errorHandler';
 type Context = Pick<RootStore, 'AppStore' | 'AuthStore' | 'PermissionStore'>;
 const grants = {
 	read: PERMISSIONS.PRESCRIPTIONS_READ,
@@ -83,11 +84,20 @@ export function prescriptionCourse(item: PrescriptionItem, timezone: string) {
 		? `${length} · ends ${encounterDate(item.ends_at, item.schedule_timezone ?? timezone)}`
 		: length;
 }
-const orderableUnits: readonly string[] = PrescribeSchema.shape.dose_unit.options;
-export function orderableDoseUnits(item: PrescriptionCatalogueItem) {
-	return item.dose_units.filter((unit) => orderableUnits.includes(unit));
+export function medicationName(item: PrescriptionCatalogueItem) {
+	if (!item.matched_alias) return item.display;
+	const generic = item.ingredients.length === 1 ? item.ingredients[0].display : '';
+	return generic && item.display.toLowerCase().startsWith(`${generic.toLowerCase()} `)
+		? `${item.matched_alias} (${generic.toLowerCase()})${item.display.slice(generic.length)}`
+		: `${item.matched_alias} (${item.display})`;
 }
-export function prescribingRestriction(item: PrescriptionCatalogueItem) {
-	if (!item.routes.includes('oral')) return 'Not given by mouth. It cannot be prescribed here yet.';
-	return orderableDoseUnits(item).length ? '' : 'Its dose unit cannot be prescribed here yet.';
+const refusals: Record<string, string> = {
+	INVALID_MEDICATION_REGIMEN:
+		'The dose, route or schedule was not accepted for this medication. Go back, check them and save again.',
+	BRANCH_TIMEZONE_REQUIRED:
+		'This branch has no valid time zone, so dose times cannot be worked out. Ask an administrator to set the branch time zone, then save again.'
+};
+export function prescriptionError(error: unknown) {
+	const code = isAxiosError(error) ? error.response?.data?.code : undefined;
+	return refusals[code] ?? parseError(error);
 }

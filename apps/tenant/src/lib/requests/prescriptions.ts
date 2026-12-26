@@ -7,6 +7,7 @@ import {
 	matchesPrescription,
 	prescriptionSession
 } from '$lib/utils/prescriptions';
+import { sameSchedule } from '$lib/utils/prescription-schedule';
 import { noteActor } from '$lib/utils/clinical-notes';
 import {
 	PrescribeSchema,
@@ -63,7 +64,7 @@ export async function mutatePrescription(
 				normalizedDose(item.dose_value) !== normalizedDose(attempt.payload.dose_value) ||
 				item.dose_unit !== attempt.payload.dose_unit ||
 				item.route !== attempt.payload.route ||
-				item.frequency !== attempt.payload.frequency ||
+				!sameSchedule(item.schedule, attempt.payload.schedule) ||
 				item.duration_value !== attempt.payload.duration_value ||
 				item.duration_unit !== attempt.payload.duration_unit ||
 				item.patient_instructions !== attempt.payload.patient_instructions ||

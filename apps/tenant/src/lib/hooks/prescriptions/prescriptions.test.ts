@@ -1,4 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
+import { AxiosError } from 'axios';
 import { compile } from 'svelte/compiler';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -14,9 +15,10 @@ import { prescriptions } from './fetch-key-factory';
 import {
 	prescriptionSession,
 	canActOnPrescription,
+	medicationName,
 	medicationSource,
-	prescribingRestriction,
 	prescriptionCourse,
+	prescriptionError,
 	prescriptionLabel
 } from '$lib/utils/prescriptions';
 import { mutatePrescription } from '$lib/requests/prescriptions';
@@ -116,7 +118,12 @@ const payload: PrescriptionPayload = {
 	dose_value: '1',
 	dose_unit: 'capsule',
 	route: 'oral',
-	frequency: 'Three times daily',
+	schedule: {
+		kind: 'times',
+		starts_at: '2026-12-07T13:00:00.000Z',
+		times: ['08:00', '14:00', '20:00'],
+		every_days: 1
+	},
 	duration_value: 5,
 	duration_unit: 'd',
 	patient_instructions: 'Follow the prescribed schedule.',
@@ -138,7 +145,9 @@ const item = (changes: Partial<PrescriptionItem> = {}): PrescriptionItem => ({
 	dose_value: '1',
 	dose_unit: 'capsule',
 	route: 'oral',
-	frequency: payload.frequency,
+	frequency: '3 times a day',
+	schedule: payload.schedule,
+	schedule_timezone: 'Africa/Lagos',
 	duration_value: 5,
 	duration_unit: 'd',
 	patient_instructions: payload.patient_instructions,
@@ -293,6 +302,8 @@ it('gates terminal actions by permissions and current server actions', () => {
 it.each([
 	'prescription-modal',
 	'prescribe-form',
+	'schedule-fields',
+	'dose-time-field',
 	'prescriptions-list',
 	'correction-form',
 	'prescription-content'
@@ -481,12 +492,90 @@ it('describes new prescription values in plain words', () => {
 		prescriptionCourse(ward({ schedule: { kind: 'once' }, duration_value: null }), 'UTC')
 	).toBe('One dose');
 });
-it('allows only oral products with a supported dose unit to be prescribed', () => {
-	expect(prescribingRestriction(medication)).toBe('');
-	expect(prescribingRestriction({ ...medication, routes: ['oral', 'rectal'] })).toBe('');
-	expect(prescribingRestriction(injection)).toContain('Not given by mouth');
-	expect(prescribingRestriction({ ...medication, dose_units: ['puff'] })).toContain('dose unit');
-	expect(PrescribeSchema.safeParse({ ...payload, route: 'intravenous' }).success).toBe(false);
+it('accepts every published route and unit and rejects unknown ones', () => {
+	expect(
+		PrescribeSchema.safeParse({ ...payload, route: 'intravenous', dose_unit: 'vial' }).success
+	).toBe(true);
+	expect(PrescribeSchema.safeParse({ ...payload, route: 'nasal' }).success).toBe(false);
+	expect(PrescribeSchema.safeParse({ ...payload, dose_unit: 'spoon' }).success).toBe(false);
+});
+it('never sends free-text frequency and keeps duration and schedule consistent', () => {
+	expect(PrescribeSchema.parse({ ...payload, frequency: 'TDS' })).not.toHaveProperty('frequency');
+	expect(PrescribeSchema.safeParse({ ...payload, schedule: undefined }).success).toBe(false);
+	expect(PrescribeSchema.safeParse({ ...payload, duration_unit: null }).success).toBe(false);
+	expect(
+		PrescribeSchema.safeParse({ ...payload, duration_value: null, duration_unit: null }).success
+	).toBe(true);
+	expect(
+		PrescribeSchema.safeParse({
+			...payload,
+			schedule: { kind: 'once', starts_at: '2026-12-07T13:00:00Z' }
+		}).success
+	).toBe(false);
+	expect(
+		PrescribeSchema.safeParse({
+			...payload,
+			schedule: { ...payload.schedule, starts_at: '2026-12-07T13:00:00' }
+		}).success
+	).toBe(false);
+});
+it('shows the local name first without inventing one', () => {
+	const paracetamol = {
+		...medication,
+		display: 'Acetaminophen 500 MG Oral Tablet',
+		ingredients: [{ ...medication.ingredients[0], display: 'Acetaminophen' }]
+	};
+	expect(medicationName(paracetamol)).toBe('Acetaminophen 500 MG Oral Tablet');
+	expect(medicationName({ ...paracetamol, matched_alias: 'Paracetamol' })).toBe(
+		'Paracetamol (acetaminophen) 500 MG Oral Tablet'
+	);
+	expect(
+		medicationName({
+			...paracetamol,
+			matched_alias: 'Local mix',
+			display: 'Drug A 1 MG / Drug B 2 MG Oral Tablet',
+			ingredients: [
+				{ ...medication.ingredients[0], display: 'Drug A' },
+				{ ...medication.ingredients[0], display: 'Drug B' }
+			]
+		})
+	).toBe('Local mix (Drug A 1 MG / Drug B 2 MG Oral Tablet)');
+});
+it('ignores the server frequency text but rejects a receipt with another schedule', async () => {
+	const send = () =>
+		mutatePrescription(
+			scope,
+			{ operation: 'create', key: crypto.randomUUID(), payload },
+			prescriptionSession(stores)
+		);
+	const reply = (changes: Partial<PrescriptionItem>) =>
+		vi.mocked(server.post).mockResolvedValueOnce({ data: { data: { item: item(changes) } } });
+	reply({
+		frequency: 'Any words the server writes',
+		schedule: { ...payload.schedule, starts_at: '2026-12-07T14:00:00+01:00' }
+	});
+	await expect(send()).resolves.toMatchObject({ item: { uid: item().uid } });
+	reply({ schedule: { ...payload.schedule, times: ['08:00', '20:00'] } });
+	await expect(send()).rejects.toThrow('receipt could not be verified');
+	reply({ schedule: null });
+	await expect(send()).rejects.toThrow('receipt could not be verified');
+	reply({ duration_value: null, duration_unit: null });
+	await expect(send()).rejects.toThrow('receipt could not be verified');
+});
+it.each([
+	['INVALID_MEDICATION_REGIMEN', /dose, route or schedule was not accepted/],
+	['BRANCH_TIMEZONE_REQUIRED', /no valid time zone/]
+])('explains %s plainly', (code, message) => {
+	const error = Object.assign(new AxiosError('Bad request'), {
+		response: { status: 400, data: { code, message: 'Raw server text' } }
+	});
+	expect(prescriptionError(error)).toMatch(message);
+});
+it('keeps the server message for other refusals', () => {
+	const error = Object.assign(new AxiosError('Bad request'), {
+		response: { status: 400, data: { code: 'OTHER', message: 'Raw server text' } }
+	});
+	expect(prescriptionError(error)).toBe('Raw server text');
 });
 it('never offers cancel or correction on a stopped order', () => {
 	const stopped = ward({ status: 'stopped' });

@@ -1,8 +1,11 @@
 import { isAxiosError } from 'axios';
 import type { RootStore } from '$lib/store/index.svelte';
 import { mutatePrescription } from '$lib/requests/prescriptions';
-import { canAccessPrescriptions, prescriptionSession } from '$lib/utils/prescriptions';
-import { parseError } from '$lib/utils/errorHandler';
+import {
+	canAccessPrescriptions,
+	prescriptionError,
+	prescriptionSession
+} from '$lib/utils/prescriptions';
 export default class PrescriptionEditorStore {
 	busy = $state(false);
 	error = $state('');
@@ -38,7 +41,7 @@ export default class PrescriptionEditorStore {
 			return result;
 		} catch (error) {
 			if (this.allowed) {
-				this.error = parseError(error);
+				this.error = prescriptionError(error);
 				const status = isAxiosError(error) ? error.response?.status : undefined;
 				if (status && status >= 400 && status < 500 && ![408, 429].includes(status)) {
 					this.pending = null;

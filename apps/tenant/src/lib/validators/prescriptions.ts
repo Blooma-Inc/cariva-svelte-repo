@@ -43,7 +43,14 @@ export const PrescribingOptionSchema = z.object({
 	display: z.string(),
 	system: z.string()
 });
+export const ScheduleShortcutSchema = z.object({
+	code: z.string().min(1),
+	display: z.string(),
+	times: z.array(z.string()),
+	every_days: z.number().int().min(1)
+});
 export const PrescribingOptionsSchema = z.object({
+	schedule_shortcuts: z.array(ScheduleShortcutSchema),
 	routes: z.array(PrescribingOptionSchema),
 	dose_units: z.array(PrescribingOptionSchema),
 	duration_units: z.array(PrescribingOptionSchema)
@@ -114,31 +121,118 @@ export const CancelPrescriptionSchema = PrescriptionReasonSchema.extend({
 export const CorrectPrescriptionSchema = PrescriptionReasonSchema.extend({
 	expected_revision: z.number().int().min(1)
 });
-export const PrescribeSchema = z.object({
+export const prescribingUnits = [
+	'tablet',
+	'capsule',
+	'mL',
+	'mg',
+	'g',
+	'microgram',
+	'international_unit',
+	'ampoule',
+	'vial',
+	'puff',
+	'drop',
+	'application'
+] as const;
+export const prescribingRoutes = [
+	'oral',
+	'intravenous',
+	'intramuscular',
+	'subcutaneous',
+	'inhaled',
+	'topical',
+	'rectal',
+	'eye',
+	'ear'
+] as const;
+export const DoseTimeSchema = z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/, 'Enter a time.');
+const starts_at = z.iso.datetime({ offset: true });
+export const PrescriptionScheduleSchema = z.discriminatedUnion('kind', [
+	z.object({
+		kind: z.literal('times'),
+		starts_at,
+		times: z.array(DoseTimeSchema).min(1).max(24),
+		every_days: z.number().int().min(1).max(90)
+	}),
+	z.object({
+		kind: z.literal('interval'),
+		starts_at,
+		interval_hours: z.number().int().min(1).max(72)
+	}),
+	z.object({ kind: z.literal('once'), starts_at }),
+	z.object({
+		kind: z.literal('as_needed'),
+		starts_at,
+		reason: nonblank(200),
+		min_interval_hours: z.number().int().min(1).max(72),
+		max_doses_24h: z.number().int().min(1).max(24)
+	})
+]);
+const dose_value = z
+	.string()
+	.trim()
+	.regex(/^\d+(\.\d{1,8})?$/, 'Enter a positive decimal dose, with at most 8 decimal places.')
+	.refine(
+		(v) => Number.isFinite(Number(v)) && Number(v) > 0 && Number(v) <= 1_000_000_000,
+		'Enter a dose greater than zero and no more than 1,000,000,000.'
+	);
+const lineFields = z.object({
 	medication_uid: z.uuid('Choose a medication from the catalogue.'),
 	medication_version: nonblank(200),
 	expected_catalogue_revision: z.number().int().min(1),
-	dose_value: z
-		.string()
-		.trim()
-		.regex(/^\d+(\.\d{1,8})?$/, 'Enter a positive decimal dose, with at most 8 decimal places.')
-		.refine(
-			(v) => Number.isFinite(Number(v)) && Number(v) > 0 && Number(v) <= 1_000_000_000,
-			'Enter a dose greater than zero and no more than 1,000,000,000.'
-		),
-	dose_unit: z.enum(['tablet', 'capsule', 'mL']),
-	route: z.literal('oral'),
-	frequency: nonblank(200),
-	duration_value: z.number().int().min(1).max(3650),
-	duration_unit: z.enum(['d', 'wk']),
+	dose_value,
+	dose_unit: z.enum(prescribingUnits),
+	route: z.enum(prescribingRoutes),
+	schedule: PrescriptionScheduleSchema,
+	duration_value: z.number().int().min(1).max(3650).nullable(),
+	duration_unit: z.enum(['d', 'wk']).nullable(),
 	patient_instructions: nonblank(1000),
 	notes: z
 		.string()
 		.max(2000)
 		.nullable()
 		.optional()
-		.transform((v) => v?.trim() || null),
-	allergy_list_revision: z.number().int().min(0),
-	allergy_read_token: nonblank(2048),
-	allergy_acknowledged: z.literal(true, 'Acknowledge the allergy information before prescribing.')
+		.transform((v) => v?.trim() || null)
+});
+const hasValidCourse = (line: {
+	schedule: { kind: string };
+	duration_value: number | null;
+	duration_unit: string | null;
+}) =>
+	(line.duration_value === null) === (line.duration_unit === null) &&
+	(line.schedule.kind !== 'once' || line.duration_value === null);
+export const PrescriptionLineSchema = lineFields.refine(
+	hasValidCourse,
+	'Check how long this medication should be given for.'
+);
+export const PrescribeSchema = lineFields
+	.extend({
+		allergy_list_revision: z.number().int().min(0),
+		allergy_read_token: nonblank(2048),
+		allergy_acknowledged: z.literal(true, 'Acknowledge the allergy information before prescribing.')
+	})
+	.refine(hasValidCourse, 'Check how long this medication should be given for.');
+export const PrescriptionDraftSchema = z.object({
+	medication_uid: z.uuid('Choose a medication from the catalogue.'),
+	dose_value,
+	dose_unit: z.string().min(1, 'Select the dose unit.'),
+	route: z.string().min(1, 'Select the route.'),
+	how_often: z.string().min(1, 'Choose how often it is given.'),
+	times: z.array(z.string()),
+	every_days: z.string(),
+	interval_hours: z.string(),
+	reason: z.string().max(200),
+	min_interval_hours: z.string(),
+	max_doses_24h: z.string(),
+	start: z.string(),
+	starts_at: z.string(),
+	until_stopped: z.boolean(),
+	duration_value: z.string(),
+	duration_unit: z.string(),
+	patient_instructions: nonblank(1000),
+	notes: z.string().max(2000),
+	allergy_acknowledged: z
+		.boolean()
+		.refine((v) => v, 'Acknowledge the allergy information before prescribing.')
 });

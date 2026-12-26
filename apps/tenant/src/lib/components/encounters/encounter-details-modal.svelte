@@ -72,6 +72,7 @@
 	const prescriptionContext = $derived<PrescriptionContext>({
 		...noteContext,
 		session: prescriptionSession(stores),
+		inpatient: record?.encounter_class === 'inpatient' || !!record?.part_of_encounter_uid,
 		mode: 'create'
 	});
 	const investigationContext = $derived<InvestigationModalContext>({
