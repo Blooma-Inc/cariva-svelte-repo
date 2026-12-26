@@ -44,6 +44,7 @@ type PrescriptionResult = import('zod').infer<
 	typeof import('$lib/validators/prescriptions').PrescriptionResultSchema
 >;
 
+type PrescriptionAction = 'cancel' | 'stop' | 'entered_in_error';
 type PrescriptionScope = DiagnosisScope;
 interface PrescriptionContext extends PrescriptionScope {
 	patientName: string;
@@ -51,7 +52,7 @@ interface PrescriptionContext extends PrescriptionScope {
 	timezone: string;
 	session: string;
 	inpatient: boolean;
-	mode: 'create' | 'cancel' | 'entered_in_error' | 'view';
+	mode: 'create' | PrescriptionAction | 'view';
 	item?: PrescriptionItem;
 }
 type PrescriptionPayload = import('zod').infer<
@@ -60,7 +61,7 @@ type PrescriptionPayload = import('zod').infer<
 type PrescriptionAttempt = { key: string } & (
 	| { operation: 'create'; payload: PrescriptionPayload }
 	| {
-			operation: 'cancel' | 'entered_in_error';
+			operation: PrescriptionAction;
 			item: PrescriptionItem;
 			payload: { expected_revision: number; reason: string; no_administrations_occurred?: true };
 	  }

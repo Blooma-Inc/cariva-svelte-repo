@@ -19,7 +19,11 @@
 		usePrescription,
 		usePrescribingContext
 	} from '$lib/hooks/prescriptions/use-prescriptions';
-	import { canAccessPrescriptions, canActOnPrescription } from '$lib/utils/prescriptions';
+	import {
+		canAccessPrescriptions,
+		canActOnPrescription,
+		prescriptionActions
+	} from '$lib/utils/prescriptions';
 	import { allergies } from '$lib/hooks/allergies/fetch-key-factory';
 	import { encounters } from '$lib/hooks/encounters/fetch-key-factory';
 	import { parseError } from '$lib/utils/errorHandler';
@@ -102,7 +106,7 @@
 	}
 	async function submit(attempt: PrescriptionAttempt | undefined = undefined) {
 		const result = await mutation.submit(attempt);
-		if (result || mutation.needsReload)
+		if (result || mutation.needsReload || mutation.doseGiven)
 			await client.invalidateQueries({ queryKey: prescriptions.all(context) });
 		if (mutation.needsReload)
 			await Promise.all([
@@ -111,6 +115,10 @@
 				}),
 				client.invalidateQueries({ queryKey: allergies.all(context) })
 			]);
+		if (mode === 'cancel' && mutation.doseGiven) {
+			mode = 'view';
+			dirty = false;
+		}
 		if (result) {
 			dirty = false;
 			await client.invalidateQueries({
@@ -122,15 +130,28 @@
 		if (locked || mode !== 'create') return;
 		await submit({ operation: 'create', key: crypto.randomUUID(), payload });
 	}
+	const available = $derived(
+		(['stop', 'cancel', 'entered_in_error'] as const).filter(
+			(action) =>
+				!!item &&
+				!(action === 'cancel' && mutation.doseGiven) &&
+				canActOnPrescription(stores, context, item, action)
+		)
+	);
+	function choose(action: PrescriptionAction) {
+		mode = action;
+		mutation.error = '';
+	}
 	async function correct(reason: string, confirmed: boolean) {
 		if (
 			locked ||
 			!item ||
-			(mode !== 'cancel' && mode !== 'entered_in_error') ||
+			mode === 'view' ||
+			mode === 'create' ||
 			!canActOnPrescription(stores, context, item, mode)
 		)
 			return;
-		if (mode === 'cancel' && !confirmed) return;
+		if (prescriptionActions[mode].confirm && !confirmed) return;
 		await submit({
 			operation: mode,
 			key: crypto.randomUUID(),
@@ -169,11 +190,9 @@
 			><SheetTitle
 				>{mode === 'create'
 					? 'Prescribe medication'
-					: mode === 'cancel'
-						? 'Cancel prescription'
-						: mode === 'entered_in_error'
-							? 'Mark prescription entered in error'
-							: 'Prescription details'}</SheetTitle
+					: mode === 'view'
+						? 'Prescription details'
+						: prescriptionActions[mode].label}</SheetTitle
 			><SheetDescription>{context.patientName} · {context.encounterNo}</SheetDescription
 			></SheetHeader
 		>
@@ -195,7 +214,9 @@
 						? 'Original request confirmed'
 						: mode === 'create'
 							? 'Prescription recorded'
-							: 'Prescription updated'}
+							: mode === 'stop'
+								? 'Prescription stopped'
+								: 'Prescription updated'}
 				</h3>
 				<Content item={mutation.saved.item} timezone={context.timezone} />
 				<p class="text-xs text-muted-foreground">
@@ -233,6 +254,9 @@
 					</div>{/if}
 				{#if mutation.error}<p role="alert" class="px-4 pt-4 text-sm text-destructive sm:px-6">
 						{mutation.error}
+						{#if mutation.doseGiven}{available.includes('stop')
+								? 'Stop it instead.'
+								: 'Ask a colleague who can stop prescriptions.'}{/if}
 					</p>{/if}
 				{#if mutation.needsReload}<div class="m-4 space-y-3 rounded-xl border p-4">
 						<p class="text-sm">
@@ -307,7 +331,20 @@
 						onDirty={(v) => (dirty = v)}
 					/>{/if}
 			{:else if item && mode === 'view'}<div class="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
-					<Content {item} timezone={context.timezone} />{#if read.error}<EmptyState
+					<Content {item} timezone={context.timezone} />
+					{#if available.length > 1}<section
+							class="mt-4 space-y-2 border-t pt-4 text-sm"
+							aria-labelledby="prescription-actions-heading"
+						>
+							<h3 id="prescription-actions-heading" class="font-semibold">Which action to use</h3>
+							<dl class="space-y-2">
+								{#each available as action (action)}<div>
+										<dt>{prescriptionActions[action].label}</dt>
+										<dd class="text-muted-foreground">{prescriptionActions[action].when}</dd>
+									</div>{/each}
+							</dl>
+						</section>{/if}
+					{#if read.error}<EmptyState
 							compact
 							kind="error"
 							title="Couldn’t refresh this order"
@@ -319,17 +356,13 @@
 				</div>
 				<div class="flex shrink-0 flex-wrap justify-end gap-2 border-t p-4 sm:p-6">
 					<Button variant="secondary" onclick={() => close()}>Close</Button
-					>{#if canActOnPrescription(stores, context, item, 'cancel')}<Button
-							variant="secondary"
+					>{#each available as action (action)}<Button
+							variant={action === 'cancel' ? 'secondary' : 'destructive'}
 							disabled={locked}
-							onclick={() => (mode = 'cancel')}>Cancel prescription</Button
-						>{/if}{#if canActOnPrescription(stores, context, item, 'entered_in_error')}<Button
-							variant="destructive"
-							disabled={locked}
-							onclick={() => (mode = 'entered_in_error')}>Mark entered in error</Button
-						>{/if}
+							onclick={() => choose(action)}>{prescriptionActions[action].label}</Button
+						>{/each}
 				</div>
-			{:else if item && (mode === 'cancel' || mode === 'entered_in_error')}<CorrectionForm
+			{:else if item && mode !== 'view' && mode !== 'create'}<CorrectionForm
 					{item}
 					{mode}
 					{locked}

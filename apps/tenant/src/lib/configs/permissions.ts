@@ -2,6 +2,7 @@ export const PERMISSIONS = {
 	PRESCRIPTIONS_READ: 'prescriptions.read',
 	PRESCRIPTIONS_CREATE: 'prescriptions.create',
 	PRESCRIPTIONS_CANCEL: 'prescriptions.cancel',
+	PRESCRIPTIONS_STOP: 'prescriptions.stop',
 	PRESCRIPTIONS_CORRECT: 'prescriptions.correct',
 	INVESTIGATIONS_REVIEW: 'investigations.review',
 	LABORATORY_PROCESS: 'laboratory.process',

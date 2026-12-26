@@ -180,6 +180,7 @@ beforeEach(() => {
 		PERMISSIONS.PRESCRIPTIONS_READ,
 		PERMISSIONS.PRESCRIPTIONS_CREATE,
 		PERMISSIONS.PRESCRIPTIONS_CANCEL,
+		PERMISSIONS.PRESCRIPTIONS_STOP,
 		PERMISSIONS.PRESCRIPTIONS_CORRECT
 	];
 });
@@ -320,10 +321,15 @@ it.each([
 	).not.toThrow();
 });
 
-it.each(['cancel', 'entered_in_error'] as const)(
+const outcomes = {
+	cancel: ['cancel', 'cancelled'],
+	stop: ['stop', 'stopped'],
+	entered_in_error: ['entered-in-error', 'entered-in-error']
+} as const;
+it.each(['cancel', 'stop', 'entered_in_error'] as const)(
 	'sends reasoned %s without requiring an open encounter on the client',
 	async (operation) => {
-		const before = item();
+		const before = item({ allowed_actions: ['cancel', 'stop', 'entered_in_error'] });
 		const reason = 'Order was recorded against the wrong visit';
 		const key = crypto.randomUUID();
 		vi.mocked(server.post).mockResolvedValueOnce({
@@ -331,7 +337,7 @@ it.each(['cancel', 'entered_in_error'] as const)(
 				data: {
 					item: item({
 						revision: 2,
-						status: operation === 'cancel' ? 'cancelled' : 'entered-in-error',
+						status: outcomes[operation][1],
 						status_reason: reason,
 						status_changed_by_uid: state.actor,
 						no_administrations_confirmed: operation === 'cancel' ? true : null
@@ -357,8 +363,16 @@ it.each(['cancel', 'entered_in_error'] as const)(
 			)
 		).resolves.toMatchObject({ item: { revision: 2 } });
 		expect(vi.mocked(server.post).mock.calls[0][0]).toBe(
-			`${prescriptions.read(scope, 'list').path}/${before.uid}/${operation === 'cancel' ? 'cancel' : 'entered-in-error'}`
+			`${prescriptions.read(scope, 'list').path}/${before.uid}/${outcomes[operation][0]}`
 		);
+		expect(vi.mocked(server.post).mock.calls[0][1]).toEqual({
+			expected_revision: 1,
+			reason,
+			...(operation === 'cancel' ? { no_administrations_occurred: true } : {})
+		});
+		expect(vi.mocked(server.post).mock.calls[0][2]).toEqual({
+			headers: { 'Idempotency-Key': key }
+		});
 	}
 );
 it('rejects a receipt with a different prescribed dose', async () => {
@@ -576,6 +590,38 @@ it('keeps the server message for other refusals', () => {
 		response: { status: 400, data: { code: 'OTHER', message: 'Raw server text' } }
 	});
 	expect(prescriptionError(error)).toBe('Raw server text');
+});
+it('needs the stop permission and the server action to stop', async () => {
+	const active = item({ allowed_actions: ['stop'] });
+	const stop = () =>
+		mutatePrescription(
+			scope,
+			{
+				operation: 'stop',
+				key: crypto.randomUUID(),
+				item: active,
+				payload: { expected_revision: 1, reason: 'Rash after the second dose' }
+			},
+			prescriptionSession(stores)
+		);
+	expect(canActOnPrescription(stores, scope, active, 'stop')).toBe(true);
+	expect(canActOnPrescription(stores, scope, item(), 'stop')).toBe(false);
+	vi.mocked(server.post).mockResolvedValueOnce({
+		data: {
+			data: { item: item({ revision: 2, status: 'cancelled', status_changed_by_uid: state.actor }) }
+		}
+	});
+	await expect(stop()).rejects.toThrow('receipt could not be verified');
+	vi.mocked(server.post).mockClear();
+	state.permissions = state.permissions.filter((p) => p !== PERMISSIONS.PRESCRIPTIONS_STOP);
+	expect(canActOnPrescription(stores, scope, active, 'stop')).toBe(false);
+	await expect(stop()).rejects.toThrow('access or session changed');
+	expect(server.post).not.toHaveBeenCalled();
+});
+it('changes the cache scope when a stop override changes', () => {
+	const before = prescriptionSession(stores);
+	state.permissions = state.permissions.filter((p) => p !== PERMISSIONS.PRESCRIPTIONS_STOP);
+	expect(prescriptionSession(stores)).not.toBe(before);
 });
 it('never offers cancel or correction on a stopped order', () => {
 	const stopped = ward({ status: 'stopped' });

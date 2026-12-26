@@ -176,7 +176,7 @@ it('blocks acknowledgement when the full allergy collection cannot load', async 
 const combobox = () => page.getByRole('combobox', { name: 'Medication', exact: true });
 async function pick(trigger: RegExp, option: string | RegExp) {
 	await page.getByRole('button', { name: trigger }).click();
-	await page.getByRole('option', { name: option }).click();
+	await page.getByRole('option', { name: option, exact: true }).click();
 }
 async function fillOrder(howOften = 'BD · Twice a day') {
 	catalogue = { items: [product({}), injection], ready: true };

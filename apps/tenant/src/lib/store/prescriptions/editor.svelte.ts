@@ -3,7 +3,9 @@ import type { RootStore } from '$lib/store/index.svelte';
 import { mutatePrescription } from '$lib/requests/prescriptions';
 import {
 	canAccessPrescriptions,
+	doseGivenCode,
 	prescriptionError,
+	prescriptionErrorCode,
 	prescriptionSession
 } from '$lib/utils/prescriptions';
 export default class PrescriptionEditorStore {
@@ -11,6 +13,7 @@ export default class PrescriptionEditorStore {
 	error = $state('');
 	pending = $state<PrescriptionAttempt | null>(null);
 	needsReload = $state(false);
+	doseGiven = $state(false);
 	saved = $state<PrescriptionResult | null>(null);
 	constructor(
 		private root: RootStore,
@@ -45,7 +48,9 @@ export default class PrescriptionEditorStore {
 				const status = isAxiosError(error) ? error.response?.status : undefined;
 				if (status && status >= 400 && status < 500 && ![408, 429].includes(status)) {
 					this.pending = null;
-					this.needsReload = [403, 404, 409].includes(status);
+					this.doseGiven =
+						request.operation === 'cancel' && prescriptionErrorCode(error) === doseGivenCode;
+					this.needsReload = !this.doseGiven && [403, 404, 409].includes(status);
 				}
 			}
 			return null;
@@ -59,5 +64,6 @@ export default class PrescriptionEditorStore {
 		this.pending = null;
 		this.error = '';
 		this.needsReload = false;
+		this.doseGiven = false;
 	}
 }

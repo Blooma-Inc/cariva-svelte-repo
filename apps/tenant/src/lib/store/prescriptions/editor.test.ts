@@ -8,13 +8,15 @@ vi.mock('$lib/requests/prescriptions', () => ({ mutatePrescription: vi.fn() }));
 vi.mock('$lib/utils/prescriptions', () => ({
 	prescriptionSession: () => access.session,
 	canAccessPrescriptions: () => access.allowed,
+	doseGivenCode: 'PRESCRIPTION_HAS_ADMINISTRATIONS',
+	prescriptionErrorCode: (error: AxiosError<{ code?: string }>) => error.response?.data.code ?? '',
 	prescriptionError: (error: AxiosError<{ message: string }>) =>
 		error.response?.data.message ?? error.message
 }));
 const context = { session: 'session-a', mode: 'create' } as PrescriptionContext;
 const receipt = { item: { uid: 'order-a' }, replayed: true } as PrescriptionResult;
 const store = () => new PrescriptionEditorStore({} as RootStore, context);
-const attempt = (operation: 'create' | 'cancel' | 'entered_in_error'): PrescriptionAttempt =>
+const attempt = (operation: 'create' | PrescriptionAction): PrescriptionAttempt =>
 	operation === 'create'
 		? {
 				operation,
@@ -39,7 +41,7 @@ beforeEach(() => {
 	vi.resetAllMocks();
 	Object.assign(access, { allowed: true, session: 'session-a' });
 });
-it.each(['create', 'cancel', 'entered_in_error'] as const)(
+it.each(['create', 'cancel', 'stop', 'entered_in_error'] as const)(
 	'retries uncertain %s with its exact original key and payload',
 	async (operation) => {
 		const editor = store();
@@ -71,6 +73,22 @@ it('requires renewed review after an allergy/revision conflict', async () => {
 	expect(editor.pending).toBeNull();
 	await editor.submit(attempt('create'));
 	expect(mutatePrescription).toHaveBeenCalledTimes(1);
+});
+it.each([
+	['cancel', true, false],
+	['stop', false, true]
+] as const)('treats a given dose during %s as its own case', async (operation, given, reload) => {
+	const editor = store();
+	vi.mocked(mutatePrescription).mockRejectedValue(
+		new AxiosError('Conflict', '409', undefined, undefined, {
+			status: 409,
+			data: { code: 'PRESCRIPTION_HAS_ADMINISTRATIONS', message: 'Doses were given.' }
+		} as never)
+	);
+	await editor.submit(attempt(operation));
+	expect(editor.doseGiven).toBe(given);
+	expect(editor.needsReload).toBe(reload);
+	expect(editor.pending).toBeNull();
 });
 it('discards late receipts after an access/session change', async () => {
 	const editor = store();

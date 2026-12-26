@@ -10,6 +10,7 @@ const grants = {
 	read: PERMISSIONS.PRESCRIPTIONS_READ,
 	create: PERMISSIONS.PRESCRIPTIONS_CREATE,
 	cancel: PERMISSIONS.PRESCRIPTIONS_CANCEL,
+	stop: PERMISSIONS.PRESCRIPTIONS_STOP,
 	entered_in_error: PERMISSIONS.PRESCRIPTIONS_CORRECT
 };
 export function prescriptionSession(root: Context) {
@@ -58,7 +59,7 @@ export function canActOnPrescription(
 	root: Context,
 	scope: PrescriptionScope,
 	item: PrescriptionItem,
-	action: 'cancel' | 'entered_in_error'
+	action: PrescriptionAction
 ) {
 	return (
 		canAccessPrescriptions(root, scope, action) &&
@@ -67,6 +68,32 @@ export function canActOnPrescription(
 		item.allowed_actions.includes(action)
 	);
 }
+export const prescriptionActions: Record<
+	PrescriptionAction,
+	{ label: string; when: string; detail: string; reason: string; confirm?: string }
+> = {
+	stop: {
+		label: 'Stop prescription',
+		when: 'The patient has started it and should not continue.',
+		detail:
+			'No more doses will be due once this is saved. It does not prove that the patient stopped taking it.',
+		reason: 'Reason for stopping',
+		confirm: 'I confirm that this medication should stop now.'
+	},
+	cancel: {
+		label: 'Cancel prescription',
+		when: 'No dose was given.',
+		detail: 'If a dose was given, or you are not sure, stop the prescription instead.',
+		reason: 'Reason for cancellation',
+		confirm: 'I confirm that no administrations of this prescription have occurred.'
+	},
+	entered_in_error: {
+		label: 'Mark entered in error',
+		when: 'The order was a mistake.',
+		detail: 'This marks the order as invalid. Any doses already recorded stay visible.',
+		reason: 'Reason for correction'
+	}
+};
 export function prescriptionLabel(code: string) {
 	return snakeCaseToSentenceCase(code.replaceAll('-', '_'));
 }
@@ -91,13 +118,17 @@ export function medicationName(item: PrescriptionCatalogueItem) {
 		? `${item.matched_alias} (${generic.toLowerCase()})${item.display.slice(generic.length)}`
 		: `${item.matched_alias} (${item.display})`;
 }
+export const doseGivenCode = 'PRESCRIPTION_HAS_ADMINISTRATIONS';
 const refusals: Record<string, string> = {
+	[doseGivenCode]: 'A dose has already been given, so this prescription was not cancelled.',
 	INVALID_MEDICATION_REGIMEN:
 		'The dose, route or schedule was not accepted for this medication. Go back, check them and save again.',
 	BRANCH_TIMEZONE_REQUIRED:
 		'This branch has no valid time zone, so dose times cannot be worked out. Ask an administrator to set the branch time zone, then save again.'
 };
+export function prescriptionErrorCode(error: unknown): string {
+	return (isAxiosError(error) && error.response?.data?.code) || '';
+}
 export function prescriptionError(error: unknown) {
-	const code = isAxiosError(error) ? error.response?.data?.code : undefined;
-	return refusals[code] ?? parseError(error);
+	return refusals[prescriptionErrorCode(error)] ?? parseError(error);
 }

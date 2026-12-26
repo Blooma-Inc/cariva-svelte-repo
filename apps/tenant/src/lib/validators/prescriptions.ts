@@ -118,6 +118,9 @@ export const CancelPrescriptionSchema = PrescriptionReasonSchema.extend({
 	expected_revision: z.number().int().min(1),
 	no_administrations_occurred: z.literal(true, 'Confirm that no administrations have occurred.')
 });
+export const StopPrescriptionSchema = PrescriptionReasonSchema.extend({
+	expected_revision: z.number().int().min(1)
+});
 export const CorrectPrescriptionSchema = PrescriptionReasonSchema.extend({
 	expected_revision: z.number().int().min(1)
 });

@@ -13,9 +13,19 @@ import {
 	PrescribeSchema,
 	CancelPrescriptionSchema,
 	CorrectPrescriptionSchema,
+	StopPrescriptionSchema,
 	PrescriptionResultSchema
 } from '$lib/validators/prescriptions';
 import server from './index';
+const actions = {
+	cancel: { path: 'cancel', status: 'cancelled', schema: CancelPrescriptionSchema },
+	stop: { path: 'stop', status: 'stopped', schema: StopPrescriptionSchema },
+	entered_in_error: {
+		path: 'entered-in-error',
+		status: 'entered-in-error',
+		schema: CorrectPrescriptionSchema
+	}
+};
 function normalizedDose(value: string) {
 	return value
 		.replace(/^0+(?=\d)/, '')
@@ -38,14 +48,12 @@ export async function mutatePrescription(
 	const payload =
 		attempt.operation === 'create'
 			? PrescribeSchema.parse(attempt.payload)
-			: attempt.operation === 'cancel'
-				? CancelPrescriptionSchema.parse(attempt.payload)
-				: CorrectPrescriptionSchema.parse(attempt.payload);
+			: actions[attempt.operation].schema.parse(attempt.payload);
 	const base = prescriptions.read(context, 'list').path;
 	const path =
 		attempt.operation === 'create'
 			? base
-			: `${base}/${attempt.item.uid}/${attempt.operation === 'cancel' ? 'cancel' : 'entered-in-error'}`;
+			: `${base}/${attempt.item.uid}/${actions[attempt.operation].path}`;
 	const result = PrescriptionResultSchema.parse(
 		(
 			await server.post<CarivaServerResp<PrescriptionResult>>(path, payload, {
@@ -75,7 +83,7 @@ export async function mutatePrescription(
 				item.status_changed_by_uid !== noteActor(stores) ||
 				item.status_reason !== attempt.payload.reason.trim() ||
 				(attempt.operation === 'cancel' && !item.no_administrations_confirmed) ||
-				item.status !== (attempt.operation === 'cancel' ? 'cancelled' : 'entered-in-error'))
+				item.status !== actions[attempt.operation].status)
 	)
 		throw new Error(
 			'The prescription receipt could not be verified. Retry the same request before recording another order.'
