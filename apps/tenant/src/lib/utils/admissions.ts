@@ -2,6 +2,7 @@ import { isAxiosError } from 'axios';
 import type { RootStore } from '$lib/store/index.svelte';
 import { PERMISSIONS } from '$lib/configs/permissions';
 import { encounterBranch } from './encounter-workspace';
+import { bedName } from './beds';
 import { snakeCaseToSentenceCase } from './strings';
 import { parseError } from './errorHandler';
 
@@ -9,11 +10,21 @@ type Context = Pick<RootStore, 'AppStore' | 'AuthStore' | 'PermissionStore'>;
 const grants = {
 	read: PERMISSIONS.ADMISSIONS_READ,
 	admit: PERMISSIONS.ADMISSIONS_CREATE,
-	discharge: PERMISSIONS.DISCHARGE_CREATE
+	discharge: PERMISSIONS.DISCHARGE_CREATE,
+	bed: PERMISSIONS.BEDS_MANAGE,
+	release: PERMISSIONS.BEDS_MANAGE
+};
+export type AdmissionOperation = keyof typeof grants;
+const actionOperations: Record<AdmissionAction, AdmissionOperation> = {
+	assign_bed: 'bed',
+	transfer_bed: 'bed',
+	release_bed: 'release',
+	discharge: 'discharge'
 };
 const sessionGrants = [
 	...Object.values(grants),
-	PERMISSIONS.BEDS_MANAGE,
+	PERMISSIONS.BRANCHES_MANAGE,
+	PERMISSIONS.WARDS_READ,
 	PERMISSIONS.BEDS_READ,
 	PERMISSIONS.ENCOUNTERS_READ,
 	PERMISSIONS.ENCOUNTERS_UPDATE,
@@ -52,14 +63,15 @@ export function admissionSession(root: Context) {
 export function canAccessAdmissions(
 	root: Context,
 	scope: AdmissionScope,
-	operation: keyof typeof grants = 'read'
+	operation: AdmissionOperation = 'read'
 ) {
 	return Boolean(
 		admissionSession(root) &&
 		scope.tenantUid &&
 		scope.tenantUid === root.AppStore.currentTenant.uid &&
 		scope.branchUid &&
-		encounterBranch(root)?.branch_uid === scope.branchUid &&
+		(encounterBranch(root)?.branch_uid === scope.branchUid ||
+			root.PermissionStore.can(PERMISSIONS.BRANCHES_MANAGE)) &&
 		root.PermissionStore.can(grants[operation])
 	);
 }
@@ -76,7 +88,7 @@ export function canActOnAdmission(
 ) {
 	return (
 		canAccessAdmissions(root, scope) &&
-		canAccessAdmissions(root, scope, action) &&
+		canAccessAdmissions(root, scope, actionOperations[action]) &&
 		matchesAdmission(item, scope) &&
 		item.status === 'admitted' &&
 		item.allowed_actions.includes(action)
@@ -92,7 +104,16 @@ export function admissionPatient(item: AdmissionItem) {
 }
 
 export function admissionBed(item: AdmissionItem) {
-	return item.current_bed ? `${item.current_bed.ward_name} · ${item.current_bed.bed_label}` : '';
+	return item.current_bed
+		? `${item.current_bed.ward_name} · ${bedName(item.current_bed.bed_label)}`
+		: '';
+}
+
+export function canPlacePatient(root: Context, scope: AdmissionScope, item: AdmissionItem) {
+	return (
+		canActOnAdmission(root, scope, item, item.current_bed ? 'transfer_bed' : 'assign_bed') &&
+		root.PermissionStore.canAll([PERMISSIONS.WARDS_READ, PERMISSIONS.BEDS_READ])
+	);
 }
 
 export function admissionAttending(item: AdmissionItem) {
@@ -122,6 +143,7 @@ const refusals: Record<string, string> = {
 		'Nothing was saved. That bed was just taken. The bed list is up to date. Choose another bed, or admit without one.',
 	BED_GENDER_POLICY:
 		'Nothing was saved. The ward’s gender rule does not match this patient, so the bed was removed from this form. Admit the patient without a bed, then assign the bed with a reason.',
+	BED_ASSIGNMENT_CHANGED: 'Nothing was saved. The patient’s bed changed.',
 	ENCOUNTER_HAS_NOTE_DRAFTS: 'Nothing was saved. A note draft must be finished first.',
 	ADMISSION_NOT_ACTIVE: 'This hospital stay has already ended.',
 	IDEMPOTENCY_KEY_REUSED:
@@ -133,6 +155,7 @@ const editable = new Set([
 	'BED_UNAVAILABLE',
 	'BED_OCCUPIED',
 	'BED_GENDER_POLICY',
+	'BED_ASSIGNMENT_CHANGED',
 	'ENCOUNTER_HAS_NOTE_DRAFTS'
 ]);
 

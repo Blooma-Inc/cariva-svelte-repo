@@ -6,6 +6,7 @@
 	import { Card } from '@cariva/ui/components/ui/card/index.js';
 	import { encounterDate } from '$lib/utils/encounter-workspace';
 	import { admissionAttending, admissionPatient, dischargeOutcome } from '$lib/utils/admissions';
+	import AdmissionAssign from './admission-assign.svelte';
 	import AdmissionBed from './admission-bed.svelte';
 	import AdmissionMenu from './admission-menu.svelte';
 	import AdmissionPatient from './admission-patient.svelte';
@@ -38,13 +39,14 @@
 				)} · {dischargeOutcome(item.discharge_disposition)}</span
 			>{/if}
 	</div>
-	{#if onOpen}<div class="flex gap-2">
-			<Button
+	<div class="flex gap-2 empty:hidden">
+		<AdmissionAssign {item} {timezone} size="lg" class="flex-1" />
+		{#if onOpen}<Button
 				size="lg"
 				variant="outline"
 				class="flex-1"
 				aria-label={`Open stay for ${admissionPatient(item)}`}
 				onclick={() => onOpen(item)}>Open stay</Button
-			>
-		</div>{/if}
+			>{/if}
+	</div>
 </Card>

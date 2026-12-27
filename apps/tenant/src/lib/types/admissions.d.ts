@@ -7,7 +7,7 @@ type DischargeOutcome =
 	| 'against_medical_advice'
 	| 'absconded'
 	| 'deceased';
-type AdmissionAction = 'discharge';
+type AdmissionAction = 'assign_bed' | 'transfer_bed' | 'release_bed' | 'discharge';
 
 interface AdmissionScope {
 	tenantUid: string;
@@ -66,6 +66,17 @@ interface DischargeAdmissionPayload {
 	discharge_disposition: DischargeOutcome;
 }
 
+interface AssignBedPayload {
+	bed_uid: string;
+	expected_assignment_uid: string | null;
+	policy_override_reason?: string;
+}
+
+interface ReleaseBedPayload {
+	expected_assignment_uid: string;
+	reason: string;
+}
+
 interface AdmitContext extends AdmissionScope {
 	patientUid: string;
 	patientName: string;
@@ -82,6 +93,16 @@ interface DischargeContext extends AdmissionScope {
 	fromStay?: boolean;
 }
 
+type BedContext = AdmissionScope & {
+	timezone: string;
+	session: string;
+} & (
+		| { mode: 'view' | 'assign'; bed: BedItem; branchName: string }
+		| { mode: 'place'; item: AdmissionItem }
+	);
+
 type AdmissionAttempt =
 	| { operation: 'admit'; key: string; payload: CreateAdmissionPayload }
-	| { operation: 'discharge'; item: AdmissionItem; payload: DischargeAdmissionPayload };
+	| { operation: 'discharge'; item: AdmissionItem; payload: DischargeAdmissionPayload }
+	| { operation: 'bed'; key: string; item: AdmissionItem; payload: AssignBedPayload }
+	| { operation: 'release'; key: string; item: AdmissionItem; payload: ReleaseBedPayload };

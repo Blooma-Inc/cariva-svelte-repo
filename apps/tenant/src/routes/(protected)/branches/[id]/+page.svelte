@@ -85,7 +85,11 @@
 			</TabsContent>
 			<TabsContent value="wards_and_beds">
 				{#if tabValue === 'wards_and_beds'}
-					<WardsAndBeds branchUid={branch_uid()} branchName={branchQuery.data.branch.name} />
+					<WardsAndBeds
+						branchUid={branch_uid()}
+						branchName={branchQuery.data.branch.name}
+						timezone={branchQuery.data.branch.timezone}
+					/>
 				{/if}
 			</TabsContent>
 			<TabsContent value="staff">

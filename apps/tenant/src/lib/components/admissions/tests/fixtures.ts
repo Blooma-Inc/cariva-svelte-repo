@@ -16,7 +16,8 @@ export const ids = {
 export const access = { permissions: new Set<string>(), assigned: true };
 export const modals = {
 	admitModal: null as AdmitContext | null,
-	dischargeModal: null as DischargeContext | null
+	dischargeModal: null as DischargeContext | null,
+	bedModal: null as BedContext | null
 };
 const token = [
 	{ alg: 'none' },
@@ -27,12 +28,15 @@ const token = [
 export const stores = {
 	AppStore: {
 		currentTenant: { uid: ids.tenant },
-		isOpen: { ADMIT_MODAL: true, DISCHARGE_MODAL: true },
+		isOpen: { ADMIT_MODAL: true, DISCHARGE_MODAL: true, BED_MODAL: true },
 		get admitModal() {
 			return modals.admitModal;
 		},
 		get dischargeModal() {
 			return modals.dischargeModal;
+		},
+		get bedModal() {
+			return modals.bedModal;
 		},
 		toggleModals: vi.fn()
 	},

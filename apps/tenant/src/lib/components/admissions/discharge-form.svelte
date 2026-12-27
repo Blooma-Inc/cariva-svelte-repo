@@ -6,6 +6,7 @@
 	import { CheckField } from '@cariva/ui/components/form-inputs/check-field/index.js';
 	import { Button } from '@cariva/ui/components/ui/button/index.js';
 	import { admissionPatient, dischargeOutcomes } from '$lib/utils/admissions';
+	import { bedName } from '$lib/utils/beds';
 	import { DischargeFormSchema, needsOutcomeCheck } from '$lib/validators/admissions';
 	import type AdmissionEditorStore from '$lib/store/admissions/editor.svelte';
 	import NoteDraftsAlert from './note-drafts-alert.svelte';
@@ -86,7 +87,7 @@
 			</div>{/if}
 		<p class="text-muted-foreground">
 			This ends the hospital stay{item.current_bed
-				? ` and frees ${item.current_bed.bed_label} for cleaning`
+				? ` and frees ${bedName(item.current_bed.bed_label)} for cleaning`
 				: ''}. It cannot be undone here.
 		</p>
 		{#if $data.outcome && needsOutcomeCheck($data.outcome)}<div

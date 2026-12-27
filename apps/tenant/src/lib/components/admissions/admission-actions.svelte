@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Button } from '@cariva/ui/components/ui/button/index.js';
 	import { admissionPatient } from '$lib/utils/admissions';
+	import AdmissionAssign from './admission-assign.svelte';
 	import AdmissionMenu from './admission-menu.svelte';
 	let {
 		item,
@@ -10,6 +11,7 @@
 </script>
 
 <div class="flex justify-end gap-2">
+	<AdmissionAssign {item} {timezone} />
 	{#if onOpen}<Button
 			size="sm"
 			variant="outline"

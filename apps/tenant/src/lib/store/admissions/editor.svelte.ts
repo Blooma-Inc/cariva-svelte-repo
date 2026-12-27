@@ -5,7 +5,8 @@ import {
 	admissionErrorCode,
 	admissionErrorKind,
 	admissionSession,
-	canAccessAdmissions
+	canAccessAdmissions,
+	type AdmissionOperation
 } from '$lib/utils/admissions';
 
 export default class AdmissionEditorStore {
@@ -17,7 +18,7 @@ export default class AdmissionEditorStore {
 	constructor(
 		private root: RootStore,
 		private context: AdmissionScope & { session: string },
-		private operation: AdmissionAttempt['operation']
+		private operation: AdmissionOperation
 	) {}
 	get allowed() {
 		return (

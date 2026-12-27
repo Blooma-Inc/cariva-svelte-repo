@@ -2,6 +2,7 @@
 	interface WardsAndBedsProps {
 		branchUid: string;
 		branchName: string;
+		timezone: string;
 	}
 </script>
 
@@ -23,7 +24,7 @@
 	import BedCounts from '$lib/components/facility/bed-counts.svelte';
 	import WardCard from '$lib/components/facility/ward-card.svelte';
 
-	let { branchUid, branchName }: WardsAndBedsProps = $props();
+	let { branchUid, branchName, timezone }: WardsAndBedsProps = $props();
 	const { PermissionStore, AppStore } = stores;
 	const canRead = $derived(PermissionStore.canAll([PERMISSIONS.WARDS_READ, PERMISSIONS.BEDS_READ]));
 	const query = useFetchFacilityOverview(
@@ -87,6 +88,8 @@
 					<WardCard
 						{ward}
 						{branchUid}
+						{branchName}
+						{timezone}
 						onEdit={PermissionStore.can(PERMISSIONS.WARDS_UPDATE)
 							? () => openWardForm(ward)
 							: undefined}

@@ -31,7 +31,11 @@
 {:else if isTenantAdmin}
 	<TenantWardsWorkspace />
 {:else if assignment}
-	<WardsAndBeds branchUid={assignment.branch_uid} branchName={assignment.branch.name} />
+	<WardsAndBeds
+		branchUid={assignment.branch_uid}
+		branchName={assignment.branch.name}
+		timezone={assignment.branch.timezone}
+	/>
 {:else}
 	<EmptyData
 		title="No branch assigned"

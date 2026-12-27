@@ -10,6 +10,7 @@ import {
 	admissionSession,
 	canAccessAdmissions,
 	canActOnAdmission,
+	canPlacePatient,
 	dischargeOutcome
 } from './admissions';
 
@@ -28,7 +29,10 @@ const root = (branch = 'branch-a') =>
 				]
 			}
 		},
-		PermissionStore: { can: (permission: string) => permissions.includes(permission) }
+		PermissionStore: {
+			can: (permission: string) => permissions.includes(permission),
+			canAll: (list: string[]) => list.every((permission) => permissions.includes(permission))
+		}
 	}) as unknown as RootStore;
 const scope = { tenantUid: 'tenant-a', branchUid: 'branch-a' };
 const item = {
@@ -71,6 +75,32 @@ it('offers discharge only when the permission and the server both allow it', () 
 	permissions = [PERMISSIONS.ADMISSIONS_READ];
 	expect(canActOnAdmission(root(), scope, item, 'discharge')).toBe(false);
 });
+it('reads another branch only with branches.manage', () => {
+	const other = { ...scope, branchUid: 'branch-b' };
+	expect(canAccessAdmissions(root(), other)).toBe(false);
+	permissions = [...permissions, PERMISSIONS.BRANCHES_MANAGE];
+	expect(canAccessAdmissions(root(), other)).toBe(true);
+});
+it.each([
+	PERMISSIONS.BEDS_MANAGE,
+	PERMISSIONS.ADMISSIONS_READ,
+	PERMISSIONS.WARDS_READ,
+	PERMISSIONS.BEDS_READ
+])('does not offer a bed when %s is blocked', (blocked) => {
+	const waiting = { ...item, current_bed: null, allowed_actions: ['assign_bed'] };
+	permissions = [
+		PERMISSIONS.BEDS_MANAGE,
+		PERMISSIONS.ADMISSIONS_READ,
+		PERMISSIONS.WARDS_READ,
+		PERMISSIONS.BEDS_READ
+	];
+	expect(canPlacePatient(root(), scope, waiting)).toBe(true);
+	expect(canPlacePatient(root(), scope, { ...waiting, allowed_actions: ['discharge'] })).toBe(
+		false
+	);
+	permissions = permissions.filter((permission) => permission !== blocked);
+	expect(canPlacePatient(root(), scope, waiting)).toBe(false);
+});
 it('starts a new session key when a permission changes', () => {
 	const before = admissionSession(root());
 	permissions = [...permissions, PERMISSIONS.BEDS_MANAGE];
@@ -79,6 +109,8 @@ it('starts a new session key when a permission changes', () => {
 it.each([
 	[refusal(409, 'ENCOUNTER_HAS_NOTE_DRAFTS'), 'editable'],
 	[refusal(409, 'BED_OCCUPIED'), 'editable'],
+	[refusal(409, 'BED_ASSIGNMENT_CHANGED'), 'editable'],
+	[refusal(409, 'ADMISSION_NOT_ACTIVE'), 'stale'],
 	[refusal(409, 'RESOURCE_EXISTS'), 'editable'],
 	[refusal(422), 'editable'],
 	[refusal(409, 'IDEMPOTENCY_KEY_REUSED'), 'stale'],

@@ -3,7 +3,7 @@ import server from '$lib/requests';
 import { patients } from '$lib/hooks/patients/fetch-key-factory';
 import { admissions } from './fetch-key-factory';
 import { refreshAdmissionViews } from './refresh-admission-views';
-import { useAdmissions } from './use-admissions';
+import { useAdmissions, useBedOccupant } from './use-admissions';
 
 const state = vi.hoisted(() => ({ allowed: true, session: 'session-a', options: null as unknown }));
 vi.mock('$app/environment', () => ({ browser: true }));
@@ -105,4 +105,42 @@ it('refreshes admissions, the patient overview, visits, wards and beds together'
 	expect(
 		patients.overview('tenant-a', 'branch-a', 'patient-a', 'admissions').keys().slice(0, 3)
 	).toEqual(keys[0]);
+});
+it('finds who is in a bed across pages and says when nobody is', async () => {
+	const place = (bed_uid: string) => ({
+		assignment_uid: row.uid,
+		bed_uid,
+		bed_label: 'Bed 4',
+		ward_uid: row.uid,
+		ward_name: 'Male ward',
+		assigned_at: '2026-12-26T10:30:00Z'
+	});
+	const bed = '8186b124-f8f4-41df-90c8-000000000008';
+	useBedOccupant(
+		() => scope,
+		() => ({ uid: bed, ward_uid: 'ward-a' }),
+		() => true
+	);
+	const query = state.options as unknown as {
+		queryFn: (ctx: { signal: AbortSignal }) => Promise<AdmissionItem | null>;
+	};
+	vi.mocked(server.get)
+		.mockResolvedValueOnce({
+			data: { data: [{ ...row, current_bed: place(row.uid) }], meta: { total: 2 } }
+		})
+		.mockResolvedValueOnce({
+			data: {
+				data: [{ ...row, encounter_no: 'ENC-2', current_bed: place(bed) }],
+				meta: { total: 2 }
+			}
+		});
+	await expect(query.queryFn(ctx())).resolves.toMatchObject({ encounter_no: 'ENC-2' });
+	expect(server.get).toHaveBeenLastCalledWith(
+		'/admissions/branch/branch-a',
+		expect.objectContaining({
+			params: { status: 'admitted', ward_uid: 'ward-a', limit: 100, offset: 1 }
+		})
+	);
+	reply([]);
+	await expect(query.queryFn(ctx())).resolves.toBeNull();
 });

@@ -64,6 +64,46 @@ export const DischargeAdmissionSchema = z.strictObject({
 	discharge_disposition: DischargeOutcomeSchema
 });
 
+export const AssignBedSchema = z.strictObject({
+	bed_uid: z.uuid(),
+	expected_assignment_uid: z.uuid().nullable(),
+	policy_override_reason: z.string().trim().min(1).max(1000).optional()
+});
+
+export const ReleaseBedSchema = z.strictObject({
+	expected_assignment_uid: z.uuid(),
+	reason: z.string().trim().min(1).max(1000)
+});
+
+const overrideFields = {
+	conflict: z.boolean(),
+	reason: z.string().trim().max(1000, 'Use 1,000 characters or fewer.')
+};
+const overrideReason = {
+	path: ['reason'],
+	message: 'Enter a reason for using this ward.'
+};
+
+export const AssignPatientFormSchema = z
+	.object({ search: z.string(), admission: z.uuid('Choose a patient.'), ...overrideFields })
+	.refine((value) => !value.conflict || !!value.reason, overrideReason);
+
+export const PlacePatientFormSchema = z
+	.object({
+		ward: z.uuid('Choose a ward.'),
+		bed: z.uuid('Choose a bed.'),
+		...overrideFields
+	})
+	.refine((value) => !value.conflict || !!value.reason, overrideReason);
+
+export const ReleaseFormSchema = z.object({
+	reason: z
+		.string()
+		.trim()
+		.min(1, 'Enter the reason for release.')
+		.max(1000, 'Use 1,000 characters or fewer.')
+});
+
 export const AdmitFormSchema = z.object({
 	source: AdmissionSourceSchema.or(z.literal('')).refine(Boolean, {
 		message: 'Choose where the patient came from.'

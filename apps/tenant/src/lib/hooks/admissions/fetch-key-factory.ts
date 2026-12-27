@@ -14,6 +14,6 @@ export const admissions = {
 	mutation(scope: AdmissionScope, operation: AdmissionAttempt['operation'], uid = '') {
 		return operation === 'admit'
 			? admissions.read(scope, 'list').path
-			: `${admissions.read(scope, 'detail', {}, uid).path}/${operation}`;
+			: `${admissions.read(scope, 'detail', {}, uid).path}/${operation === 'release' ? 'bed/release' : operation}`;
 	}
 };

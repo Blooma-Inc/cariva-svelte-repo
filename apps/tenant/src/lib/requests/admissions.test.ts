@@ -135,3 +135,65 @@ it.each([{ discharged_by_uid: 'actor-b' }, { discharge_disposition: 'deceased' }
 		expect(server.post).not.toHaveBeenCalled();
 	}
 );
+
+const placed = {
+	...item,
+	current_bed: {
+		assignment_uid: uid(30),
+		bed_uid: uid(8),
+		bed_label: 'Bed 4',
+		ward_uid: uid(7),
+		ward_name: 'Male ward',
+		assigned_at: '2026-12-26T10:30:00Z'
+	}
+};
+const bed = {
+	operation: 'bed' as const,
+	key: uid(98),
+	item,
+	payload: { bed_uid: uid(8), expected_assignment_uid: null }
+};
+const release = {
+	operation: 'release' as const,
+	key: uid(97),
+	item: placed,
+	payload: { expected_assignment_uid: uid(30), reason: 'Wrong bed chosen' }
+};
+it('assigns a bed with the expected assignment and the attempt key', async () => {
+	vi.mocked(server.post).mockResolvedValue(reply(placed));
+	await expect(mutateAdmission(scope, bed, 'session-a')).resolves.toMatchObject({ uid: uid(9) });
+	expect(server.post).toHaveBeenCalledWith(
+		`/admissions/branch/branch-a/${uid(9)}/bed`,
+		{ bed_uid: uid(8), expected_assignment_uid: null },
+		{ headers: { 'Idempotency-Key': uid(98) } }
+	);
+});
+it('releases a bed with a reason', async () => {
+	vi.mocked(server.post).mockResolvedValue(reply({ ...item, current_bed: null }));
+	await mutateAdmission(scope, release, 'session-a');
+	expect(server.post).toHaveBeenCalledWith(
+		`/admissions/branch/branch-a/${uid(9)}/bed/release`,
+		{ expected_assignment_uid: uid(30), reason: 'Wrong bed chosen' },
+		{ headers: { 'Idempotency-Key': uid(97) } }
+	);
+});
+it.each([
+	[bed, { ...placed, current_bed: { ...placed.current_bed, bed_uid: uid(6) } }],
+	[bed, { ...item, current_bed: null }],
+	[release, placed]
+])('does not trust a bed change that was not saved as asked', async (attempt, saved) => {
+	vi.mocked(server.post).mockResolvedValue(reply(saved));
+	await expect(mutateAdmission(scope, attempt, 'session-a')).rejects.toThrow(
+		'could not be checked'
+	);
+});
+it('refuses an empty reason before sending', async () => {
+	await expect(
+		mutateAdmission(
+			scope,
+			{ ...release, payload: { ...release.payload, reason: '  ' } },
+			'session-a'
+		)
+	).rejects.toThrow();
+	expect(server.post).not.toHaveBeenCalled();
+});

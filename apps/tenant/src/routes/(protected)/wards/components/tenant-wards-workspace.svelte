@@ -76,7 +76,11 @@
 			/>
 		{/if}
 		{#key selectedBranch.uid}
-			<WardsAndBeds branchUid={selectedBranch.uid} branchName={selectedBranch.name} />
+			<WardsAndBeds
+				branchUid={selectedBranch.uid}
+				branchName={selectedBranch.name}
+				timezone={selectedBranch.timezone}
+			/>
 		{/key}
 	{:else}
 		<EmptyData

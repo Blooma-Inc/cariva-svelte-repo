@@ -82,6 +82,27 @@ it('opens the stay and the discharge form from a row', async () => {
 		})
 	);
 });
+it('offers Assign bed only for waiting patients and only to staff who can manage beds', async () => {
+	rows = [{ ...waiting, allowed_actions: ['assign_bed'] }, admission()];
+	const first = open();
+	await expect.element(page.getByText('Ngozi Eze')).toBeVisible();
+	await expect.element(page.getByRole('button', { name: /Assign bed/ })).not.toBeInTheDocument();
+	first.unmount();
+	client.clear();
+	for (const permission of [PERMISSIONS.BEDS_MANAGE, PERMISSIONS.BEDS_READ, PERMISSIONS.WARDS_READ])
+		access.permissions.add(permission);
+	open();
+	await expect
+		.element(page.getByRole('button', { name: 'Assign bed for Musa Garba' }))
+		.not.toBeInTheDocument();
+	await page.getByRole('button', { name: 'Assign bed for Ngozi Eze' }).click();
+	expect(stores.AppStore.toggleModals).toHaveBeenLastCalledWith(
+		expect.objectContaining({
+			name: 'BED_MODAL',
+			context: expect.objectContaining({ mode: 'place' })
+		})
+	);
+});
 it('hides actions that a permission or the server blocks', async () => {
 	access.permissions.delete(PERMISSIONS.DISCHARGE_CREATE);
 	access.permissions.delete(PERMISSIONS.ENCOUNTERS_READ);
