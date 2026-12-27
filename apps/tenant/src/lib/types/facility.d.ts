@@ -60,6 +60,7 @@ interface BedItem extends BaseItem {
 
 interface BedQueryParams extends CarivaBaseQueryParams {
 	ward_uid?: string;
+	is_available?: boolean;
 }
 
 interface CreateWardPayload {

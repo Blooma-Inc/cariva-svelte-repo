@@ -25,6 +25,7 @@
 	import { canBookAppointments } from '$lib/utils/appointment-booking';
 	import { isTimezone } from '$lib/validators/branch-hours';
 	import { parseError } from '$lib/utils/errorHandler';
+	import AdmitPatient from './components/admit-patient.svelte';
 	import Appointments from './components/patient-appointments.svelte';
 	import Encounters from './components/patient-encounter-workspace.svelte';
 	import PatientRecord from './components/patient-record.svelte';
@@ -73,7 +74,8 @@
 				PERMISSIONS.CORRECTIONS_CREATE,
 				PERMISSIONS.APPOINTMENTS_UPDATE,
 				PERMISSIONS.ENCOUNTERS_UPDATE,
-				PERMISSIONS.ENCOUNTERS_CLOSE
+				PERMISSIONS.ENCOUNTERS_CLOSE,
+				PERMISSIONS.ADMISSIONS_CREATE
 			].some((permission) => stores.PermissionStore.can(permission))
 	);
 	function changeTab(value: PatientTab) {
@@ -143,6 +145,7 @@
 					}}
 					><FilePenLine class="size-3" aria-hidden="true" />{correctionActionLabel(stores)}</Button
 				>{/if}
+			{#if query.data}<AdmitPatient data={query.data} />{/if}
 		</div>
 	</div>
 	{#if !canRead}<EmptyState

@@ -122,6 +122,12 @@ class Routes {
 		isProtected: true,
 		requiredPermission: PERMISSIONS.HEALTHCARE_SERVICES_READ
 	});
+	ADMISSIONS = new Route({
+		path: '/(protected)/admissions',
+		title: 'Admissions',
+		isProtected: true,
+		requiredPermission: PERMISSIONS.ADMISSIONS_READ
+	});
 	WARDS = new Route({
 		path: '/(protected)/wards',
 		title: 'Wards',
@@ -202,6 +208,7 @@ class Routes {
 			this.PROFILE,
 			this.NOTIFICATION,
 			this.SETTINGS,
+			this.ADMISSIONS,
 			this.WARDS,
 			this.HEALTHCARE_SERVICES,
 			this.APPOINTMENTS,

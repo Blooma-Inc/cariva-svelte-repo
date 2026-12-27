@@ -18,7 +18,8 @@ it('hides the pages that are not built yet', () => {
 });
 it.each([
 	['/(protected)/laboratory', PERMISSIONS.LABORATORY_READ],
-	['/(protected)/investigations', PERMISSIONS.INVESTIGATIONS_READ]
+	['/(protected)/investigations', PERMISSIONS.INVESTIGATIONS_READ],
+	['/(protected)/admissions', PERMISSIONS.ADMISSIONS_READ]
 ])('guards %s by permission in the shared layout', (path, permission) => {
 	expect(getRoute(path)?.requiredPermission).toBe(permission);
 });
@@ -29,3 +30,10 @@ it.each([PERMISSIONS.LABORATORY_READ, PERMISSIONS.INVESTIGATIONS_READ, PERMISSIO
 		expect(menu.map((item) => item.title)).not.toContain('Laboratory');
 	}
 );
+it('shows Admissions only with admissions.read', () => {
+	const titles = (permissions: string[]) => getMenuForUser(permissions).map((item) => item.title);
+	expect(titles(everything)).toContain('Admissions');
+	expect(titles(everything.filter((item) => item !== PERMISSIONS.ADMISSIONS_READ))).not.toContain(
+		'Admissions'
+	);
+});

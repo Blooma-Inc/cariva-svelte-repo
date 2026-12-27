@@ -1,4 +1,6 @@
 export enum AppModals {
+	ADMIT_MODAL = 'ADMIT_MODAL',
+	DISCHARGE_MODAL = 'DISCHARGE_MODAL',
 	PRESCRIPTION_MODAL = 'PRESCRIPTION_MODAL',
 	INVESTIGATION_CARE_MODAL = 'INVESTIGATION_CARE_MODAL',
 	INVESTIGATION_MODAL = 'INVESTIGATION_MODAL',
@@ -41,6 +43,11 @@ export enum AppModals {
 }
 
 export type TAppModalsAction =
+	| ({ name: AppModals.ADMIT_MODAL } & ({ open: true; context: AdmitContext } | { open?: false }))
+	| ({ name: AppModals.DISCHARGE_MODAL } & (
+			| { open: true; context: DischargeContext }
+			| { open?: false }
+	  ))
 	| ({ name: AppModals.PRESCRIPTION_MODAL } & (
 			| { open: true; context: PrescriptionContext }
 			| { open?: false }
@@ -90,7 +97,13 @@ export type TAppModalsAction =
 					open: true;
 					branch_uid: string;
 					encounter_uid: string;
-					tab?: 'overview' | 'diagnoses' | 'allergies' | 'prescriptions' | 'investigations';
+					tab?:
+						| 'overview'
+						| 'diagnoses'
+						| 'allergies'
+						| 'prescriptions'
+						| 'investigations'
+						| 'notes';
 			  }
 			| { open?: false }
 	  ))

@@ -4,6 +4,8 @@
 	import { stores } from '$lib/store/index.svelte';
 
 	const ModalsMap = {
+		[AppModals.ADMIT_MODAL]: () => import('$lib/components/admissions/admit-modal.svelte'),
+		[AppModals.DISCHARGE_MODAL]: () => import('$lib/components/admissions/discharge-modal.svelte'),
 		[AppModals.PRESCRIPTION_MODAL]: () =>
 			import('$lib/components/prescriptions/prescription-modal.svelte'),
 		[AppModals.INVESTIGATION_CARE_MODAL]: () =>
@@ -77,9 +79,11 @@
 
 	let { AppStore } = stores;
 	const modalImports: Partial<Record<string, Promise<{ default: Component }>>> = {};
-	function loadModal(name: string, load: () => Promise<{ default: Component }>) {
+	const modalNames = Object.keys(ModalsMap) as (keyof typeof ModalsMap)[];
+	function loadModal(name: keyof typeof ModalsMap) {
 		let pending = modalImports[name];
 		if (!pending) {
+			const load: () => Promise<{ default: Component }> = ModalsMap[name];
 			pending = load().catch((error) => {
 				delete modalImports[name];
 				throw error;
@@ -89,24 +93,11 @@
 		return pending;
 	}
 
-	const openModalsComponent = $derived.by(() => {
-		return Object.entries(ModalsMap).reduce(
-			(
-				acc: { Render: () => Promise<{ default: Component }>; name: string }[],
-				[keyName, modal]
-			) => {
-				if (AppStore.isOpen[keyName as keyof typeof AppModals]) {
-					acc.push({ Render: modal, name: keyName });
-				}
-				return acc;
-			},
-			[]
-		);
-	});
+	const openModals = $derived(modalNames.filter((name) => AppStore.isOpen[name]));
 </script>
 
-{#each openModalsComponent as { Render, name }, index (name)}
-	{#await loadModal(name, Render) then { default: Modal }}
+{#each openModals as name, index (name)}
+	{#await loadModal(name) then { default: Modal }}
 		<Modal key="{name}_{index}" />
 	{/await}
 {/each}

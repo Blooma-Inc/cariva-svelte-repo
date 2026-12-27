@@ -9,6 +9,8 @@ const INIT_IS_LOADING = {
 };
 
 class AppStore {
+	admitModal = $state<AdmitContext | null>(null);
+	dischargeModal = $state<DischargeContext | null>(null);
 	prescriptionModal = $state<PrescriptionContext | null>(null);
 	investigationCareModal = $state<InvestigationCareContext | null>(null);
 	investigationModal = $state<InvestigationModalContext | null>(null);
@@ -127,6 +129,12 @@ class AppStore {
 	 */
 	toggleModals(modal: TAppModalsAction = {}) {
 		switch (modal.name) {
+			case AppModals.ADMIT_MODAL:
+				this.admitModal = modal.open ? { ...modal.context } : null;
+				break;
+			case AppModals.DISCHARGE_MODAL:
+				this.dischargeModal = modal.open ? { ...modal.context } : null;
+				break;
 			case AppModals.PRESCRIPTION_MODAL:
 				this.prescriptionModal = modal.open ? { ...modal.context } : null;
 				break;
@@ -291,6 +299,8 @@ class AppStore {
 				break;
 			default:
 				if (!modal.name) {
+					this.admitModal = null;
+					this.dischargeModal = null;
 					this.diagnosisModal = null;
 					this.prescriptionModal = null;
 					this.investigationModal = null;

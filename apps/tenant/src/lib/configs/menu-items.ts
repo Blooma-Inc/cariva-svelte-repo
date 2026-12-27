@@ -9,6 +9,7 @@ import HospitalIcon from '@lucide/svelte/icons/hospital';
 import StethoscopeIcon from '@lucide/svelte/icons/stethoscope';
 import FlaskConicalIcon from '@lucide/svelte/icons/flask-conical';
 import ClipboardCheckIcon from '@lucide/svelte/icons/clipboard-check';
+import BedSingleIcon from '@lucide/svelte/icons/bed-single';
 import BedDoubleIcon from '@lucide/svelte/icons/bed-double';
 
 const ALL_MENU_ITEMS: MenuItem[] = [
@@ -68,6 +69,12 @@ const ALL_MENU_ITEMS: MenuItem[] = [
 				requiredPermission: ROUTES.PATIENT_REQUESTS.requiredPermission
 			}
 		]
+	},
+	{
+		title: ROUTES.ADMISSIONS.title,
+		url: ROUTES.ADMISSIONS.resolve(),
+		requiredPermission: ROUTES.ADMISSIONS.requiredPermission,
+		icon: BedSingleIcon
 	},
 	{
 		title: ROUTES.WARDS.title,

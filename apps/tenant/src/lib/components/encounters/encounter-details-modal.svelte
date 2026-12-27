@@ -40,6 +40,8 @@
 	import { canAccessDiagnoses, diagnosisSession } from '$lib/utils/diagnoses';
 	import NotesList from '$lib/components/clinical-notes/notes-list.svelte';
 	import { canAccessNotes, noteSession } from '$lib/utils/clinical-notes';
+	import { useAdmissions } from '$lib/hooks/admissions/use-admissions';
+	import { admissionSession, canAccessAdmissions, canActOnAdmission } from '$lib/utils/admissions';
 	import VitalsList from '$lib/components/vitals/vitals-list.svelte';
 	import { canAccessVitals, vitalsSession } from '$lib/utils/vitals';
 	const { AppStore, EncounterStore } = stores;
@@ -130,6 +132,55 @@
 				session: vitalsSession(stores)
 			}
 		});
+	}
+	const admissionScope = { tenantUid: tenant, branchUid: context.branch_uid };
+	const canAdmit = $derived(
+		record?.status === 'in_progress' &&
+			record.encounter_class !== 'inpatient' &&
+			!record.part_of_encounter_uid &&
+			canAccessAdmissions(stores, admissionScope, 'admit')
+	);
+	const stays = useAdmissions(
+		() => admissionScope,
+		() => ({ patient_uid: record?.patient_uid, status: 'admitted', limit: 10, offset: 0 }),
+		() =>
+			record?.status === 'in_progress' &&
+			record.encounter_class === 'inpatient' &&
+			!record.part_of_encounter_uid &&
+			canAccessAdmissions(stores, admissionScope, 'discharge')
+	);
+	const stay = $derived(
+		stays.data?.data.find(
+			(item) =>
+				item.encounter_uid === record?.uid &&
+				canActOnAdmission(stores, admissionScope, item, 'discharge')
+		)
+	);
+	function admit() {
+		if (!record || !canAdmit) return;
+		const next = {
+			...admissionScope,
+			patientUid: record.patient_uid,
+			patientName: record.patient?.display_name ?? 'Patient',
+			patientNo: record.patient?.patient_no ?? 'Patient number unavailable',
+			timezone,
+			session: admissionSession(stores),
+			encounterUid: record.uid
+		};
+		AppStore.toggleModals({ name: AppModals.ENCOUNTER_DETAILS_MODAL, open: false });
+		AppStore.toggleModals({ name: AppModals.ADMIT_MODAL, open: true, context: next });
+	}
+	function discharge() {
+		if (!stay) return;
+		const next = {
+			...admissionScope,
+			timezone,
+			session: admissionSession(stores),
+			item: stay,
+			fromStay: true
+		};
+		AppStore.toggleModals({ name: AppModals.ENCOUNTER_DETAILS_MODAL, open: false });
+		AppStore.toggleModals({ name: AppModals.DISCHARGE_MODAL, open: true, context: next });
 	}
 	const allowed = $derived(canReadEncounters(stores, context.branch_uid));
 	let action = $state<EncounterAction | null>(null);
@@ -385,6 +436,16 @@
 						>{/if}
 					{#if canRecordVitals}<Button variant="secondary" onclick={recordVitals}
 							>Record vitals</Button
+						>{/if}
+					{#if canAdmit}<Button
+							variant="secondary"
+							disabled={saving || detail.isFetching}
+							onclick={admit}>Admit patient</Button
+						>{/if}
+					{#if stay}<Button
+							variant="secondary"
+							disabled={saving || detail.isFetching}
+							onclick={discharge}>Discharge patient</Button
 						>{/if}
 					{#each permitted as a (a)}<Button
 							variant={a === 'discontinue'
