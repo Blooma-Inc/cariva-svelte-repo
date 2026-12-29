@@ -15,7 +15,7 @@
 	import { stores } from '$lib/store/index.svelte';
 	import { AppModals } from '$lib/store/app/modal-types';
 	import { admissionSession, canAccessAdmissions } from '$lib/utils/admissions';
-	import { bedState, sortBeds } from '$lib/utils/beds';
+	import { bedState, sortBeds, type BedState } from '$lib/utils/beds';
 	import BedTile from '$lib/components/beds/bed-tile.svelte';
 	import { parseError } from '$lib/utils/errorHandler';
 	import EmptyData from '$lib/components/empty-data.svelte';
@@ -33,17 +33,22 @@
 	});
 	const canSeePatients = $derived(canAccessAdmissions(stores, scope));
 	const canAssign = $derived(canSeePatients && canAccessAdmissions(stores, scope, 'bed'));
+	const canReady = $derived(canAccessAdmissions(stores, scope, 'ready'));
+	const modes = $derived<Partial<Record<BedState, 'view' | 'assign' | 'ready'>>>({
+		...(canSeePatients && { occupied: 'view' }),
+		...(canAssign && { available: 'assign' }),
+		...(canReady && { cleaning: 'ready' })
+	});
 	function opener(bed: BedItem) {
-		const state = bedState(bed, ward.is_active);
-		if (state === 'occupied' ? !canSeePatients : state !== 'available' || !canAssign)
-			return undefined;
+		const mode = modes[bedState(bed, ward.is_active)];
+		if (!mode) return undefined;
 		return () =>
 			stores.AppStore.toggleModals({
 				name: AppModals.BED_MODAL,
 				open: true,
 				context: {
 					...scope,
-					mode: state === 'occupied' ? 'view' : 'assign',
+					mode,
 					bed,
 					branchName,
 					timezone,

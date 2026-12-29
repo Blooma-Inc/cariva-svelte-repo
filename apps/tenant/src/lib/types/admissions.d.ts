@@ -97,7 +97,7 @@ type BedContext = AdmissionScope & {
 	timezone: string;
 	session: string;
 } & (
-		| { mode: 'view' | 'assign'; bed: BedItem; branchName: string }
+		| { mode: 'view' | 'assign' | 'ready'; bed: BedItem; branchName: string }
 		| { mode: 'place'; item: AdmissionItem }
 	);
 

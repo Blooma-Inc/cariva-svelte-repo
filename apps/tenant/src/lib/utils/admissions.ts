@@ -12,7 +12,8 @@ const grants = {
 	admit: PERMISSIONS.ADMISSIONS_CREATE,
 	discharge: PERMISSIONS.DISCHARGE_CREATE,
 	bed: PERMISSIONS.BEDS_MANAGE,
-	release: PERMISSIONS.BEDS_MANAGE
+	release: PERMISSIONS.BEDS_MANAGE,
+	ready: PERMISSIONS.BEDS_UPDATE
 };
 export type AdmissionOperation = keyof typeof grants;
 const actionOperations: Record<AdmissionAction, AdmissionOperation> = {

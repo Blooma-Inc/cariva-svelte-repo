@@ -25,6 +25,7 @@
 	import AssignPatientForm from './assign-patient-form.svelte';
 	import BedDetails from './bed-details.svelte';
 	import PlacePatientForm from './place-patient-form.svelte';
+	import ReadyBed from './ready-bed.svelte';
 	import ReleaseBedForm from './release-bed-form.svelte';
 	const context = untrack(() => $state.snapshot(stores.AppStore.bedModal)!);
 	const mutation = new AdmissionEditorStore(stores, context, 'read');
@@ -136,99 +137,103 @@
 	}
 </script>
 
-<AdmissionSheet
-	isOpen={stores.AppStore.isOpen.BED_MODAL}
-	title={heading.title}
-	description={heading.detail}
-	{mutation}
-	{dirty}
-	onRetry={() => {
-		void submit();
-	}}
-	onClose={close}
->
-	{#snippet children(requestClose)}<div
-			bind:this={body}
-			tabindex="-1"
-			class="flex min-h-0 flex-1 flex-col outline-none"
-		>
-			{#if mode === 'view' && bed}{@const patient = occupant.data ?? null}<BedDetails
-					{bed}
-					timezone={context.timezone}
-					occupant={patient}
-					loading={occupant.isPending}
-					error={occupant.isError ? parseError(occupant.error) : ''}
-					onRefresh={() => {
-						void refreshAdmissionViews(client, context);
-					}}
-					onOpenStay={patient && canReadEncounters(stores, context.branchUid)
-						? () => openStay(patient)
-						: undefined}
-					onTransfer={patient && canPlacePatient(stores, context, patient)
-						? () => change('place', patient)
-						: undefined}
-					onRelease={patient && canActOnAdmission(stores, context, patient, 'release_bed')
-						? () => change('release', patient)
-						: undefined}
-					onClose={close}
-				/>
-			{:else if mode === 'assign' && bed}<AssignPatientForm
-					scope={context}
-					timezone={context.timezone}
-					{bed}
-					{mutation}
-					onSave={place}
-					onOtherBed={canReadWards ? (admission) => change('place', admission) : undefined}
-					onCancel={requestClose}
-					onDirty={(value) => (dirty = value)}
-				/>
-			{:else if !item || !usable}<div class="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
-					<EmptyState
-						compact
-						title={mode === 'release' ? 'This bed cannot be released' : 'The bed cannot be changed'}
-						description="The stay or your access changed. Close this form and check the latest details."
+{#if context.mode === 'ready'}<ReadyBed {context} onClose={close} />{:else}<AdmissionSheet
+		isOpen={stores.AppStore.isOpen.BED_MODAL}
+		title={heading.title}
+		description={heading.detail}
+		{mutation}
+		{dirty}
+		onRetry={() => {
+			void submit();
+		}}
+		onClose={close}
+	>
+		{#snippet children(requestClose)}<div
+				bind:this={body}
+				tabindex="-1"
+				class="flex min-h-0 flex-1 flex-col outline-none"
+			>
+				{#if mode === 'view' && bed}{@const patient = occupant.data ?? null}<BedDetails
+						{bed}
+						timezone={context.timezone}
+						occupant={patient}
+						loading={occupant.isPending}
+						error={occupant.isError ? parseError(occupant.error) : ''}
+						onRefresh={() => {
+							void refreshAdmissionViews(client, context);
+						}}
+						onOpenStay={patient && canReadEncounters(stores, context.branchUid)
+							? () => openStay(patient)
+							: undefined}
+						onTransfer={patient && canPlacePatient(stores, context, patient)
+							? () => change('place', patient)
+							: undefined}
+						onRelease={patient && canActOnAdmission(stores, context, patient, 'release_bed')
+							? () => change('release', patient)
+							: undefined}
+						onClose={close}
 					/>
-				</div>
-				<div class="flex shrink-0 justify-end border-t p-4 sm:p-6">
-					<Button size="lg" variant="secondary" onclick={close}>Close</Button>
-				</div>
-			{:else if mode === 'release'}<ReleaseBedForm
-					{item}
-					refreshing={detail.isFetching}
-					{mutation}
-					onSave={release}
-					onCancel={requestClose}
-					onDirty={(value) => (dirty = value)}
-				/>
-			{:else if overview.data}<PlacePatientForm
-					branchUid={context.branchUid}
-					{item}
-					wards={overview.data.wards}
-					startWard={bed?.ward_uid ?? ''}
-					refreshing={detail.isFetching}
-					{mutation}
-					onSave={place}
-					onCancel={requestClose}
-					onDirty={(value) => (dirty = value)}
-				/>
-			{:else if overview.status === 'error'}<div class="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
-					<EmptyState
-						compact
-						kind="error"
-						title="Couldn’t load wards"
-						description={parseError(overview.error)}
-						onAction={() => overview.refetch()}
+				{:else if mode === 'assign' && bed}<AssignPatientForm
+						scope={context}
+						timezone={context.timezone}
+						{bed}
+						{mutation}
+						onSave={place}
+						onOtherBed={canReadWards ? (admission) => change('place', admission) : undefined}
+						onCancel={requestClose}
+						onDirty={(value) => (dirty = value)}
 					/>
-				</div>
-			{:else}<div
-					class="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-6"
-					role="status"
-					aria-label="Loading wards"
-				>
-					<Skeleton class="h-14 w-full sm:h-16" /><Skeleton class="h-5 w-32" />
-					<div class="grid grid-cols-2 gap-2">
-						<Skeleton class="h-11 w-full" /><Skeleton class="h-11 w-full" />
+				{:else if !item || !usable}<div class="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+						<EmptyState
+							compact
+							title={mode === 'release'
+								? 'This bed cannot be released'
+								: 'The bed cannot be changed'}
+							description="The stay or your access changed. Close this form and check the latest details."
+						/>
 					</div>
-				</div>{/if}
-		</div>{/snippet}
-</AdmissionSheet>
+					<div class="flex shrink-0 justify-end border-t p-4 sm:p-6">
+						<Button size="lg" variant="secondary" onclick={close}>Close</Button>
+					</div>
+				{:else if mode === 'release'}<ReleaseBedForm
+						{item}
+						refreshing={detail.isFetching}
+						{mutation}
+						onSave={release}
+						onCancel={requestClose}
+						onDirty={(value) => (dirty = value)}
+					/>
+				{:else if overview.data}<PlacePatientForm
+						branchUid={context.branchUid}
+						{item}
+						wards={overview.data.wards}
+						startWard={bed?.ward_uid ?? ''}
+						refreshing={detail.isFetching}
+						{mutation}
+						onSave={place}
+						onCancel={requestClose}
+						onDirty={(value) => (dirty = value)}
+					/>
+				{:else if overview.status === 'error'}<div
+						class="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6"
+					>
+						<EmptyState
+							compact
+							kind="error"
+							title="Couldn’t load wards"
+							description={parseError(overview.error)}
+							onAction={() => overview.refetch()}
+						/>
+					</div>
+				{:else}<div
+						class="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-6"
+						role="status"
+						aria-label="Loading wards"
+					>
+						<Skeleton class="h-14 w-full sm:h-16" /><Skeleton class="h-5 w-32" />
+						<div class="grid grid-cols-2 gap-2">
+							<Skeleton class="h-11 w-full" /><Skeleton class="h-11 w-full" />
+						</div>
+					</div>{/if}
+			</div>{/snippet}
+	</AdmissionSheet>{/if}

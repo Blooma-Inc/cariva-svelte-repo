@@ -59,6 +59,19 @@ it('shows each bed state as text and opens free and occupied beds', async () => 
 		expect.objectContaining({ context: expect.objectContaining({ mode: 'view' }) })
 	);
 });
+it('opens a bed in cleaning only with beds.update', async () => {
+	access.permissions = new Set([
+		PERMISSIONS.WARDS_READ,
+		PERMISSIONS.BEDS_READ,
+		PERMISSIONS.BEDS_UPDATE
+	]);
+	open();
+	await page.getByRole('button', { name: 'Bed 3: Cleaning. Mark as ready' }).click();
+	expect(tiles.getByRole('button').elements()).toHaveLength(1);
+	expect(stores.AppStore.toggleModals).toHaveBeenLastCalledWith(
+		expect.objectContaining({ context: expect.objectContaining({ mode: 'ready' }) })
+	);
+});
 it('opens only occupied beds without beds.manage', async () => {
 	access.permissions.delete(PERMISSIONS.BEDS_MANAGE);
 	open();

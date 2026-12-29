@@ -25,7 +25,7 @@ import '../../../../routes/layout.css';
 vi.mock('$lib/store/index.svelte', async () => ({
 	stores: (await import('$lib/components/admissions/tests/fixtures')).stores
 }));
-vi.mock('$lib/requests', () => ({ default: { get: vi.fn(), post: vi.fn() } }));
+vi.mock('$lib/requests', () => ({ default: { get: vi.fn(), post: vi.fn(), patch: vi.fn() } }));
 vi.mock('@cariva/ui/components/toast/index.js', () => ({ toast: { success: vi.fn() } }));
 const place = (number: number, assignment = uid(30)) => ({
 	assignment_uid: assignment,
@@ -49,7 +49,9 @@ const closed = () =>
 	vi.waitFor(() =>
 		expect(stores.AppStore.toggleModals).toHaveBeenCalledWith({ name: 'BED_MODAL', open: false })
 	);
-type Mode = { mode: 'view' | 'assign'; bed: BedItem } | { mode: 'place'; item: AdmissionItem };
+type Mode =
+	| { mode: 'view' | 'assign' | 'ready'; bed: BedItem }
+	| { mode: 'place'; item: AdmissionItem };
 function open(context: Mode) {
 	const scope = {
 		tenantUid: ids.tenant,
@@ -79,6 +81,7 @@ beforeEach(async () => {
 	]);
 	vi.clearAllMocks();
 	vi.mocked(server.post).mockReset();
+	vi.mocked(server.patch).mockReset();
 	vi.mocked(server.get).mockImplementation(async (path, config) => {
 		if (path.endsWith('/overview')) return { data: { data: overview() } };
 		if (path.endsWith('/beds')) return list(beds);
@@ -257,4 +260,43 @@ it('stops when the stay has ended', async () => {
 	await button('Transfer').click();
 	await expect.element(page.getByText(/This hospital stay has already ended/)).toBeVisible();
 	await expect.element(button('Transfer')).not.toBeInTheDocument();
+});
+
+const dirtyBed = (status: BedStatus = 'cleaning') => {
+	access.permissions = new Set([PERMISSIONS.BEDS_READ, PERMISSIONS.BEDS_UPDATE]);
+	vi.mocked(server.get).mockResolvedValue({ data: { data: bed(3, { status }) } });
+	return bed(3, { status: 'cleaning', is_available: false });
+};
+const bedPath = `/facility/branch/${ids.branch}/beds/${uid(103)}`;
+it('marks a cleaned bed as ready without needing to see patients', async () => {
+	open({ mode: 'ready', bed: dirtyBed() });
+	await expect.element(page.getByText('Male ward · Surulere branch')).toBeVisible();
+	await expect.element(page.getByText('Cleaning', { exact: true })).toBeVisible();
+	await button('Mark as ready').click();
+	await closed();
+	expect(vi.mocked(server.patch).mock.calls).toEqual([[bedPath, { status: 'in_service' }]]);
+});
+it('never puts a bed in maintenance back into use', async () => {
+	open({ mode: 'ready', bed: dirtyBed('maintenance') });
+	await button('Mark as ready').click();
+	await expect.element(page.getByText(/Bed 3 is now in maintenance/)).toBeVisible();
+	expect(server.patch).not.toHaveBeenCalled();
+	await expect.element(button('Mark as ready')).not.toBeInTheDocument();
+});
+it('can try again after a failed save, and accepts a bed that is already ready', async () => {
+	open({ mode: 'ready', bed: dirtyBed() });
+	vi.mocked(server.patch).mockRejectedValueOnce(new AxiosError('Network Error'));
+	await button('Mark as ready').click();
+	await expect.element(page.getByText('We could not confirm the change')).toBeVisible();
+	vi.mocked(server.get).mockResolvedValue({ data: { data: bed(3) } });
+	await button('Mark as ready').click();
+	await closed();
+	expect(server.patch).toHaveBeenCalledTimes(1);
+});
+it('does not mark a bed as ready after the permission is blocked', async () => {
+	const target = dirtyBed();
+	access.permissions.delete(PERMISSIONS.BEDS_UPDATE);
+	open({ mode: 'ready', bed: target });
+	await expect.element(page.getByText('Access changed')).toBeVisible();
+	await expect.element(button('Mark as ready')).not.toBeInTheDocument();
 });
