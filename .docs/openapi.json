@@ -219,7 +219,7 @@
       "get": {
         "tags": ["prescriptions"],
         "summary": "Prescriptions",
-        "description": "Requires `encounters.read` AND `prescriptions.read`. Lists original encounter orders, including cancelled/entered-in-error, ordered created_at DESC, uid DESC with bounded pagination. Includes current creation eligibility/reason and caller-specific item actions, without exposing allergy content to non-readers. A cancel hint is conditional on explicit no-administration confirmation at submission. No eligibility hint is proof of medication safety or professional credential verification. All listed permissions are required. Requires `branches.manage` additionally when the token branch is absent or differs from the path. Validates the current tenant/patient link and encounter/order relationship. No role-name or primary-practitioner authorization exception. Administrative access alone is insufficient. Reads include terminal orders and remain available after encounter closure.",
+        "description": "Requires `encounters.read` AND `prescriptions.read`. Lists original encounter orders, including cancelled/entered-in-error, ordered created_at DESC, uid DESC with bounded pagination. Includes current creation eligibility/reason and caller-specific item actions, without exposing allergy content to non-readers. record_administration appears for a give_on_site order when the caller holds every permission for recording a dose and is assigned to the branch, the order is active and the visit is in progress. A single dose must also be unrecorded and at most 24 hours away. It is a hint; every request is checked again. A cancel hint is conditional on explicit no-administration confirmation at submission. No eligibility hint is proof of medication safety or professional credential verification. All listed permissions are required. Requires `branches.manage` additionally when the token branch is absent or differs from the path. Validates the current tenant/patient link and encounter/order relationship. No role-name or primary-practitioner authorization exception. Administrative access alone is insufficient. Reads include terminal orders and remain available after encounter closure.",
         "operationId": "prescriptions_api_v1_encounters_branch__branch_uid___encounter_uid__prescriptions_get",
         "security": [
           {
@@ -309,7 +309,7 @@
       "post": {
         "tags": ["prescriptions"],
         "summary": "Prescribe",
-        "description": "Requires `patients.read` AND `encounters.read` AND `prescriptions.read` AND `prescriptions.create` AND `allergies.read`. Creates one immutable order while the encounter is in_progress, locking against closure. Requires current medication UID/version/catalogue revision, positive finite decimal dose, explicit compatible unit/route, a schedule, a course duration and patient instructions. schedule.kind is times (branch-local HH:MM times and every_days), interval (interval_hours), once, or as_needed (reason, min_interval_hours, max_doses_24h), always with starts_at including an offset, from 24 hours ago to 90 days ahead. The branch needs a valid timezone. Duration may be omitted (until stopped) only for an inpatient stay or session, and must be omitted for once. The server writes frequency, dosage_text and ends_at. Free-text frequency is deprecated; such orders have no schedule and never produce doses. Optional notes max 2000 characters normalize blank/null/omitted to null and preserve internal newlines; author/time equal the authenticated prescriber/authored time. Snapshots the product without deriving dose from strength or ever parsing frequency text. An intravenous drug is a dose with free-text instructions; no infusion rate is calculated or implied. Atomically checks the signed context token and allergy list revision under the shared patient-list lock; stale information requires refresh and renewed acknowledgement. Acknowledgement does not submit an allergy review or establish safety. No free-text product fallback, dispensing quantity, refill, taper, administration, actual-use record, automated allergy/interaction matching or closure blocker. All listed permissions are required. Requires `branches.manage` additionally when the token branch is absent or differs from the path. Validates the current tenant/patient link and encounter/order relationship. No role-name or primary-practitioner authorization exception. Administrative access alone is insufficient. Reads include terminal orders and remain available after encounter closure.  A new mutation additionally locks and validates active staff, an active operational branch and an active assignment to that branch. Clinical authority comes from the explicit prescription grant. No credential verification capability exists; licence text/designation does not establish verified credentials. The authenticated actor is the prescriber/corrector; there is no on-behalf-of selector.  Requires UUID Idempotency-Key, unique per tenant/actor across operations and contexts, retained indefinitely with audit history. Same key/body/context reauthorizes and revalidates active branch assignment, then returns the original receipt with replayed=true and no item actions, including after encounter closure, catalogue or allergy changes or terminal transitions. Changed body/context conflicts. Replays never reapply effects.",
+        "description": "Requires `patients.read` AND `encounters.read` AND `prescriptions.read` AND `prescriptions.create` AND `allergies.read`. Creates one immutable order while the encounter is in_progress, locking against closure. Requires current medication UID/version/catalogue revision, positive finite decimal dose, explicit compatible unit/route, a schedule, a course duration and patient instructions. schedule.kind is times (branch-local HH:MM times and every_days), interval (interval_hours), once, or as_needed (reason, min_interval_hours, max_doses_24h), always with starts_at including an offset, from 24 hours ago to 90 days ahead. The branch needs a valid timezone. Duration may be omitted (until stopped) only for an inpatient stay or session, and must be omitted for once. The server writes frequency, dosage_text and ends_at. Free-text frequency is deprecated; such orders have no schedule and never produce doses. give_on_site=true marks a dose to be given during the visit. It is accepted only for an outpatient or emergency visit with a once or as_needed schedule; otherwise 400 INVALID_MEDICATION_REGIMEN with details.field=give_on_site. It cannot change later. matched_alias keeps the local name the prescriber searched for in the medication snapshot. It must be an approved name of this exact product; otherwise 400 INVALID_MEDICATION_PRODUCT with details.field=matched_alias. Optional notes max 2000 characters normalize blank/null/omitted to null and preserve internal newlines; author/time equal the authenticated prescriber/authored time. Snapshots the product without deriving dose from strength or ever parsing frequency text. An intravenous drug is a dose with free-text instructions; no infusion rate is calculated or implied. Atomically checks the signed context token and allergy list revision under the shared patient-list lock; stale information requires refresh and renewed acknowledgement. Acknowledgement does not submit an allergy review or establish safety. No free-text product fallback, dispensing quantity, refill, taper, administration, actual-use record, automated allergy/interaction matching or closure blocker. All listed permissions are required. Requires `branches.manage` additionally when the token branch is absent or differs from the path. Validates the current tenant/patient link and encounter/order relationship. No role-name or primary-practitioner authorization exception. Administrative access alone is insufficient. Reads include terminal orders and remain available after encounter closure.  A new mutation additionally locks and validates active staff, an active operational branch and an active assignment to that branch. Clinical authority comes from the explicit prescription grant. No credential verification capability exists; licence text/designation does not establish verified credentials. The authenticated actor is the prescriber/corrector; there is no on-behalf-of selector.  Requires UUID Idempotency-Key, unique per tenant/actor across operations and contexts, retained indefinitely with audit history. Same key/body/context reauthorizes and revalidates active branch assignment, then returns the original receipt with replayed=true and no item actions, including after encounter closure, catalogue or allergy changes or terminal transitions. Changed body/context conflicts. Replays never reapply effects.",
         "operationId": "prescribe_api_v1_encounters_branch__branch_uid___encounter_uid__prescriptions_post",
         "security": [
           {
@@ -467,7 +467,7 @@
       "get": {
         "tags": ["prescriptions"],
         "summary": "Prescription",
-        "description": "Requires `encounters.read` AND `prescriptions.read`. Gets one order's immutable medication/regimen, prescriber, allergy revision acknowledgement, terminal reason/actor/time and current allowed actions. All listed permissions are required. Requires `branches.manage` additionally when the token branch is absent or differs from the path. Validates the current tenant/patient link and encounter/order relationship. No role-name or primary-practitioner authorization exception. Administrative access alone is insufficient. Reads include terminal orders and remain available after encounter closure.",
+        "description": "Requires `encounters.read` AND `prescriptions.read`. Gets one order's immutable medication/regimen, prescriber, allergy revision acknowledgement, terminal reason/actor/time and current allowed actions. record_administration appears for a give_on_site order when the caller holds every permission for recording a dose and is assigned to the branch, the order is active and the visit is in progress. A single dose must also be unrecorded and at most 24 hours away. It is a hint; every request is checked again. All listed permissions are required. Requires `branches.manage` additionally when the token branch is absent or differs from the path. Validates the current tenant/patient link and encounter/order relationship. No role-name or primary-practitioner authorization exception. Administrative access alone is insufficient. Reads include terminal orders and remain available after encounter closure.",
         "operationId": "prescription_api_v1_encounters_branch__branch_uid___encounter_uid__prescriptions__prescription_uid__get",
         "security": [
           {
@@ -932,7 +932,7 @@
       "post": {
         "tags": ["medication administrations"],
         "summary": "Record Administration",
-        "description": "Requires `encounters.read` AND `prescriptions.read` AND `allergies.read` AND `medication_administrations.record`. Records what happened to one dose: given, withheld, refused or missed. The encounter is the one that holds the order, which must have a schedule and belong to a hospital stay or one of its sessions. scheduled_for must be a dose time of the order, at most 24 hours ahead, or null for an as-needed order. occurred_at cannot be in the future, before the admission or before the order started. Unit and route must match the order and the dose cannot exceed it. A lower dose, or one more than 60 minutes early, needs a reason. As-needed doses respect the shortest gap and the 24-hour maximum. After a stop or discharge only an earlier time is accepted, for 24 hours. When the allergy list changed since the order was written, allergies_acknowledged must be true. All listed permissions are required. Requires `branches.manage` additionally when the token branch is absent or differs from the path. Requires active staff with an active assignment to the branch; the signed-in user is the performer and there is no on-behalf-of field. Requires a UUID Idempotency-Key, unique per tenant and actor and kept with the audit history. An exact retry checks access again and returns the original receipt with replayed=true. A changed body or context conflicts. The record and its append-only event save together.",
+        "description": "Requires `encounters.read` AND `prescriptions.read` AND `allergies.read` AND `medication_administrations.record`. Records what happened to one dose: given, withheld, refused or missed. The encounter is the one that holds the order. The order must have a schedule and belong to a hospital stay or one of its sessions, or be marked give_on_site in an outpatient or emergency visit. scheduled_for must be a dose time of the order, at most 24 hours ahead, or null for an as-needed order. occurred_at cannot be in the future, before the admission or the start of the visit, or before the order started. Unit and route must match the order and the dose cannot exceed it. A lower dose, or one more than 60 minutes early, needs a reason. As-needed doses respect the shortest gap and the 24-hour maximum. After a stop, a discharge or the end of the visit only an earlier time is accepted, for 24 hours. When the allergy list changed since the order was written, allergies_acknowledged must be true. admission_uid is null for a dose given in an outpatient or emergency visit. All listed permissions are required. Requires `branches.manage` additionally when the token branch is absent or differs from the path. Requires active staff with an active assignment to the branch; the signed-in user is the performer and there is no on-behalf-of field. Requires a UUID Idempotency-Key, unique per tenant and actor and kept with the audit history. An exact retry checks access again and returns the original receipt with replayed=true. A changed body or context conflicts. The record and its append-only event save together.",
         "operationId": "record_administration_api_v1_encounters_branch__branch_uid___encounter_uid__prescriptions__prescription_uid__administrations_post",
         "security": [
           {
@@ -1012,7 +1012,7 @@
             "description": "NOT_FOUND: inaccessible or missing encounter, prescription or administration."
           },
           "409": {
-            "description": "ADMINISTRATION_ALREADY_RECORDED; ADMINISTRATION_NOT_DUE; ADMINISTRATION_TOO_SOON; ADMINISTRATION_LIMIT_REACHED; ADMINISTRATION_DOSE_EXCEEDS_ORDER; ADMINISTRATION_ALLERGIES_CHANGED; ADMINISTRATION_REVISION_CONFLICT; ADMINISTRATION_TERMINAL; PRESCRIPTION_REVISION_CONFLICT; PRESCRIPTION_TERMINAL; ADMISSION_NOT_ACTIVE; IDEMPOTENCY_KEY_REUSED."
+            "description": "ADMINISTRATION_ALREADY_RECORDED; ADMINISTRATION_NOT_DUE; ADMINISTRATION_TOO_SOON; ADMINISTRATION_LIMIT_REACHED; ADMINISTRATION_DOSE_EXCEEDS_ORDER; ADMINISTRATION_ALLERGIES_CHANGED; ADMINISTRATION_REVISION_CONFLICT; ADMINISTRATION_TERMINAL; PRESCRIPTION_REVISION_CONFLICT; PRESCRIPTION_TERMINAL; PRESCRIPTION_NOT_ON_SITE; ADMISSION_NOT_ACTIVE; ENCOUNTER_NOT_IN_PROGRESS; IDEMPOTENCY_KEY_REUSED."
           },
           "422": {
             "description": "Validation Error",
@@ -1111,7 +1111,7 @@
             "description": "NOT_FOUND: inaccessible or missing encounter, prescription or administration."
           },
           "409": {
-            "description": "ADMINISTRATION_ALREADY_RECORDED; ADMINISTRATION_NOT_DUE; ADMINISTRATION_TOO_SOON; ADMINISTRATION_LIMIT_REACHED; ADMINISTRATION_DOSE_EXCEEDS_ORDER; ADMINISTRATION_ALLERGIES_CHANGED; ADMINISTRATION_REVISION_CONFLICT; ADMINISTRATION_TERMINAL; PRESCRIPTION_REVISION_CONFLICT; PRESCRIPTION_TERMINAL; ADMISSION_NOT_ACTIVE; IDEMPOTENCY_KEY_REUSED."
+            "description": "ADMINISTRATION_ALREADY_RECORDED; ADMINISTRATION_NOT_DUE; ADMINISTRATION_TOO_SOON; ADMINISTRATION_LIMIT_REACHED; ADMINISTRATION_DOSE_EXCEEDS_ORDER; ADMINISTRATION_ALLERGIES_CHANGED; ADMINISTRATION_REVISION_CONFLICT; ADMINISTRATION_TERMINAL; PRESCRIPTION_REVISION_CONFLICT; PRESCRIPTION_TERMINAL; PRESCRIPTION_NOT_ON_SITE; ADMISSION_NOT_ACTIVE; ENCOUNTER_NOT_IN_PROGRESS; IDEMPOTENCY_KEY_REUSED."
           },
           "422": {
             "description": "Validation Error",
@@ -1130,7 +1130,7 @@
       "get": {
         "tags": ["medication administrations"],
         "summary": "Administrations",
-        "description": "Requires `encounters.read` AND `medication_administrations.read`. Lists administration records newest first by occurred_at, including entries marked in error. For a hospital stay it includes doses recorded under its sessions. prescription_uid narrows to one order. Readable after discharge. All listed permissions are required. Requires `branches.manage` additionally when the token branch is absent or differs from the path.",
+        "description": "Requires `encounters.read` AND `medication_administrations.read`. Lists administration records newest first by occurred_at, including entries marked in error. For a hospital stay it includes doses recorded under its sessions, and doses given on site in the visit the patient was admitted from. Those keep their own encounter_uid and have a null admission_uid. prescription_uid narrows to one order. prescription_status and prescription_revision are the order's current values. Readable after discharge. All listed permissions are required. Requires `branches.manage` additionally when the token branch is absent or differs from the path.",
         "operationId": "administrations_api_v1_encounters_branch__branch_uid___encounter_uid__medication_administrations_get",
         "security": [
           {
@@ -1220,7 +1220,7 @@
             "description": "NOT_FOUND: inaccessible or missing encounter, prescription or administration."
           },
           "409": {
-            "description": "ADMINISTRATION_ALREADY_RECORDED; ADMINISTRATION_NOT_DUE; ADMINISTRATION_TOO_SOON; ADMINISTRATION_LIMIT_REACHED; ADMINISTRATION_DOSE_EXCEEDS_ORDER; ADMINISTRATION_ALLERGIES_CHANGED; ADMINISTRATION_REVISION_CONFLICT; ADMINISTRATION_TERMINAL; PRESCRIPTION_REVISION_CONFLICT; PRESCRIPTION_TERMINAL; ADMISSION_NOT_ACTIVE; IDEMPOTENCY_KEY_REUSED."
+            "description": "ADMINISTRATION_ALREADY_RECORDED; ADMINISTRATION_NOT_DUE; ADMINISTRATION_TOO_SOON; ADMINISTRATION_LIMIT_REACHED; ADMINISTRATION_DOSE_EXCEEDS_ORDER; ADMINISTRATION_ALLERGIES_CHANGED; ADMINISTRATION_REVISION_CONFLICT; ADMINISTRATION_TERMINAL; PRESCRIPTION_REVISION_CONFLICT; PRESCRIPTION_TERMINAL; PRESCRIPTION_NOT_ON_SITE; ADMISSION_NOT_ACTIVE; ENCOUNTER_NOT_IN_PROGRESS; IDEMPOTENCY_KEY_REUSED."
           },
           "422": {
             "description": "Validation Error",
@@ -1239,7 +1239,7 @@
       "get": {
         "tags": ["medication administrations"],
         "summary": "Doses",
-        "description": "Requires `patients.read` AND `prescriptions.read` AND `allergies.read` AND `medication_administrations.read`. Lists the doses of admitted patients. Dose times are worked out on request from orders that have a schedule. upcoming is more than 60 minutes away, due is within 60 minutes either side, overdue is more than 60 minutes past with no record, and recorded has a record. from and to are at most 24 hours apart. Doses still waiting from before from are always included, back to the admission. Sorted by overdue, due, upcoming and recorded, then dose time, ward and bed. kind=as_needed lists active as-needed orders with last_given_at and next_allowed_at instead; from, to and state do not apply. After a stop, doses from before it stay listed for 24 hours, while they can still be recorded. admission_uid also shows a discharged stay the same way. allowed_actions is a hint; every request is checked again. All listed permissions are required. Requires `branches.manage` additionally when the token branch is absent or differs from the path.",
+        "description": "Requires `patients.read` AND `prescriptions.read` AND `allergies.read` AND `medication_administrations.read`. Lists the doses of admitted patients. Dose times are worked out on request from orders that have a schedule. upcoming is more than 60 minutes away, due is within 60 minutes either side, overdue is more than 60 minutes past with no record, and recorded has a record. from and to are at most 24 hours apart. Doses still waiting from before from are always included, back to the admission. Sorted by overdue, due, upcoming and recorded, then dose time, ward and bed. kind=as_needed lists active as-needed orders with last_given_at and next_allowed_at instead; from, to and state do not apply. After a stop, doses from before it stay listed for 24 hours, while they can still be recorded. admission_uid also shows a discharged stay the same way. allergy_summary.active_risks names every active risk with its criticality. allowed_actions is a hint; every request is checked again. All listed permissions are required. Requires `branches.manage` additionally when the token branch is absent or differs from the path.",
         "operationId": "doses_api_v1_medication_administrations_branch__branch_uid__doses_get",
         "security": [
           {
@@ -1402,7 +1402,7 @@
             "description": "NOT_FOUND: inaccessible or missing encounter, prescription or administration."
           },
           "409": {
-            "description": "ADMINISTRATION_ALREADY_RECORDED; ADMINISTRATION_NOT_DUE; ADMINISTRATION_TOO_SOON; ADMINISTRATION_LIMIT_REACHED; ADMINISTRATION_DOSE_EXCEEDS_ORDER; ADMINISTRATION_ALLERGIES_CHANGED; ADMINISTRATION_REVISION_CONFLICT; ADMINISTRATION_TERMINAL; PRESCRIPTION_REVISION_CONFLICT; PRESCRIPTION_TERMINAL; ADMISSION_NOT_ACTIVE; IDEMPOTENCY_KEY_REUSED."
+            "description": "ADMINISTRATION_ALREADY_RECORDED; ADMINISTRATION_NOT_DUE; ADMINISTRATION_TOO_SOON; ADMINISTRATION_LIMIT_REACHED; ADMINISTRATION_DOSE_EXCEEDS_ORDER; ADMINISTRATION_ALLERGIES_CHANGED; ADMINISTRATION_REVISION_CONFLICT; ADMINISTRATION_TERMINAL; PRESCRIPTION_REVISION_CONFLICT; PRESCRIPTION_TERMINAL; PRESCRIPTION_NOT_ON_SITE; ADMISSION_NOT_ACTIVE; ENCOUNTER_NOT_IN_PROGRESS; IDEMPOTENCY_KEY_REUSED."
           },
           "422": {
             "description": "Validation Error",
@@ -1478,7 +1478,7 @@
             "description": "NOT_FOUND: inaccessible or missing encounter, prescription or administration."
           },
           "409": {
-            "description": "ADMINISTRATION_ALREADY_RECORDED; ADMINISTRATION_NOT_DUE; ADMINISTRATION_TOO_SOON; ADMINISTRATION_LIMIT_REACHED; ADMINISTRATION_DOSE_EXCEEDS_ORDER; ADMINISTRATION_ALLERGIES_CHANGED; ADMINISTRATION_REVISION_CONFLICT; ADMINISTRATION_TERMINAL; PRESCRIPTION_REVISION_CONFLICT; PRESCRIPTION_TERMINAL; ADMISSION_NOT_ACTIVE; IDEMPOTENCY_KEY_REUSED."
+            "description": "ADMINISTRATION_ALREADY_RECORDED; ADMINISTRATION_NOT_DUE; ADMINISTRATION_TOO_SOON; ADMINISTRATION_LIMIT_REACHED; ADMINISTRATION_DOSE_EXCEEDS_ORDER; ADMINISTRATION_ALLERGIES_CHANGED; ADMINISTRATION_REVISION_CONFLICT; ADMINISTRATION_TERMINAL; PRESCRIPTION_REVISION_CONFLICT; PRESCRIPTION_TERMINAL; PRESCRIPTION_NOT_ON_SITE; ADMISSION_NOT_ACTIVE; ENCOUNTER_NOT_IN_PROGRESS; IDEMPOTENCY_KEY_REUSED."
           },
           "422": {
             "description": "Validation Error",
@@ -11430,7 +11430,7 @@
       "post": {
         "tags": ["admissions"],
         "summary": "Discharge Admission",
-        "description": "Requires `discharge.create`. Outstanding stay-note drafts block discharge with 409 ENCOUNTER_HAS_NOTE_DRAFTS. Discharges an admission in the selected branch. Requires `branches.manage` when the selected branch differs from the branch in the access token.",
+        "description": "Requires `discharge.create`. Open sessions block discharge with 409 ENCOUNTER_HAS_ACTIVE_SESSIONS, and outstanding stay-note drafts with 409 ENCOUNTER_HAS_NOTE_DRAFTS. Discharges an admission in the selected branch. A UUID Idempotency-Key is optional, unique per tenant and actor. With it, an exact retry checks access again and returns the original result without allowed_actions, a changed body or context returns 409, and the discharge and its append-only event save together. Requires `branches.manage` when the selected branch differs from the branch in the access token.",
         "operationId": "discharge_admission_api_v1_admissions_branch__branch_uid___admission_uid__discharge_post",
         "security": [
           {
@@ -11457,6 +11457,23 @@
               "format": "uuid",
               "title": "Admission Uid"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
           }
         ],
         "requestBody": {
@@ -11479,6 +11496,89 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "ENCOUNTER_HAS_ACTIVE_SESSIONS; ENCOUNTER_HAS_NOTE_DRAFTS; IDEMPOTENCY_KEY_REUSED."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admissions/branch/{branch_uid}/{admission_uid}/attending": {
+      "post": {
+        "tags": ["admissions"],
+        "summary": "Change Attending",
+        "description": "Requires `admissions.update`. Changes the attending doctor of an active admission in the selected branch. The new person must be active and assigned to this branch, as when admitting. expected_attending_uid is the attending the caller saw, or null when there is none; if it changed, returns 409 ATTENDING_CHANGED. The primary practitioner of the stay encounter does not change. Requires a UUID Idempotency-Key, unique per tenant and actor; an exact retry returns the original result without allowed_actions, and a changed body or context returns 409. The change and its append-only event save together. Requires `branches.manage` when the selected branch differs from the branch in the access token.",
+        "operationId": "change_attending_api_v1_admissions_branch__branch_uid___admission_uid__attending_post",
+        "security": [
+          {
+            "AccessTokenBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "branch_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Branch Uid"
+            }
+          },
+          {
+            "name": "admission_uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Admission Uid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeAttendingPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerRespModel_AdmissionItem_NoneType_"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ADMISSION_NOT_ACTIVE; ATTENDING_CHANGED; IDEMPOTENCY_KEY_REUSED."
           },
           "422": {
             "description": "Validation Error",
@@ -14830,15 +14930,48 @@
             "format": "uuid",
             "title": "Prescription Uid"
           },
+          "prescription_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["prescribed", "cancelled", "stopped", "entered-in-error"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prescription Status",
+            "description": "The order's status now. Null only when replaying a receipt from before this field."
+          },
+          "prescription_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prescription Revision",
+            "description": "The order's revision now. Null only when replaying a receipt from before this field."
+          },
           "encounter_uid": {
             "type": "string",
             "format": "uuid",
             "title": "Encounter Uid"
           },
           "admission_uid": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Admission Uid"
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admission Uid",
+            "description": "Null for a dose given in an outpatient or emergency visit."
           },
           "patient_tenant_link_uid": {
             "type": "string",
@@ -18055,6 +18188,31 @@
         "required": ["approved_by", "approved_at", "source_reference"],
         "title": "CatalogueApproval"
       },
+      "ChangeAttendingPayload": {
+        "properties": {
+          "attending_uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Attending Uid"
+          },
+          "expected_attending_uid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Attending Uid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["attending_uid", "expected_attending_uid"],
+        "title": "ChangeAttendingPayload"
+      },
       "ChangePwdModel": {
         "properties": {
           "old_password": {
@@ -20284,6 +20442,22 @@
         ],
         "title": "DischargeDispositionEnum"
       },
+      "DoseAllergyRisk": {
+        "properties": {
+          "substance": {
+            "type": "string",
+            "title": "Substance"
+          },
+          "criticality": {
+            "type": "string",
+            "enum": ["low", "high", "unable-to-assess"],
+            "title": "Criticality"
+          }
+        },
+        "type": "object",
+        "required": ["substance", "criticality"],
+        "title": "DoseAllergyRisk"
+      },
       "DoseAllergySummary": {
         "properties": {
           "assessment_state": {
@@ -20295,6 +20469,14 @@
               "allergies_recorded"
             ],
             "title": "Assessment State"
+          },
+          "active_risks": {
+            "items": {
+              "$ref": "#/components/schemas/DoseAllergyRisk"
+            },
+            "type": "array",
+            "title": "Active Risks",
+            "description": "Every risk counted in active_risk_count: high criticality first, then unable-to-assess, then low."
           },
           "active_risk_count": {
             "type": "integer",
@@ -20316,6 +20498,7 @@
         "type": "object",
         "required": [
           "assessment_state",
+          "active_risks",
           "active_risk_count",
           "high_criticality_count",
           "unknown_criticality_count",
@@ -22933,6 +23116,20 @@
             "minimum": 1,
             "title": "Expected Catalogue Revision"
           },
+          "matched_alias": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matched Alias",
+            "description": "The matched_alias from the search result. Must be an approved local name of this product."
+          },
           "dose_value": {
             "anyOf": [
               {
@@ -23070,6 +23267,12 @@
               }
             ],
             "title": "Notes"
+          },
+          "give_on_site": {
+            "type": "boolean",
+            "title": "Give On Site",
+            "description": "The dose is given during an outpatient or emergency visit. Only for once or as_needed schedules.",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -25604,6 +25807,20 @@
             "minimum": 1,
             "title": "Expected Catalogue Revision"
           },
+          "matched_alias": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matched Alias",
+            "description": "The matched_alias from the search result. Must be an approved local name of this product."
+          },
           "dose_value": {
             "anyOf": [
               {
@@ -25741,6 +25958,12 @@
               }
             ],
             "title": "Notes"
+          },
+          "give_on_site": {
+            "type": "boolean",
+            "title": "Give On Site",
+            "description": "The dose is given during an outpatient or emergency visit. Only for once or as_needed schedules.",
+            "default": false
           },
           "allergy_list_revision": {
             "type": "integer",
@@ -26172,6 +26395,11 @@
             ],
             "title": "Notes"
           },
+          "give_on_site": {
+            "type": "boolean",
+            "title": "Give On Site",
+            "default": false
+          },
           "prescriber_uid": {
             "type": "string",
             "format": "uuid",
@@ -26260,7 +26488,7 @@
           "allowed_actions": {
             "items": {
               "type": "string",
-              "enum": ["cancel", "stop", "entered_in_error"]
+              "enum": ["cancel", "stop", "entered_in_error", "record_administration"]
             },
             "type": "array",
             "title": "Allowed Actions"
