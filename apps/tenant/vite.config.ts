@@ -1,9 +1,12 @@
 import { mdsvex } from 'mdsvex';
 import tailwindcss from '@tailwindcss/vite';
+import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
 import adapter from '@sveltejs/adapter-auto';
 import { sveltekit } from '@sveltejs/kit/vite';
+
+const { API_PROXY_TARGET } = loadEnv('development', import.meta.dirname, 'API_PROXY_');
 
 export default defineConfig({
 	plugins: [
@@ -21,6 +24,11 @@ export default defineConfig({
 			}
 		})
 	],
+	server: {
+		proxy: API_PROXY_TARGET
+			? { '/api': { target: API_PROXY_TARGET, changeOrigin: true, cookieDomainRewrite: '' } }
+			: undefined
+	},
 	ssr: {
 		noExternal: ['bits-ui', '@lucide/svelte', '@cariva/ui']
 	},
