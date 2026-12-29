@@ -185,6 +185,22 @@ it('retries an unconfirmed correction with the same key and details', async () =
 	await closed();
 	expect(posts()[1]).toEqual(posts()[0]);
 });
+it('says that an old entry can still be marked wrong when a new one is refused', async () => {
+	vi.mocked(server.post).mockRejectedValueOnce(refusal(409, 'ENCOUNTER_NOT_IN_PROGRESS'));
+	await open(record({ encounter_uid: ids.visit, admission_uid: null }));
+	await page.getByLabelText('What was wrong?').fill('The patient had 1 tablet.');
+	await page.getByLabelText('Dose given (tablets)').fill('1');
+	await page.getByText('Smaller dose', { exact: true }).click();
+	await save.click();
+	await expect.element(page.getByText('To mark the entry wrong')).toBeVisible();
+	vi.mocked(server.post).mockResolvedValue({
+		data: { data: { item: { ...wrong, encounter_uid: ids.visit }, replacement: null } }
+	});
+	await replace.click();
+	await save.click();
+	await closed();
+	expect(posts()[1][1]).toMatchObject({ replacement: null });
+});
 it('stops when someone else changed the entry', async () => {
 	vi.mocked(server.post).mockRejectedValue(refusal(409, 'ADMINISTRATION_REVISION_CONFLICT'));
 	await open();

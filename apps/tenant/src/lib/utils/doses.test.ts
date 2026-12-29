@@ -9,8 +9,10 @@ import {
 	dosePayload,
 	groupDoseRecords,
 	needsDoseReason,
-	outcomeLabel
+	outcomeLabel,
+	visitDose
 } from './doses';
+import { order } from '$lib/components/doses/tests/fixtures';
 
 const zone = 'Africa/Lagos';
 const ordered = { dose_value: '2', dose_unit: 'tablet', route: 'oral' };
@@ -136,6 +138,27 @@ it('needs a reason for a correction and a replacement that differs', () => {
 	expect(
 		problems({ ...same, wrong: 'Wrong dose', dose_value: '1', reason_code: 'partial_dose' }, limits)
 	).toEqual([]);
+});
+it('turns a visit order into a dose with the order’s own time and allergy list', () => {
+	const item = order({ schedule: { kind: 'once', starts_at: '2026-12-28T13:00:00Z' } });
+	const patient = { name: 'Musa Garba', number: 'CAR/SRH/0512' };
+	expect(visitDose(item as PrescriptionItem, patient)).toMatchObject({
+		prescription_revision: 3,
+		encounter_uid: item.source_encounter_uid,
+		scheduled_for: '2026-12-28T13:00:00Z',
+		ordered_dose: { dose_value: '2', dose_unit: 'tablet', route: 'oral' },
+		allergy_summary: { list_revision: 1 }
+	});
+	const needed = {
+		kind: 'as_needed',
+		starts_at: '2026-12-28T13:00:00Z',
+		reason: 'Pain',
+		min_interval_hours: 4,
+		max_doses_24h: 4
+	};
+	expect(visitDose({ ...item, schedule: needed } as PrescriptionItem, patient).scheduled_for).toBe(
+		null
+	);
 });
 it('groups records by order and by day in the branch timezone, newest first', () => {
 	const groups = groupDoseRecords(

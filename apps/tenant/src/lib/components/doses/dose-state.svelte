@@ -6,7 +6,7 @@
 	import { doseStates } from '$lib/utils/round';
 	import { snakeCaseToSentenceCase } from '$lib/utils/strings';
 	import OutcomeBadge from './outcome-badge.svelte';
-	let { item }: { item: DoseItem } = $props();
+	let { item }: { item: Pick<DoseItem, 'record' | 'state'> } = $props();
 	const looks = {
 		overdue: { icon: CircleAlert, variant: 'destructive' },
 		due: { icon: Clock, variant: 'warning' },

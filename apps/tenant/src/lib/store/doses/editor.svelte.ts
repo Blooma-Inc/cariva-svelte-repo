@@ -1,11 +1,18 @@
 import type { RootStore } from '$lib/store/index.svelte';
 import { mutateDose } from '$lib/requests/doses';
-import { doseError, doseErrorCode, doseErrorKind, doseSession } from '$lib/utils/doses';
+import {
+	doseError,
+	doseErrorCode,
+	doseErrorKind,
+	doseNextAllowed,
+	doseSession
+} from '$lib/utils/doses';
 
 export default class DoseEditorStore {
 	busy = $state(false);
 	error = $state('');
 	code = $state('');
+	nextAllowed = $state('');
 	pending = $state<DoseAttempt | null>(null);
 	needsReload = $state(false);
 	constructor(
@@ -27,6 +34,7 @@ export default class DoseEditorStore {
 		this.busy = true;
 		this.error = '';
 		this.code = '';
+		this.nextAllowed = '';
 		try {
 			const result = await mutateDose(this.context, request, this.context.session);
 			if (!this.allowed) return null;
@@ -39,6 +47,7 @@ export default class DoseEditorStore {
 				this.pending = null;
 				this.error = doseError(error);
 				this.code = doseErrorCode(error);
+				this.nextAllowed = doseNextAllowed(error);
 				this.needsReload = kind === 'stale';
 			}
 			return null;
@@ -51,6 +60,7 @@ export default class DoseEditorStore {
 		this.pending = null;
 		this.error = '';
 		this.code = '';
+		this.nextAllowed = '';
 		this.needsReload = false;
 	}
 }

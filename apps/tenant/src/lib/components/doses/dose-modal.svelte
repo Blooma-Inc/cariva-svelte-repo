@@ -30,8 +30,9 @@
 	onDestroy(() => mutation.clear());
 	function close() {
 		stores.AppStore.toggleModals({ name: AppModals.DOSE_MODAL, open: false });
+		if (context.visit) openEncounter('prescriptions');
 	}
-	function openStay(tab: 'allergies' | 'medication-chart') {
+	function openEncounter(tab: 'allergies' | 'prescriptions' | 'medication-chart') {
 		stores.AppStore.toggleModals({
 			name: AppModals.ENCOUNTER_DETAILS_MODAL,
 			open: true,
@@ -53,7 +54,7 @@
 	title={titles[outcome]}
 	{mutation}
 	dirty={dirty && !taken && !saved}
-	recheck="the medication round"
+	recheck={context.visit ? 'the medication chart' : 'the medication round'}
 	onRetry={() => void submit()}
 	onClose={close}
 >
@@ -61,18 +62,20 @@
 			scope={context}
 			patientUid={item.patient.uid}
 			name={item.patient.display_name}
-			detail={[
-				item.patient.patient_no,
-				snakeCaseToSentenceCase(item.patient.gender),
-				patientAge(item.patient, doseDay(new Date().toISOString(), context.timezone))
-			].join(' · ')}
-			place={bedLabel(item, true)}
+			detail={context.visit
+				? item.patient.patient_no
+				: [
+						item.patient.patient_no,
+						snakeCaseToSentenceCase(context.item.patient.gender),
+						patientAge(context.item.patient, doseDay(new Date().toISOString(), context.timezone))
+					].join(' · ')}
+			place={context.visit ? '' : bedLabel(context.item, true)}
 		/>{/snippet}
 	{#snippet children(requestClose)}{#if taken}<AlreadyRecorded
 				{context}
 				onChart={() => {
 					close();
-					openStay('medication-chart');
+					openEncounter('medication-chart');
 				}}
 				onBack={close}
 			/>{:else}<RecordDoseForm
@@ -89,6 +92,6 @@
 					})}
 				onCancel={requestClose}
 				onDirty={(value) => (dirty = value)}
-				onAllergies={() => openStay('allergies')}
+				onAllergies={() => openEncounter('allergies')}
 			/>{/if}{/snippet}
 </AdmissionSheet>

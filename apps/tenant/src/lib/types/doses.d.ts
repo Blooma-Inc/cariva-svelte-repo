@@ -30,12 +30,30 @@ interface DoseCorrectionContext extends DoseScope {
 	item: DoseRecord;
 }
 
-interface DoseContext extends DoseScope {
+type VisitDose = Pick<
+	DoseItem,
+	| 'prescription_uid'
+	| 'prescription_revision'
+	| 'prescription_status'
+	| 'encounter_uid'
+	| 'medication'
+	| 'ordered_dose'
+	| 'order_notes'
+	| 'scheduled_for'
+	| 'state'
+	| 'record'
+	| 'last_given_at'
+	| 'allergies_changed_since_order'
+> & {
+	patient: Pick<DoseItem['patient'], 'uid' | 'display_name' | 'patient_no'>;
+	allergy_summary: Pick<DoseItem['allergy_summary'], 'list_revision'>;
+};
+
+type DoseContext = DoseScope & {
 	timezone: string;
 	session: string;
 	outcome: DoseOutcome;
-	item: DoseItem;
-}
+} & ({ visit?: false; item: DoseItem } | { visit: true; item: VisitDose });
 
 type DoseAttempt = { key: string } & (
 	| {

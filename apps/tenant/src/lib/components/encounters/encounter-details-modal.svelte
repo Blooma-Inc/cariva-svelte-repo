@@ -59,6 +59,7 @@
 	);
 	const record = $derived(detail.data?.data);
 	const timezone = $derived(branch.data?.data.timezone ?? '');
+	const patientNo = $derived(record?.patient?.patient_no ?? 'Patient number unavailable');
 	const vitalsScope = $derived({
 		tenantUid: tenant,
 		branchUid: context.branch_uid,
@@ -91,9 +92,7 @@
 		mode: 'create'
 	});
 	const canSeeChart = $derived(
-		prescriptionContext.inpatient &&
-			!!timezone &&
-			canReadDoseRecords(stores, { tenantUid: tenant, branchUid: context.branch_uid })
+		!!timezone && canReadDoseRecords(stores, { tenantUid: tenant, branchUid: context.branch_uid })
 	);
 	const canCreateDiagnosis = $derived(
 		record?.status === 'in_progress' &&
@@ -169,7 +168,7 @@
 			...admissionScope,
 			patientUid: record.patient_uid,
 			patientName: record.patient?.display_name ?? 'Patient',
-			patientNo: record.patient?.patient_no ?? 'Patient number unavailable',
+			patientNo,
 			timezone,
 			session: admissionSession(stores),
 			encounterUid: record.uid
@@ -301,7 +300,7 @@
 							{record.patient?.display_name ?? 'Patient details unavailable'}
 						</h3>
 						<p class="text-sm text-muted-foreground">
-							{record.patient?.patient_no ?? 'Patient number unavailable'}
+							{patientNo}
 						</p>
 						<Status status={record.status} />
 					</div>
@@ -381,12 +380,13 @@
 								value="prescriptions"
 								>{#if tab === 'prescriptions'}<PrescriptionsList
 										context={prescriptionContext}
+										{patientNo}
 									/>{/if}</TabsContent
 							>{/if}
 						{#if canSeeChart}<TabsContent value="medication-chart"
 								>{#if tab === 'medication-chart'}<MedicationChart
 										scope={prescriptionContext}
-										patientNo={record.patient?.patient_no ?? 'Patient number unavailable'}
+										{patientNo}
 									/>{/if}</TabsContent
 							>{/if}
 						{#if canAccessNotes(stores, noteContext)}<TabsContent value="notes"

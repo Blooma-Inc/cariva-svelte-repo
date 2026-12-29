@@ -1,19 +1,14 @@
 <script lang="ts">
-	import Ban from '@lucide/svelte/icons/ban';
-	import CircleOff from '@lucide/svelte/icons/circle-off';
-	import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
-	import Pause from '@lucide/svelte/icons/pause';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import { Badge } from '@cariva/ui/components/ui/badge/index.js';
-	import { Button } from '@cariva/ui/components/ui/button/index.js';
 	import { Card } from '@cariva/ui/components/ui/card/index.js';
-	import * as DropdownMenu from '@cariva/ui/components/ui/dropdown-menu/index.js';
 	import { clockTime, doseDay, doseMoment } from '$lib/utils/doses';
 	import { encounterDate } from '$lib/utils/encounter-workspace';
 	import { describeDose } from '$lib/utils/prescription-schedule';
 	import { medicationName, prescriptionLabel } from '$lib/utils/prescriptions';
 	import { bedLabel, doseKey } from '$lib/utils/round';
 	import AllergyNames from './allergy-names.svelte';
+	import DoseActions from './dose-actions.svelte';
 	import DoseState from './dose-state.svelte';
 	let {
 		items,
@@ -87,37 +82,14 @@
 							>Order: {prescriptionLabel(item.prescription_status)}</Badge
 						>{/if}
 				</div>
-				{#if canRecord(item)}<div class="flex shrink-0 gap-2">
-						<Button
-							class="flex-1 sm:w-28"
-							variant={item.state === 'upcoming' ? 'outline' : 'default'}
-							aria-label={`Give ${name} to ${first.patient.display_name}, ${time}`}
-							onclick={() => onRecord(item, 'given')}>Give</Button
-						>
-						<DropdownMenu.Root>
-							<DropdownMenu.Trigger>
-								{#snippet child({ props })}<Button
-										{...props}
-										variant="outline"
-										size="icon"
-										aria-label={`More choices for ${name} for ${first.patient.display_name}, ${time}`}
-										><EllipsisVertical aria-hidden="true" /></Button
-									>{/snippet}
-							</DropdownMenu.Trigger>
-							<DropdownMenu.Content align="end" class="w-44">
-								<DropdownMenu.Item onSelect={() => onRecord(item, 'withheld')}
-									><Pause aria-hidden="true" />Withhold</DropdownMenu.Item
-								>
-								<DropdownMenu.Item onSelect={() => onRecord(item, 'refused')}
-									><Ban aria-hidden="true" />Refused</DropdownMenu.Item
-								>
-								{#if item.state !== 'upcoming'}<DropdownMenu.Item
-										onSelect={() => onRecord(item, 'missed')}
-										><CircleOff aria-hidden="true" />Missed</DropdownMenu.Item
-									>{/if}
-							</DropdownMenu.Content>
-						</DropdownMenu.Root>
-					</div>{/if}
+				{#if canRecord(item)}<DoseActions
+						{name}
+						patient={first.patient.display_name}
+						{time}
+						secondary={item.state === 'upcoming'}
+						canMiss={item.state !== 'upcoming'}
+						onRecord={(outcome) => onRecord(item, outcome)}
+					/>{/if}
 			</li>
 		{/each}
 	</ul>

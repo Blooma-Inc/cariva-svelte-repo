@@ -86,11 +86,12 @@ export function useDoseOrder(
 
 export function useDoseRecords(
 	scope: () => DoseScope,
-	order: () => { encounter: string; prescription: string }
+	order: () => { encounter: string; prescription: string },
+	enabled: () => boolean = () => true
 ) {
 	return useDoseRead(
 		() => doses.records(scope(), order().encounter, { prescription_uid: order().prescription }),
-		() => canReadDoseRecords(stores, scope()),
+		() => canReadDoseRecords(stores, scope()) && enabled(),
 		(data) => z.array(DoseRecordSchema).parse(data)
 	);
 }

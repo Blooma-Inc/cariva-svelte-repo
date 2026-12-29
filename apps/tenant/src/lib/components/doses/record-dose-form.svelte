@@ -5,7 +5,7 @@
 	import { Button } from '@cariva/ui/components/ui/button/index.js';
 	import { EmptyState } from '@cariva/ui/components/empty-state/index.js';
 	import { Skeleton } from '@cariva/ui/components/ui/skeleton/index.js';
-	import { useDoseAllergies, useDoseOrder } from '$lib/hooks/doses/use-doses';
+	import { useDoseAllergies, useDoseOrder, useDoseRecords } from '$lib/hooks/doses/use-doses';
 	import {
 		clockTime,
 		doseDay,
@@ -51,6 +51,26 @@
 	const allergies = useDoseAllergies(
 		() => context,
 		() => item.patient.uid
+	);
+	const history = useDoseRecords(
+		() => context,
+		() => ({ encounter: item.encounter_uid, prescription: item.prescription_uid }),
+		() => !!context.visit && !item.scheduled_for
+	);
+	const lastGiven = $derived(
+		context.visit
+			? history.data?.find((entry) => entry.status === 'recorded' && entry.outcome === 'given')
+					?.occurred_at
+			: item.last_given_at
+	);
+	const lastDose = $derived(
+		lastGiven
+			? `Last given ${doseMoment(lastGiven, timezone)}.`
+			: !context.visit || history.data
+				? 'Not given yet.'
+				: history.isFetching
+					? 'Checking the last dose.'
+					: 'Check the medication chart for earlier doses.'
 	);
 	const ready = $derived(!!allergies.data && !allergies.isFetching);
 	const changed = $derived(
@@ -121,6 +141,10 @@
 				class="rounded-xl border border-destructive p-4 break-words"
 			>
 				{mutation.error}
+				{#if mutation.nextAllowed}It can be given from {doseMoment(
+						mutation.nextAllowed,
+						timezone
+					)}.{/if}
 			</p>{/if}
 		{#if allergies.isError}<EmptyState
 				compact
@@ -162,9 +186,7 @@
 				</div>
 			{:else}<Skeleton class="h-4 w-48" />{/if}
 			<div class="flex flex-wrap items-center gap-2 border-t pt-3 font-medium">
-				{#if due}Dose due {due}<DoseState {item} />{:else}Given when needed. {item.last_given_at
-						? `Last given ${doseMoment(item.last_given_at, timezone)}.`
-						: 'Not given yet.'}{/if}
+				{#if due}Dose due {due}<DoseState {item} />{:else}Given when needed. {lastDose}{/if}
 			</div>
 			{#if ended}<p>
 					This order has ended ({prescriptionLabel(item.prescription_status).toLowerCase()}). Record

@@ -115,6 +115,12 @@
 				class="rounded-xl border border-destructive p-4 break-words"
 			>
 				{mutation.error}
+				{#if mutation.nextAllowed}It can be given from {doseMoment(
+						mutation.nextAllowed,
+						context.timezone
+					)}.{/if}
+				{#if mutation.code === 'ENCOUNTER_NOT_IN_PROGRESS'}To mark the entry wrong without a new
+					one, clear “Record the right entry now”.{/if}
 			</p>{/if}
 		<fieldset disabled={mutation.locked} class="space-y-4">
 			<FormField {form} name="wrong"

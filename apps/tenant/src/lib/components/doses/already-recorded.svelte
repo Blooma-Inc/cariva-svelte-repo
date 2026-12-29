@@ -61,5 +61,7 @@
 </div>
 <div class="flex shrink-0 flex-wrap justify-end gap-2 border-t p-4 sm:p-6">
 	<Button size="lg" variant="secondary" onclick={onChart}>View medication chart</Button>
-	<Button size="lg" onclick={onBack}>Back to round</Button>
+	<Button size="lg" onclick={onBack}
+		>{context.visit ? 'Back to prescriptions' : 'Back to round'}</Button
+	>
 </div>

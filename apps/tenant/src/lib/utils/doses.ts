@@ -3,7 +3,7 @@ import { parseAbsolute, toCalendarDate, today } from '@internationalized/date';
 import type { RootStore } from '$lib/store/index.svelte';
 import { PERMISSIONS, roundPermissions } from '$lib/configs/permissions';
 import { DoseDraftSchema, RecordDoseSchema } from '$lib/validators/doses';
-import { doseValueSchema } from '$lib/validators/prescriptions';
+import { doseValueSchema, PrescriptionScheduleSchema } from '$lib/validators/prescriptions';
 import { canReadEncounters, encounterBranch, encounterDate } from './encounter-workspace';
 import { parseError } from './errorHandler';
 import { doseUnit } from './prescription-schedule';
@@ -65,6 +65,37 @@ export function canCorrectDose(root: Context, scope: DoseScope, item: DoseRecord
 		item.status === 'recorded' &&
 		(item.allowed_actions ?? []).includes('correct')
 	);
+}
+
+export function canRecordInVisit(root: Context, scope: DoseScope, order: PrescriptionItem) {
+	return canRecordDoses(root, scope) && order.allowed_actions.includes('record_administration');
+}
+export function visitDose(
+	order: PrescriptionItem,
+	patient: { name: string; number: string }
+): VisitDose {
+	const schedule = PrescriptionScheduleSchema.safeParse(order.schedule).data;
+	return {
+		prescription_uid: order.uid,
+		prescription_revision: order.revision,
+		prescription_status: order.status,
+		encounter_uid: order.source_encounter_uid,
+		patient: { uid: order.patient_uid, display_name: patient.name, patient_no: patient.number },
+		medication: order.medication,
+		ordered_dose: {
+			dose_value: order.dose_value,
+			dose_unit: order.dose_unit,
+			route: order.route,
+			dosage_text: order.dosage_text
+		},
+		order_notes: order.notes,
+		scheduled_for: schedule?.kind === 'once' ? schedule.starts_at : null,
+		state: null,
+		record: null,
+		last_given_at: null,
+		allergy_summary: { list_revision: order.allergy_list_revision },
+		allergies_changed_since_order: false
+	};
 }
 
 export const doseOutcomes: Record<DoseOutcome, string> = {
@@ -230,6 +261,10 @@ const refusals: Record<string, string> = {
 	ADMINISTRATION_TERMINAL: 'Nothing was saved. This entry is already marked in error.',
 	PRESCRIPTION_REVISION_CONFLICT: orderChanged,
 	PRESCRIPTION_TERMINAL: 'Nothing was saved. This order has ended.',
+	PRESCRIPTION_NOT_ON_SITE:
+		'Nothing was saved. This order is not marked to give during the visit. Ask the doctor for a new order.',
+	ENCOUNTER_NOT_IN_PROGRESS:
+		'Nothing was saved. This visit has ended. You can only enter a dose from before it ended, for 24 hours after.',
 	ADMISSION_NOT_ACTIVE: 'Nothing was saved. This hospital stay has ended.',
 	IDEMPOTENCY_KEY_REUSED: 'This request was already used with other details.'
 };
@@ -238,10 +273,14 @@ const editable = new Set([
 	'ADMINISTRATION_TOO_SOON',
 	'ADMINISTRATION_LIMIT_REACHED',
 	'ADMINISTRATION_DOSE_EXCEEDS_ORDER',
-	'ADMINISTRATION_ALLERGIES_CHANGED'
+	'ADMINISTRATION_ALLERGIES_CHANGED',
+	'ENCOUNTER_NOT_IN_PROGRESS'
 ]);
 export function doseErrorCode(error: unknown): string {
 	return (isAxiosError(error) && error.response?.data?.code) || '';
+}
+export function doseNextAllowed(error: unknown): string {
+	return (isAxiosError(error) && error.response?.data?.details?.next_allowed_at) || '';
 }
 export function doseError(error: unknown) {
 	return refusals[doseErrorCode(error)] ?? parseError(error);

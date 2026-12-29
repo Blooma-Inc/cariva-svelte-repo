@@ -6,11 +6,19 @@
 	import { stores } from '$lib/store/index.svelte';
 	import { AppModals } from '$lib/store/app/modal-types';
 	import { usePrescriptions } from '$lib/hooks/prescriptions/use-prescriptions';
-	import { canAccessPrescriptions, prescriptionSession } from '$lib/utils/prescriptions';
+	import {
+		canAccessPrescriptions,
+		medicationName,
+		prescriptionSession
+	} from '$lib/utils/prescriptions';
 	import { parseError } from '$lib/utils/errorHandler';
 	import { snakeCaseToSentenceCase } from '$lib/utils/strings';
+	import { useClock } from '$lib/hooks/app/use-clock.svelte';
+	import { canRecordInVisit, doseSession, visitDose } from '$lib/utils/doses';
+	import DoseActions from '$lib/components/doses/dose-actions.svelte';
 	import Content from './prescription-content.svelte';
-	let { context }: { context: PrescriptionContext } = $props();
+	let { context, patientNo }: { context: PrescriptionContext; patientNo: string } = $props();
+	const clock = useClock();
 	let offset = $state(0);
 	const query = usePrescriptions(
 		() => context,
@@ -42,6 +50,28 @@
 				session: prescriptionSession(stores)
 			}
 		});
+	}
+	function record(item: PrescriptionItem, outcome: DoseOutcome) {
+		if (!canRecordInVisit(stores, context, item)) return;
+		stores.AppStore.toggleModals({ name: AppModals.ENCOUNTER_DETAILS_MODAL, open: false });
+		stores.AppStore.toggleModals({
+			name: AppModals.DOSE_MODAL,
+			open: true,
+			context: {
+				tenantUid: context.tenantUid,
+				branchUid: context.branchUid,
+				timezone: context.timezone,
+				session: doseSession(stores),
+				outcome,
+				visit: true,
+				item: visitDose($state.snapshot(item), { name: context.patientName, number: patientNo })
+			}
+		});
+	}
+	function isPast(item: PrescriptionItem) {
+		return (
+			item.schedule?.kind === 'once' && Date.parse(String(item.schedule.starts_at)) <= clock.value
+		);
 	}
 </script>
 
@@ -83,11 +113,17 @@
 		{:else}<ol class="space-y-3" aria-label="Encounter prescriptions">
 				{#each query.data.data.items as item (item.uid)}<li>
 						<Card class="gap-3 p-4"
-							><Content {item} timezone={context.timezone} /><Button
-								variant="secondary"
-								class="w-fit"
-								onclick={() => open('view', item)}>View prescription</Button
-							></Card
+							><Content {item} timezone={context.timezone} />
+							<div class="flex flex-wrap items-center justify-between gap-2">
+								<Button variant="secondary" onclick={() => open('view', item)}
+									>View prescription</Button
+								>{#if canRecordInVisit(stores, context, item)}<DoseActions
+										name={medicationName(item.medication)}
+										patient={context.patientName}
+										canMiss={isPast(item)}
+										onRecord={(outcome) => record(item, outcome)}
+									/>{/if}
+							</div></Card
 						>
 					</li>{/each}
 			</ol>{/if}
