@@ -39,7 +39,7 @@ it('shows each recorded dose with its order, person, time and reason', async () 
 	records = async () => {
 		await new Promise((resolve) => setTimeout(resolve, 300));
 		return list([
-			record({ is_late_entry: true, recorded_at: '2026-12-28T07:30:00Z' }),
+			record({ admission_uid: null, is_late_entry: true, recorded_at: '2026-12-28T07:30:00Z' }),
 			record({
 				uid: uid(61),
 				outcome: 'withheld',

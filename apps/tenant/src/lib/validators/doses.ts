@@ -18,7 +18,7 @@ export const DoseRecordSchema = z.object({
 	uid: z.uuid(),
 	prescription_uid: z.uuid(),
 	encounter_uid: z.uuid(),
-	admission_uid: z.uuid(),
+	admission_uid: z.uuid().nullable(),
 	patient_tenant_link_uid: z.uuid(),
 	scheduled_for: z.string().nullable(),
 	outcome: z.string(),
