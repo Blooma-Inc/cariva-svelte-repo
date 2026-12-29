@@ -14,21 +14,21 @@ Give nurses one screen that shows which doses are due and lets them record what 
 
 ## Build order
 
-| ID | Slice | Needs |
-| --- | --- | --- |
-| F0 | Clean up unfinished screens and route guards | None |
-| F1 | Let doctors and nurses start visits | B1 |
-| F2 | Estimated age | B2 |
-| F3 | Direct identity corrections | B3 |
-| F4 | Choose who collected a specimen | B4 |
-| F5 | Admissions page, admit and discharge | B1, B5, B7 |
-| F6 | Beds: assign, transfer, release | B6 |
-| F7 | Prescription schedule, routes and local names | B8, B10, B11 |
-| F8 | Stop a prescription | B9 |
-| F9 | Several drugs at once | B12 |
-| F10 | Medication round page | B13, B14 |
-| F11 | Medication chart in the encounter | B13, B15 |
-| F12 | Doses-due dashboard widget | B14, dashboard shell |
+| ID  | Slice                                         | Needs                |
+| --- | --------------------------------------------- | -------------------- |
+| F0  | Clean up unfinished screens and route guards  | None                 |
+| F1  | Let doctors and nurses start visits           | B1                   |
+| F2  | Estimated age                                 | B2                   |
+| F3  | Direct identity corrections                   | B3                   |
+| F4  | Choose who collected a specimen               | B4                   |
+| F5  | Admissions page, admit and discharge          | B1, B5, B7           |
+| F6  | Beds: assign, transfer, release               | B6                   |
+| F7  | Prescription schedule, routes and local names | B8, B10, B11         |
+| F8  | Stop a prescription                           | B9                   |
+| F9  | Several drugs at once                         | B12                  |
+| F10 | Medication round page                         | B13, B14             |
+| F11 | Medication chart in the encounter             | B13, B15             |
+| F12 | Doses-due dashboard widget                    | B14, dashboard shell |
 
 F0 can start today. F1 to F4 can run alongside F5 and F6.
 
@@ -52,13 +52,13 @@ Do not start a slice from this document alone. Wait for the merged backend route
 
 **Hide until they work**
 
-| What | Where |
-| --- | --- |
-| Consents and Timeline tabs | `patients/[id]/components/patient-record.svelte`. Remove `consents` and `timeline` from `patientTab` too, so old links fall back to Demographics |
-| Recent Login History and "Force sessions logout" | `staff/components/login-attempts.svelte`. The button has no action. It also contains a leftover `$inspect(email)` |
-| Recent Actions | `staff/components/staff-recent-actions.svelte` |
-| Audit Logs, Notifications and Settings menu links | `configs/menu-items.ts`. Each page only shows its own name |
-| Postal code | Registration and profile edit forms. Keep showing a saved value |
+| What                                              | Where                                                                                                                                            |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Consents and Timeline tabs                        | `patients/[id]/components/patient-record.svelte`. Remove `consents` and `timeline` from `patientTab` too, so old links fall back to Demographics |
+| Recent Login History and "Force sessions logout"  | `staff/components/login-attempts.svelte`. The button has no action. It also contains a leftover `$inspect(email)`                                |
+| Recent Actions                                    | `staff/components/staff-recent-actions.svelte`                                                                                                   |
+| Audit Logs, Notifications and Settings menu links | `configs/menu-items.ts`. Each page only shows its own name                                                                                       |
+| Postal code                                       | Registration and profile edit forms. Keep showing a saved value                                                                                  |
 
 **Fix**
 
@@ -145,11 +145,11 @@ Replace the free-text Frequency field in `prescribe-form.svelte`:
 
 Add **Stop** to the prescription details, shown when `allowed_actions` has `stop`. Ask for a reason and confirm. Keep the three actions apart in the wording:
 
-| Action | Use when |
-| --- | --- |
-| Stop | The patient has started it and should not continue |
-| Cancel | No dose was given |
-| Entered in error | The order was a mistake |
+| Action           | Use when                                           |
+| ---------------- | -------------------------------------------------- |
+| Stop             | The patient has started it and should not continue |
+| Cancel           | No dose was given                                  |
+| Entered in error | The order was a mistake                            |
 
 ### F9. Several drugs
 

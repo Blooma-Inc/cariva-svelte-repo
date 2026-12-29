@@ -18,23 +18,23 @@ This handoff also covers the smaller fixes for how Nigerian hospitals work.
 
 Build top to bottom. Each row is one reviewable change.
 
-| ID | Slice | Depends on | Unblocks |
-| --- | --- | --- | --- |
-| B1 | Default permissions for starting visits and admitting | None | F1, F5 |
-| B2 | Estimated age at registration | None | F2 |
-| B3 | Direct identity corrections | None | F3 |
-| B4 | Specimens collected by someone else | None | F4 |
-| B5 | Admission list with patient, ward and bed | None | F5 |
-| B6 | Assign, transfer and release a bed | B5 | F6 |
-| B7 | Admit straight from a visit | B5, B6 | F5 |
-| B8 | Structured dose schedules | None | F7 |
-| B9 | Stop a prescription | None | F8 |
-| B10 | Injections and other routes | B8 | F7 |
-| B11 | Nigerian drug names and local products | None | F7 |
-| B12 | Several drugs in one submission | B8 | F9 |
-| B13 | Administration records | B7, B8, B9 | F10, F11 |
-| B14 | Doses-due list and counts | B13 | F10, F12 |
-| B15 | Correct a wrong entry | B13 | F11 |
+| ID  | Slice                                                 | Depends on | Unblocks |
+| --- | ----------------------------------------------------- | ---------- | -------- |
+| B1  | Default permissions for starting visits and admitting | None       | F1, F5   |
+| B2  | Estimated age at registration                         | None       | F2       |
+| B3  | Direct identity corrections                           | None       | F3       |
+| B4  | Specimens collected by someone else                   | None       | F4       |
+| B5  | Admission list with patient, ward and bed             | None       | F5       |
+| B6  | Assign, transfer and release a bed                    | B5         | F6       |
+| B7  | Admit straight from a visit                           | B5, B6     | F5       |
+| B8  | Structured dose schedules                             | None       | F7       |
+| B9  | Stop a prescription                                   | None       | F8       |
+| B10 | Injections and other routes                           | B8         | F7       |
+| B11 | Nigerian drug names and local products                | None       | F7       |
+| B12 | Several drugs in one submission                       | B8         | F9       |
+| B13 | Administration records                                | B7, B8, B9 | F10, F11 |
+| B14 | Doses-due list and counts                             | B13        | F10, F12 |
+| B15 | Correct a wrong entry                                 | B13        | F11      |
 
 B1 to B4 can run alongside B5 to B7. Do not start B13 until B8 and B9 are merged.
 
@@ -55,11 +55,11 @@ B1 to B4 can run alongside B5 to B7. Do not start B13 until B8 and B9 are merged
 
 By default only `receptionist` holds `encounters.create` and `admissions.create`.
 
-| Permission | Add to |
-| --- | --- |
-| `encounters.create` | `psychiatrist`, `medical_officer`, `psychologist`, `nurse` |
-| `admissions.create` | `psychiatrist`, `medical_officer` |
-| `wards.read`, `beds.read` | `psychiatrist`, `medical_officer` |
+| Permission                | Add to                                                     |
+| ------------------------- | ---------------------------------------------------------- |
+| `encounters.create`       | `psychiatrist`, `medical_officer`, `psychologist`, `nurse` |
+| `admissions.create`       | `psychiatrist`, `medical_officer`                          |
+| `wards.read`, `beds.read` | `psychiatrist`, `medical_officer`                          |
 
 Doctors need the last row to filter admissions and doses by ward. They cannot read wards today.
 
@@ -78,12 +78,12 @@ Also fix `PERMISSIONS_METADATA`: the display names for `PATIENT_REGISTER` and `P
 
 Four places compare the date exactly and must change together:
 
-| Place | Change when either side is estimated |
-| --- | --- |
-| `find_possible_matches` | Match name and gender, with birth dates within 5 years |
+| Place                      | Change when either side is estimated                                                                              |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `find_possible_matches`    | Match name and gender, with birth dates within 5 years                                                            |
 | `registration_fingerprint` | Leave the birth date out of the lock key, so an exact and an estimated registration of one person still serialize |
-| `ensure_patient_identity` | Accept a birth date within 5 years |
-| Correction `matches` | Same rule as `find_possible_matches` |
+| `ensure_patient_identity`  | Accept a birth date within 5 years                                                                                |
+| Correction `matches`       | Same rule as `find_possible_matches`                                                                              |
 
 Taking the birth date out of the lock key only for estimates would let the two registrations take different locks. Use one key without the birth date for both.
 
@@ -132,11 +132,15 @@ Extend `AdmissionItem`, used by the list and detail routes:
 
 ```json
 {
-  "patient": {"uid": "...", "display_name": "Musa Garba", "patient_no": "CAR/SRH/0512"},
-  "attending": {"uid": "...", "display_name": "Amina Bello"},
+  "patient": { "uid": "...", "display_name": "Musa Garba", "patient_no": "CAR/SRH/0512" },
+  "attending": { "uid": "...", "display_name": "Amina Bello" },
   "current_bed": {
-    "assignment_uid": "...", "bed_uid": "...", "bed_label": "Bed 4",
-    "ward_uid": "...", "ward_name": "Male ward", "assigned_at": "2026-12-25T08:10:00Z"
+    "assignment_uid": "...",
+    "bed_uid": "...",
+    "bed_label": "Bed 4",
+    "ward_uid": "...",
+    "ward_name": "Male ward",
+    "assigned_at": "2026-12-25T08:10:00Z"
   },
   "allowed_actions": ["assign_bed", "transfer_bed", "release_bed", "discharge"]
 }
@@ -151,9 +155,9 @@ Admissions and facility routes use `validate_access`, which checks for the `tena
 
 ### B6. Beds
 
-| Method and path | Requires |
-| --- | --- |
-| `POST /admissions/branch/{branch_uid}/{admission_uid}/bed` | `admissions.read`, `beds.manage` |
+| Method and path                                                    | Requires                         |
+| ------------------------------------------------------------------ | -------------------------------- |
+| `POST /admissions/branch/{branch_uid}/{admission_uid}/bed`         | `admissions.read`, `beds.manage` |
 | `POST /admissions/branch/{branch_uid}/{admission_uid}/bed/release` | `admissions.read`, `beds.manage` |
 
 Assign or transfer body: `{bed_uid, expected_assignment_uid, policy_override_reason}`. `expected_assignment_uid` is null for a first bed. Release body: `{expected_assignment_uid, reason}`.
@@ -193,12 +197,12 @@ Add two optional fields to `CreateAdmissionPayload`: `source_encounter_uid` and 
 
 `frequency` is free text, so no dose time can be worked out from it. Add a `schedule` object to `Prescribe` and store it in `regimen`.
 
-| `kind` | Fields | Example |
-| --- | --- | --- |
-| `times` | `times` (branch local, `HH:MM`), `every_days` (1 to 90) | TDS: `["08:00","14:00","20:00"]`, `1`. Depot injection: `["10:00"]`, `28` |
-| `interval` | `interval_hours` (1 to 72) | Every 8 hours from the first dose |
-| `once` | None | One dose at `starts_at` |
-| `as_needed` | `reason`, `min_interval_hours`, `max_doses_24h` | Pain, 6, 4 |
+| `kind`      | Fields                                                  | Example                                                                   |
+| ----------- | ------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `times`     | `times` (branch local, `HH:MM`), `every_days` (1 to 90) | TDS: `["08:00","14:00","20:00"]`, `1`. Depot injection: `["10:00"]`, `28` |
+| `interval`  | `interval_hours` (1 to 72)                              | Every 8 hours from the first dose                                         |
+| `once`      | None                                                    | One dose at `starts_at`                                                   |
+| `as_needed` | `reason`, `min_interval_hours`, `max_doses_24h`         | Pain, 6, 4                                                                |
 
 - Every schedule has `starts_at` with an offset. "Now" is the current time.
 - Allow an empty duration ("until stopped") only when the encounter is an inpatient stay or session. It stays required elsewhere.
@@ -253,10 +257,10 @@ A pharmacist has to approve both lists. Engineering builds the import and does n
 
 ### Permissions
 
-| Permission | Default roles |
-| --- | --- |
-| `medication_administrations.read` | `nurse`, `psychiatrist`, `medical_officer` |
-| `medication_administrations.record` | `nurse`, `psychiatrist`, `medical_officer` |
+| Permission                           | Default roles                              |
+| ------------------------------------ | ------------------------------------------ |
+| `medication_administrations.read`    | `nurse`, `psychiatrist`, `medical_officer` |
+| `medication_administrations.record`  | `nurse`, `psychiatrist`, `medical_officer` |
 | `medication_administrations.correct` | `nurse`, `psychiatrist`, `medical_officer` |
 
 Do not reuse `medications.update` or `medications.manage`. The prescribing docs already say those grants give no clinical authority.
@@ -265,19 +269,19 @@ Do not reuse `medications.update` or `medications.manage`. The prescribing docs 
 
 New branch-scoped table `medication_administrations`, with row-level security and an append-only event table.
 
-| Field | Notes |
-| --- | --- |
-| `prescription_uid`, `encounter_uid`, `admission_uid`, `patient_tenant_link_uid` | Set by the server |
-| `scheduled_for` | The dose slot. Null for an as-needed dose |
-| `outcome` | `given`, `withheld`, `refused`, `missed` |
-| `occurred_at` | When it was given, or when the decision was made |
-| `recorded_at` | Server time |
-| `dose_value`, `dose_unit`, `route` | Required for `given`, otherwise null |
-| `performer_uid`, `performer_name` | The signed-in user |
-| `reason_code`, `note` | See below |
-| `medication`, `ordered_dose` | Snapshots from the order |
-| `is_late_entry` | `recorded_at` is more than 60 minutes after `occurred_at` |
-| `status`, `revision`, `replaces_uid` | `status` is `recorded` or `entered_in_error` |
+| Field                                                                           | Notes                                                     |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `prescription_uid`, `encounter_uid`, `admission_uid`, `patient_tenant_link_uid` | Set by the server                                         |
+| `scheduled_for`                                                                 | The dose slot. Null for an as-needed dose                 |
+| `outcome`                                                                       | `given`, `withheld`, `refused`, `missed`                  |
+| `occurred_at`                                                                   | When it was given, or when the decision was made          |
+| `recorded_at`                                                                   | Server time                                               |
+| `dose_value`, `dose_unit`, `route`                                              | Required for `given`, otherwise null                      |
+| `performer_uid`, `performer_name`                                               | The signed-in user                                        |
+| `reason_code`, `note`                                                           | See below                                                 |
+| `medication`, `ordered_dose`                                                    | Snapshots from the order                                  |
+| `is_late_entry`                                                                 | `recorded_at` is more than 60 minutes after `occurred_at` |
+| `status`, `revision`, `replaces_uid`                                            | `status` is `recorded` or `entered_in_error`              |
 
 Add a partial unique index on `(prescription_uid, scheduled_for)` where `status = 'recorded'` and `scheduled_for` is not null. This is what stops two nurses recording the same dose.
 
@@ -290,8 +294,11 @@ Requires `encounters.read`, `prescriptions.read`, `allergies.read` and `medicati
   "scheduled_for": "2026-12-25T13:00:00Z",
   "outcome": "given",
   "occurred_at": "2026-12-25T13:12:00Z",
-  "dose_value": "1", "dose_unit": "tablet", "route": "oral",
-  "reason_code": null, "note": null,
+  "dose_value": "1",
+  "dose_unit": "tablet",
+  "route": "oral",
+  "reason_code": null,
+  "note": null,
   "allergies_acknowledged": true
 }
 ```
@@ -311,12 +318,12 @@ Requires `encounters.read`, `prescriptions.read`, `allergies.read` and `medicati
 
 **Reasons**
 
-| Outcome | Codes |
-| --- | --- |
-| `withheld` | `clinical_decision`, `nil_by_mouth`, `observations_out_of_range`, `awaiting_review`, `drug_unavailable`, `other` |
-| `refused` | `patient_refused`, `carer_refused`, `other` |
-| `missed` | `drug_unavailable`, `patient_absent`, `staff_unavailable`, `overlooked`, `other` |
-| `given`, when a reason is needed | `partial_dose`, `given_early`, `other` |
+| Outcome                          | Codes                                                                                                            |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `withheld`                       | `clinical_decision`, `nil_by_mouth`, `observations_out_of_range`, `awaiting_review`, `drug_unavailable`, `other` |
+| `refused`                        | `patient_refused`, `carer_refused`, `other`                                                                      |
+| `missed`                         | `drug_unavailable`, `patient_absent`, `staff_unavailable`, `overlooked`, `other`                                 |
+| `given`, when a reason is needed | `partial_dose`, `given_early`, `other`                                                                           |
 
 `other` needs a note. `drug_unavailable` matters here, because families often buy the drugs. Confirm the list with pilot nurses.
 
@@ -333,12 +340,12 @@ Filters: `from` and `to` (at most 24 hours apart), `ward_uid`, `admission_uid`, 
 
 Work slots out when asked. Do not store future doses, because a stopped or changed order would leave wrong ones behind.
 
-| State | Meaning |
-| --- | --- |
-| `upcoming` | More than 60 minutes away |
-| `due` | Within 60 minutes either side of the slot |
-| `overdue` | More than 60 minutes past with no record |
-| `recorded` | Has a record |
+| State      | Meaning                                   |
+| ---------- | ----------------------------------------- |
+| `upcoming` | More than 60 minutes away                 |
+| `due`      | Within 60 minutes either side of the slot |
+| `overdue`  | More than 60 minutes past with no record  |
+| `recorded` | Has a record                              |
 
 `overdue` is only a calculated state. The system never writes `missed` by itself. A person records it with a reason.
 
@@ -366,17 +373,17 @@ Include overdue doses from before `from`, back to admission, so a dose is never 
 
 Checked 25 December 2026 against search extracts of the published R5 pages, because the pages could not be opened in full. The extracts confirm the status codes, `statusReason`, `isSubPotent`, `groupIdentifier` and `Timing.repeat`. They do not cover `occurence[x]`, `recorded`, as-needed dosing or partial birth dates. Read those definitions before writing migrations.
 
-| Cariva | FHIR R5 |
-| --- | --- |
-| Administration `given` | [MedicationAdministration](https://hl7.org/fhir/R5/medicationadministration.html) `completed` |
-| `withheld`, `refused`, `missed` | `not-done`, with the reason in `statusReason` |
-| `entered_in_error` | `entered-in-error` |
-| Lower dose than ordered | `isSubPotent` |
-| `occurred_at`, `recorded_at` | `occurence[x]` (spelled this way in R5), `recorded` |
-| Prescription `stopped` | [MedicationRequest](https://hl7.org/fhir/R5/medicationrequest.html) `stopped` |
-| `group_uid` | `groupIdentifier` |
-| `schedule` | [Timing](https://hl7.org/fhir/R5/datatypes.html#Timing) `repeat`. As-needed maps to `Dosage` |
-| Estimated birth date | Patient `birthDate` as a partial date, sending only what is known |
+| Cariva                          | FHIR R5                                                                                       |
+| ------------------------------- | --------------------------------------------------------------------------------------------- |
+| Administration `given`          | [MedicationAdministration](https://hl7.org/fhir/R5/medicationadministration.html) `completed` |
+| `withheld`, `refused`, `missed` | `not-done`, with the reason in `statusReason`                                                 |
+| `entered_in_error`              | `entered-in-error`                                                                            |
+| Lower dose than ordered         | `isSubPotent`                                                                                 |
+| `occurred_at`, `recorded_at`    | `occurence[x]` (spelled this way in R5), `recorded`                                           |
+| Prescription `stopped`          | [MedicationRequest](https://hl7.org/fhir/R5/medicationrequest.html) `stopped`                 |
+| `group_uid`                     | `groupIdentifier`                                                                             |
+| `schedule`                      | [Timing](https://hl7.org/fhir/R5/datatypes.html#Timing) `repeat`. As-needed maps to `Dosage`  |
+| Estimated birth date            | Patient `birthDate` as a partial date, sending only what is known                             |
 
 Cariva policy, not FHIR: the 60-minute window, the reason codes, bed rules, the 5-year age match and all permissions. FHIR has one `not-done` status, so keep Cariva's three outcomes in the reason. No FHIR export or conformance is claimed.
 
@@ -398,13 +405,13 @@ Cariva policy, not FHIR: the 60-minute window, the reason codes, bed rules, the 
 
 Defaults are chosen so work can start. Changing one later is small unless marked.
 
-| Question | Default here |
-| --- | --- |
-| What are the pilot's drug round times? | OD 08:00; BD 08:00, 20:00; TDS 08:00, 14:00, 20:00; QDS 06:00, 12:00, 18:00, 22:00 |
-| How late is overdue? | 60 minutes |
-| Can nurses admit patients? | No, only assign beds |
-| Can doctors assign beds? | No, nurses do. Granting doctors `beds.manage` changes this |
-| Can receptionists fix a misspelled name directly? | No, they send a request |
-| Is it acceptable that a pending correction hints the patient is known elsewhere? | Yes, since it never says where |
-| Who approves the drug names and local products? | **Blocks B11.** Needs a named pharmacist |
-| Is the first pilot psychiatric or general? | Visit types stay as they are until this is answered |
+| Question                                                                         | Default here                                                                       |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| What are the pilot's drug round times?                                           | OD 08:00; BD 08:00, 20:00; TDS 08:00, 14:00, 20:00; QDS 06:00, 12:00, 18:00, 22:00 |
+| How late is overdue?                                                             | 60 minutes                                                                         |
+| Can nurses admit patients?                                                       | No, only assign beds                                                               |
+| Can doctors assign beds?                                                         | No, nurses do. Granting doctors `beds.manage` changes this                         |
+| Can receptionists fix a misspelled name directly?                                | No, they send a request                                                            |
+| Is it acceptable that a pending correction hints the patient is known elsewhere? | Yes, since it never says where                                                     |
+| Who approves the drug names and local products?                                  | **Blocks B11.** Needs a named pharmacist                                           |
+| Is the first pilot psychiatric or general?                                       | Visit types stay as they are until this is answered                                |
