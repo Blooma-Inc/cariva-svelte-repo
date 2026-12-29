@@ -18,19 +18,19 @@
 	let dirty = $state(false);
 	const canOpenStay = $derived(canReadEncounters(stores, context.branchUid));
 	onDestroy(() => mutation.clear());
-	function openStay(tab: 'overview' | 'notes') {
+	function openEncounter(uid: string, tab: 'overview' | 'notes' = 'overview') {
 		if (canOpenStay)
 			stores.AppStore.toggleModals({
 				name: AppModals.ENCOUNTER_DETAILS_MODAL,
 				open: true,
 				branch_uid: context.branchUid,
-				encounter_uid: item.encounter_uid,
+				encounter_uid: uid,
 				tab
 			});
 	}
 	function close() {
 		stores.AppStore.toggleModals({ name: AppModals.DISCHARGE_MODAL, open: false });
-		if (context.fromStay) openStay('overview');
+		if (context.fromStay) openEncounter(item.encounter_uid);
 	}
 	async function submit(attempt: AdmissionAttempt | undefined = undefined) {
 		const saved = await mutation.submit(attempt);
@@ -59,13 +59,15 @@
 			onSave={(outcome) =>
 				submit({
 					operation: 'discharge',
+					key: crypto.randomUUID(),
 					item: $state.snapshot(item),
 					payload: { discharge_disposition: outcome }
 				})}
 			onCancel={requestClose}
 			onDirty={(value) => (dirty = value)}
+			onSession={canOpenStay ? openEncounter : undefined}
 			onNotes={canOpenStay && stores.PermissionStore.can(PERMISSIONS.CLINICAL_NOTES_READ)
-				? () => openStay('notes')
+				? () => openEncounter(item.encounter_uid, 'notes')
 				: undefined}
 		/>{/snippet}
 </AdmissionSheet>

@@ -1,13 +1,11 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import server from '$lib/requests';
-import { AdmissionChangedError } from '$lib/utils/admissions';
 import { mutateAdmission } from './admissions';
 
 const uid = (n: number) => `8186b124-f8f4-41df-90c8-${String(n).padStart(12, '0')}`;
 const access = vi.hoisted(() => ({ allowed: true, session: 'session-a' }));
 vi.mock('$lib/requests', () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 vi.mock('$lib/store/index.svelte', () => ({ stores: {} }));
-vi.mock('$lib/utils/clinical-notes', () => ({ noteActor: () => 'actor-a' }));
 vi.mock('$lib/utils/admissions', async (original) => ({
 	...(await original<typeof import('$lib/utils/admissions')>()),
 	admissionSession: () => access.session,
@@ -45,6 +43,7 @@ const item = {
 const admit = { operation: 'admit' as const, key: uid(99), payload };
 const discharge = {
 	operation: 'discharge' as const,
+	key: uid(96),
 	item,
 	payload: { discharge_disposition: 'home' as const }
 };
@@ -104,35 +103,25 @@ it('sends nothing without access or with a value the API does not list', async (
 	await expect(mutateAdmission(scope, admit, 'session-a')).rejects.toThrow('access');
 	expect(server.post).not.toHaveBeenCalled();
 });
-it('discharges with the outcome only', async () => {
+it('discharges with the outcome and the attempt key', async () => {
 	vi.mocked(server.post).mockResolvedValue(reply(ended));
 	await expect(mutateAdmission(scope, discharge, 'session-a')).resolves.toMatchObject({
 		status: 'discharged'
 	});
-	expect(server.post).toHaveBeenCalledWith(`/admissions/branch/branch-a/${uid(9)}/discharge`, {
-		discharge_disposition: 'home'
-	});
+	expect(server.post).toHaveBeenCalledWith(
+		`/admissions/branch/branch-a/${uid(9)}/discharge`,
+		{ discharge_disposition: 'home' },
+		{ headers: { 'Idempotency-Key': uid(96) } }
+	);
 	expect(server.get).not.toHaveBeenCalled();
 });
-it('checks the stay before repeating an unconfirmed discharge', async () => {
-	vi.mocked(server.get).mockResolvedValue(reply(ended));
-	await expect(mutateAdmission(scope, discharge, 'session-a', true)).resolves.toMatchObject({
-		status: 'discharged'
-	});
-	expect(server.post).not.toHaveBeenCalled();
-	vi.mocked(server.get).mockResolvedValue(reply(item));
-	vi.mocked(server.post).mockResolvedValue(reply(ended));
-	await mutateAdmission(scope, discharge, 'session-a', true);
-	expect(server.post).toHaveBeenCalledTimes(1);
-});
-it.each([{ discharged_by_uid: 'actor-b' }, { discharge_disposition: 'deceased' }])(
-	'reports a stay that someone else ended: %o',
+it.each([{ uid: uid(5) }, { status: 'admitted' }, { discharge_disposition: 'deceased' }])(
+	'does not trust a discharge that differs: %o',
 	async (change) => {
-		vi.mocked(server.get).mockResolvedValue(reply({ ...ended, ...change }));
-		await expect(mutateAdmission(scope, discharge, 'session-a', true)).rejects.toBeInstanceOf(
-			AdmissionChangedError
+		vi.mocked(server.post).mockResolvedValue(reply({ ...ended, ...change }));
+		await expect(mutateAdmission(scope, discharge, 'session-a')).rejects.toThrow(
+			'could not be checked'
 		);
-		expect(server.post).not.toHaveBeenCalled();
 	}
 );
 

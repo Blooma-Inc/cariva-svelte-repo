@@ -3,7 +3,6 @@ import { AxiosError } from 'axios';
 import type { RootStore } from '$lib/store/index.svelte';
 import { PERMISSIONS } from '$lib/configs/permissions';
 import {
-	AdmissionChangedError,
 	admissionBed,
 	admissionError,
 	admissionErrorKind,
@@ -111,11 +110,12 @@ it.each([
 	[refusal(409, 'BED_OCCUPIED'), 'editable'],
 	[refusal(409, 'BED_ASSIGNMENT_CHANGED'), 'editable'],
 	[refusal(409, 'ADMISSION_NOT_ACTIVE'), 'stale'],
+	[refusal(409, 'CONFLICT'), 'stale'],
+	[refusal(409, 'ENCOUNTER_HAS_ACTIVE_SESSIONS'), 'editable'],
 	[refusal(409, 'RESOURCE_EXISTS'), 'editable'],
 	[refusal(422), 'editable'],
 	[refusal(409, 'IDEMPOTENCY_KEY_REUSED'), 'stale'],
 	[refusal(403), 'stale'],
-	[new AdmissionChangedError('Changed'), 'stale'],
 	[refusal(500), 'uncertain'],
 	[refusal(429), 'uncertain'],
 	[new AxiosError('Network Error'), 'uncertain']

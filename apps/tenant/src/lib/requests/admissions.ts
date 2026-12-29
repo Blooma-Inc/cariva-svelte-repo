@@ -2,13 +2,11 @@ import { z } from 'zod';
 import { stores } from '$lib/store/index.svelte';
 import { admissions } from '$lib/hooks/admissions/fetch-key-factory';
 import {
-	AdmissionChangedError,
 	admissionSession,
 	canAccessAdmissions,
 	canActOnAdmission,
 	matchesAdmission
 } from '$lib/utils/admissions';
-import { noteActor } from '$lib/utils/clinical-notes';
 import {
 	AdmissionItemSchema,
 	AssignBedSchema,
@@ -26,8 +24,7 @@ function attemptAction(attempt: Exclude<AdmissionAttempt, { operation: 'admit' }
 export async function mutateAdmission(
 	scope: AdmissionScope,
 	attempt: AdmissionAttempt,
-	session: string,
-	retrying = false
+	session: string
 ): Promise<AdmissionItem> {
 	const context = { tenantUid: scope.tenantUid, branchUid: scope.branchUid };
 	const allowed = () =>
@@ -43,9 +40,7 @@ export async function mutateAdmission(
 				await server.post<CarivaServerResp<unknown>>(
 					admissions.mutation(context, attempt.operation, uid),
 					payload,
-					...('key' in attempt
-						? [{ headers: { 'Idempotency-Key': z.uuid().parse(attempt.key) } }]
-						: [])
+					{ headers: { 'Idempotency-Key': z.uuid().parse(attempt.key) } }
 				)
 			).data.data
 		);
@@ -66,29 +61,10 @@ export async function mutateAdmission(
 		item = await post(ReleaseBedSchema.parse(attempt.payload), attempt.item.uid);
 		verified = item.uid === attempt.item.uid && !item.current_bed;
 	} else {
-		const uid = attempt.item.uid;
 		const payload = DischargeAdmissionSchema.parse(attempt.payload);
-		const ended = retrying
-			? AdmissionItemSchema.parse(
-					(
-						await server.get<CarivaServerResp<unknown>>(
-							admissions.read(context, 'detail', {}, uid).path
-						)
-					).data.data
-				)
-			: null;
-		if (ended && ended.status !== 'admitted') {
-			item = ended;
-			if (
-				item.discharged_by_uid !== noteActor(stores) ||
-				item.discharge_disposition !== payload.discharge_disposition
-			)
-				throw new AdmissionChangedError('This hospital stay has already ended.');
-		} else {
-			item = await post(payload, uid);
-		}
+		item = await post(payload, attempt.item.uid);
 		verified =
-			item.uid === uid &&
+			item.uid === attempt.item.uid &&
 			item.status === 'discharged' &&
 			item.discharge_disposition === payload.discharge_disposition;
 	}

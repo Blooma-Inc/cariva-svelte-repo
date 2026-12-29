@@ -31,7 +31,6 @@ export default class AdmissionEditorStore {
 	}
 	async submit(attempt?: AdmissionAttempt) {
 		if (!this.allowed || this.busy || this.needsReload) return null;
-		const retrying = !!this.pending;
 		const request = this.pending ?? (attempt ? structuredClone(attempt) : null);
 		if (!request) return null;
 		this.pending = request;
@@ -39,7 +38,7 @@ export default class AdmissionEditorStore {
 		this.error = '';
 		this.code = '';
 		try {
-			const result = await mutateAdmission(this.context, request, this.context.session, retrying);
+			const result = await mutateAdmission(this.context, request, this.context.session);
 			if (!this.allowed) return null;
 			this.pending = null;
 			return result;

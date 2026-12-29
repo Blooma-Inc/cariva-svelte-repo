@@ -41,7 +41,6 @@ it.each([new AxiosError('Network Error'), refusal(503, '')])(
 		expect(await store.submit(attempt())).toEqual(saved);
 		const [first, second] = vi.mocked(mutateAdmission).mock.calls;
 		expect(second[1]).toEqual(first[1]);
-		expect([first[3], second[3]]).toEqual([false, true]);
 		expect(store.pending).toBeNull();
 	}
 );

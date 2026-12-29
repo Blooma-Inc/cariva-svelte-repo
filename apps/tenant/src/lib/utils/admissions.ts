@@ -129,10 +129,6 @@ export function dischargeOutcome(code: string | null) {
 		: 'Outcome not recorded';
 }
 
-export class AdmissionChangedError extends Error {
-	code = 'ADMISSION_NOT_ACTIVE';
-}
-
 const refusals: Record<string, string> = {
 	RESOURCE_EXISTS:
 		'Nothing was saved. This patient already has an open visit or a hospital stay in this branch. Close the visit first, or ask a doctor to admit the patient.',
@@ -146,6 +142,7 @@ const refusals: Record<string, string> = {
 		'Nothing was saved. The ward’s gender rule does not match this patient, so the bed was removed from this form. Admit the patient without a bed, then assign the bed with a reason.',
 	BED_ASSIGNMENT_CHANGED: 'Nothing was saved. The patient’s bed changed.',
 	ENCOUNTER_HAS_NOTE_DRAFTS: 'Nothing was saved. A note draft must be finished first.',
+	ENCOUNTER_HAS_ACTIVE_SESSIONS: 'Nothing was saved. A care session is still open.',
 	ADMISSION_NOT_ACTIVE: 'This hospital stay has already ended.',
 	IDEMPOTENCY_KEY_REUSED:
 		'This request was already used with other details. Check the admissions list before you try again.'
@@ -157,11 +154,11 @@ const editable = new Set([
 	'BED_OCCUPIED',
 	'BED_GENDER_POLICY',
 	'BED_ASSIGNMENT_CHANGED',
-	'ENCOUNTER_HAS_NOTE_DRAFTS'
+	'ENCOUNTER_HAS_NOTE_DRAFTS',
+	'ENCOUNTER_HAS_ACTIVE_SESSIONS'
 ]);
 
 export function admissionErrorCode(error: unknown): string {
-	if (error instanceof AdmissionChangedError) return error.code;
 	return (isAxiosError(error) && error.response?.data?.code) || '';
 }
 
@@ -172,7 +169,6 @@ export function admissionError(error: unknown) {
 export function admissionErrorKind(error: unknown): 'uncertain' | 'editable' | 'stale' {
 	const code = admissionErrorCode(error);
 	if (editable.has(code)) return 'editable';
-	if (error instanceof AdmissionChangedError) return 'stale';
 	const status = isAxiosError(error) ? error.response?.status : undefined;
 	if (!status || status < 400 || status >= 500 || [408, 429].includes(status)) return 'uncertain';
 	return [403, 404, 409].includes(status) ? 'stale' : 'editable';

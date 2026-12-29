@@ -10,13 +10,15 @@
 	import { DischargeFormSchema, needsOutcomeCheck } from '$lib/validators/admissions';
 	import type AdmissionEditorStore from '$lib/store/admissions/editor.svelte';
 	import NoteDraftsAlert from './note-drafts-alert.svelte';
+	import OpenSessionsAlert from './open-sessions-alert.svelte';
 	let {
 		item,
 		mutation,
 		onSave,
 		onCancel,
 		onDirty,
-		onNotes
+		onNotes,
+		onSession
 	}: {
 		item: AdmissionItem;
 		mutation: AdmissionEditorStore;
@@ -24,6 +26,7 @@
 		onCancel: () => void;
 		onDirty: (value: boolean) => void;
 		onNotes?: () => void;
+		onSession?: (encounter: string) => void;
 	} = $props();
 	const form = superForm(
 		{ outcome: '' as DischargeOutcome | '', confirmed: false },
@@ -77,6 +80,10 @@
 				title="The patient was not discharged"
 				detail="This stay has a clinical note draft. Finalize or discard it, then try again. Your choice is kept."
 				onOpen={onNotes}
+			/>
+		{:else if mutation.code === 'ENCOUNTER_HAS_ACTIVE_SESSIONS'}<OpenSessionsAlert
+				{item}
+				onOpen={onSession}
 			/>
 		{:else if mutation.error}<div
 				role="alert"

@@ -256,7 +256,11 @@ it('discharges home without a second check', async () => {
 			open: false
 		})
 	);
-	expect(posts()[0]).toEqual([`${base}/${uid(20)}/discharge`, { discharge_disposition: 'home' }]);
+	expect(posts()[0]).toEqual([
+		`${base}/${uid(20)}/discharge`,
+		{ discharge_disposition: 'home' },
+		{ headers: { 'Idempotency-Key': expect.stringMatching(/^[0-9a-f-]{36}$/) } }
+	]);
 });
 it.each([
 	['Deceased', 'Yes, Musa Garba has died.'],
@@ -286,13 +290,13 @@ it('names a note draft that blocks discharge and keeps the choice', async () => 
 	await button('Try again').click();
 	await vi.waitFor(() => expect(posts()).toHaveLength(2));
 });
-it('checks the stay instead of discharging twice after a lost connection', async () => {
+it('repeats the same discharge after a lost connection', async () => {
 	discharge();
 	await choose(/^Outcome/, 'Home');
 	vi.mocked(server.post).mockRejectedValue(new AxiosError('Network Error'));
 	await button('Discharge patient').click();
 	await expect.element(page.getByText('We could not confirm this was saved')).toBeVisible();
-	vi.mocked(server.get).mockResolvedValue({ data: { data: ended('home') } });
+	vi.mocked(server.post).mockResolvedValue({ data: { data: ended('home') } });
 	await button('Try again').click();
 	await vi.waitFor(() =>
 		expect(stores.AppStore.toggleModals).toHaveBeenCalledWith({
@@ -300,14 +304,35 @@ it('checks the stay instead of discharging twice after a lost connection', async
 			open: false
 		})
 	);
-	expect(posts()).toHaveLength(1);
+	expect(posts()).toHaveLength(2);
+	expect(posts()[1]).toEqual(posts()[0]);
+});
+it('links to the open care sessions that block discharge', async () => {
+	visits = [visit({ uid: uid(91), encounter_no: 'ENC/2026/000150' })];
+	discharge();
+	await choose(/^Outcome/, 'Home');
+	vi.mocked(server.post).mockRejectedValue(refusal(409, 'ENCOUNTER_HAS_ACTIVE_SESSIONS'));
+	await button('Discharge patient').click();
+	await button('Open ENC/2026/000150').click();
+	expect(vi.mocked(server.get).mock.lastCall?.[1]?.params).toMatchObject({
+		part_of_encounter_uid: ids.stay,
+		status: 'in_progress'
+	});
+	expect(stores.AppStore.toggleModals).toHaveBeenLastCalledWith(
+		expect.objectContaining({ name: 'ENCOUNTER_DETAILS_MODAL', encounter_uid: uid(91) })
+	);
+	await button('Try again').click();
+	await vi.waitFor(() => expect(posts()).toHaveLength(2));
+	expect(posts()[1][2]).not.toEqual(posts()[0][2]);
 });
 it('stops when someone else already ended the stay', async () => {
 	discharge();
 	await choose(/^Outcome/, 'Home');
-	vi.mocked(server.post).mockRejectedValue(refusal(409, 'ADMISSION_NOT_ACTIVE'));
+	vi.mocked(server.post).mockRejectedValue(
+		refusal(409, 'CONFLICT', 'This admission has already been discharged.')
+	);
 	await button('Discharge patient').click();
-	await expect.element(page.getByText(/This hospital stay has already ended/)).toBeVisible();
+	await expect.element(page.getByText(/This admission has already been discharged/)).toBeVisible();
 	await expect.element(button('Discharge patient')).not.toBeInTheDocument();
 });
 it('shows no form when the permission is blocked', async () => {

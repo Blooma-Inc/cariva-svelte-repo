@@ -103,6 +103,6 @@ type BedContext = AdmissionScope & {
 
 type AdmissionAttempt =
 	| { operation: 'admit'; key: string; payload: CreateAdmissionPayload }
-	| { operation: 'discharge'; item: AdmissionItem; payload: DischargeAdmissionPayload }
+	| { operation: 'discharge'; key: string; item: AdmissionItem; payload: DischargeAdmissionPayload }
 	| { operation: 'bed'; key: string; item: AdmissionItem; payload: AssignBedPayload }
 	| { operation: 'release'; key: string; item: AdmissionItem; payload: ReleaseBedPayload };
