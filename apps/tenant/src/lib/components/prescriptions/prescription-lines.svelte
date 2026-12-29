@@ -27,6 +27,7 @@
 						{problems[entry.id]}
 					</p>{/if}
 				<p class="break-words">{describePrescription(entry.line, timezone)}</p>
+				{#if entry.line.give_on_site}<p class="font-medium">To be given during this visit</p>{/if}
 				<p class="break-words whitespace-pre-wrap">
 					Patient instructions: {entry.line.patient_instructions}
 				</p>

@@ -16,7 +16,12 @@
 	import { CheckField } from '@cariva/ui/components/form-inputs/check-field/index.js';
 	import { DateTimeField } from '@cariva/ui/components/date-fields/index.js';
 	import { Button } from '@cariva/ui/components/ui/button/index.js';
-	import { scheduleKinds, shortcutValue, usesDoseTimes } from '$lib/utils/prescription-schedule';
+	import {
+		canGiveInVisit,
+		scheduleKinds,
+		shortcutValue,
+		usesDoseTimes
+	} from '$lib/utils/prescription-schedule';
 	import DoseTimeField from './dose-time-field.svelte';
 	let {
 		form,
@@ -60,6 +65,7 @@
 		$data.times = shortcut ? [...shortcut.times] : value === 'times' ? [''] : [];
 		$data.every_days = String(shortcut?.every_days ?? 1);
 		if (value === 'once') $data.until_stopped = false;
+		if (!canGiveInVisit(value, inpatient)) $data.give_on_site = false;
 	}
 </script>
 
@@ -80,6 +86,14 @@
 		onValueChange={(value: string) => choose(value)}
 	/></FormField
 >
+{#if canGiveInVisit($data.how_often, inpatient)}<FormField {form} name="give_on_site"
+		><CheckField
+			label="Give during this visit"
+			description="Staff give it here. Leave this off if the patient will take it at home. You cannot change it after saving."
+			{disabled}
+			bind:checked={$data.give_on_site}
+		/></FormField
+	>{/if}
 {#if usesDoseTimes($data.how_often)}
 	<div class="space-y-3" role="group" aria-labelledby="dose-times-heading">
 		<p id="dose-times-heading" class="text-sm font-medium">Dose times</p>

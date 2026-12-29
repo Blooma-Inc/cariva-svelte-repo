@@ -235,6 +235,7 @@ export const PrescribeBatchSchema = z.object({
 export const PrescriptionDraftSchema = z.object({
 	medication_uid: z.uuid('Choose a medication from the catalogue.'),
 	matched_alias: z.string(),
+	give_on_site: z.boolean(),
 	dose_value: doseValueSchema,
 	dose_unit: z.string().min(1, 'Select the dose unit.'),
 	route: z.string().min(1, 'Select the route.'),

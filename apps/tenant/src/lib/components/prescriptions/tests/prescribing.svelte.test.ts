@@ -333,6 +333,40 @@ it('asks for no length when one dose is ordered', async () => {
 		.element(page.getByText(/1 tablet by mouth, one dose only\. Due today, \d\d:\d\d\./))
 		.toBeVisible();
 });
+const onSite = page.getByRole('checkbox', { name: /Give during this visit/ });
+it('marks a single dose to give during the visit, and says so before saving', async () => {
+	await fillOrder('Once');
+	await expect.element(onSite).not.toBeChecked();
+	await onSite.click();
+	await review();
+	await expect.element(rows().first()).toHaveTextContent('To be given during this visit');
+	vi.mocked(server.post).mockRejectedValue(new Error('Connection lost'));
+	await acknowledge();
+	await page.getByRole('button', { name: 'Save prescription' }).click();
+	await vi.waitFor(() => expect(server.post).toHaveBeenCalled());
+	expect(sent()).toMatchObject({ give_on_site: true, schedule: { kind: 'once' } });
+});
+it('drops the visit choice when the order becomes a repeating one', async () => {
+	await fillOrder('When needed');
+	await onSite.click();
+	await pick(/^How often/, 'BD · Twice a day');
+	await expect.element(onSite).not.toBeInTheDocument();
+	await fillDuration();
+	await review();
+	await expect.element(rows().first()).toBeVisible();
+	await expect.element(page.getByText('To be given during this visit')).not.toBeInTheDocument();
+	vi.mocked(server.post).mockRejectedValue(new Error('Connection lost'));
+	await acknowledge();
+	await page.getByRole('button', { name: 'Save prescription' }).click();
+	await vi.waitFor(() => expect(server.post).toHaveBeenCalled());
+	expect(sent()).not.toHaveProperty('give_on_site');
+});
+it('never offers the visit choice on a hospital stay', async () => {
+	context.inpatient = true;
+	await fillOrder('Once');
+	await expect.element(page.getByText('When should it be given?')).toBeVisible();
+	await expect.element(onSite).not.toBeInTheDocument();
+});
 it('keeps the order when the server refuses the schedule', async () => {
 	await fillOrder();
 	await fillDuration();

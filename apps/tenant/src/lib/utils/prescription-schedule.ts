@@ -27,9 +27,13 @@ export function shortcutValue(shortcut: ScheduleShortcut) {
 export function usesDoseTimes(howOften: string) {
 	return howOften === 'times' || howOften.startsWith(shortcutPrefix);
 }
+export function canGiveInVisit(howOften: string, inpatient: boolean) {
+	return !inpatient && ['once', 'as_needed'].includes(howOften);
+}
 export const emptyPrescriptionDraft: PrescriptionDraft = {
 	medication_uid: '',
 	matched_alias: '',
+	give_on_site: false,
 	dose_value: '',
 	dose_unit: '',
 	route: '',
@@ -270,6 +274,7 @@ export function prescriptionLine(
 		medication_version: product.version,
 		expected_catalogue_revision: product.catalogue_revision,
 		...(draft.matched_alias ? { matched_alias: draft.matched_alias } : {}),
+		...(draft.give_on_site ? { give_on_site: true as const } : {}),
 		dose_value: draft.dose_value,
 		dose_unit: draft.dose_unit,
 		route: draft.route,

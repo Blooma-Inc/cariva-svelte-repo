@@ -17,6 +17,7 @@
 	<Badge variant={item.status === 'entered-in-error' ? 'destructive' : 'secondary'}
 		>{prescriptionLabel(item.status)}</Badge
 	>
+	{#if item.give_on_site}<Badge variant="outline">Give during the visit</Badge>{/if}
 	<p class="break-words whitespace-pre-wrap">{item.dosage_text}</p>
 	{#if !item.schedule && item.status === 'prescribed'}<p>
 			No dose times. Write a new order to give this on the ward.
