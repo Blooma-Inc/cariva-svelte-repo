@@ -5,18 +5,20 @@ import {
 	admissionSession,
 	canAccessAdmissions,
 	canActOnAdmission,
+	canChangeAttending,
 	matchesAdmission
 } from '$lib/utils/admissions';
 import {
 	AdmissionItemSchema,
 	AssignBedSchema,
+	ChangeAttendingSchema,
 	CreateAdmissionSchema,
 	DischargeAdmissionSchema,
 	ReleaseBedSchema
 } from '$lib/validators/admissions';
 import server from './index';
 
-function attemptAction(attempt: Exclude<AdmissionAttempt, { operation: 'admit' }>) {
+function attemptAction(attempt: Exclude<AdmissionAttempt, { operation: 'admit' | 'attending' }>) {
 	if (attempt.operation === 'discharge') return 'discharge';
 	if (attempt.operation === 'release') return 'release_bed';
 	return attempt.payload.expected_assignment_uid ? 'transfer_bed' : 'assign_bed';
@@ -31,7 +33,9 @@ export async function mutateAdmission(
 		session === admissionSession(stores) &&
 		(attempt.operation === 'admit'
 			? canAccessAdmissions(stores, context, 'admit')
-			: canActOnAdmission(stores, context, attempt.item, attemptAction(attempt)));
+			: attempt.operation === 'attending'
+				? canChangeAttending(stores, context, attempt.item)
+				: canActOnAdmission(stores, context, attempt.item, attemptAction(attempt)));
 	if (!allowed()) throw new Error('Your admission access or session changed.');
 	let item: AdmissionItem, verified: boolean;
 	const post = async (payload: object, uid = '') =>
@@ -53,6 +57,10 @@ export async function mutateAdmission(
 			item.attending_uid === payload.attending_uid &&
 			(item.source_encounter_uid ?? null) === payload.source_encounter_uid &&
 			(!item.current_bed || item.current_bed.bed_uid === payload.bed_uid);
+	} else if (attempt.operation === 'attending') {
+		const payload = ChangeAttendingSchema.parse(attempt.payload);
+		item = await post(payload, attempt.item.uid);
+		verified = item.uid === attempt.item.uid && item.attending_uid === payload.attending_uid;
 	} else if (attempt.operation === 'bed') {
 		const payload = AssignBedSchema.parse(attempt.payload);
 		item = await post(payload, attempt.item.uid);

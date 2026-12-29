@@ -66,6 +66,11 @@ interface DischargeAdmissionPayload {
 	discharge_disposition: DischargeOutcome;
 }
 
+interface ChangeAttendingPayload {
+	attending_uid: string;
+	expected_attending_uid: string | null;
+}
+
 interface AssignBedPayload {
 	bed_uid: string;
 	expected_assignment_uid: string | null;
@@ -93,6 +98,8 @@ interface DischargeContext extends AdmissionScope {
 	fromStay?: boolean;
 }
 
+type AttendingContext = Omit<DischargeContext, 'fromStay'>;
+
 type BedContext = AdmissionScope & {
 	timezone: string;
 	session: string;
@@ -104,5 +111,6 @@ type BedContext = AdmissionScope & {
 type AdmissionAttempt =
 	| { operation: 'admit'; key: string; payload: CreateAdmissionPayload }
 	| { operation: 'discharge'; key: string; item: AdmissionItem; payload: DischargeAdmissionPayload }
+	| { operation: 'attending'; key: string; item: AdmissionItem; payload: ChangeAttendingPayload }
 	| { operation: 'bed'; key: string; item: AdmissionItem; payload: AssignBedPayload }
 	| { operation: 'release'; key: string; item: AdmissionItem; payload: ReleaseBedPayload };

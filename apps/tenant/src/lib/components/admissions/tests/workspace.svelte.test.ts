@@ -82,6 +82,21 @@ it('opens the stay and the discharge form from a row', async () => {
 		})
 	);
 });
+it('opens the attending doctor form only with the permission', async () => {
+	access.permissions.add(PERMISSIONS.ADMISSIONS_UPDATE).add(PERMISSIONS.ENCOUNTERS_UPDATE);
+	const first = open();
+	await page.getByRole('button', { name: 'More actions for Musa Garba' }).click();
+	await page.getByRole('menuitem', { name: 'Change attending doctor' }).click();
+	expect(stores.AppStore.toggleModals).toHaveBeenLastCalledWith(
+		expect.objectContaining({ name: 'ATTENDING_MODAL', open: true })
+	);
+	first.unmount();
+	access.permissions.delete(PERMISSIONS.ADMISSIONS_UPDATE);
+	open();
+	await page.getByRole('button', { name: 'More actions for Musa Garba' }).click();
+	await expect.element(page.getByRole('menuitem', { name: 'Discharge patient' })).toBeVisible();
+	expect(page.getByRole('menuitem', { name: 'Change attending doctor' }).query()).toBeNull();
+});
 it('offers Assign bed only for waiting patients and only to staff who can manage beds', async () => {
 	rows = [{ ...waiting, allowed_actions: ['assign_bed'] }, admission()];
 	const first = open();

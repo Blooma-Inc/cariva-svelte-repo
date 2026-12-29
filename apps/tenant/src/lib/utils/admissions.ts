@@ -1,7 +1,7 @@
 import { isAxiosError } from 'axios';
 import type { RootStore } from '$lib/store/index.svelte';
 import { PERMISSIONS } from '$lib/configs/permissions';
-import { encounterBranch } from './encounter-workspace';
+import { canReadEncounters, encounterBranch } from './encounter-workspace';
 import { bedName } from './beds';
 import { snakeCaseToSentenceCase } from './strings';
 import { parseError } from './errorHandler';
@@ -11,6 +11,7 @@ const grants = {
 	read: PERMISSIONS.ADMISSIONS_READ,
 	admit: PERMISSIONS.ADMISSIONS_CREATE,
 	discharge: PERMISSIONS.DISCHARGE_CREATE,
+	attending: PERMISSIONS.ADMISSIONS_UPDATE,
 	bed: PERMISSIONS.BEDS_MANAGE,
 	release: PERMISSIONS.BEDS_MANAGE,
 	ready: PERMISSIONS.BEDS_UPDATE
@@ -96,6 +97,23 @@ export function canActOnAdmission(
 	);
 }
 
+export function canChooseAttending(root: Context, scope: AdmissionScope) {
+	return (
+		canReadEncounters(root, scope.branchUid) &&
+		root.PermissionStore.can(PERMISSIONS.ENCOUNTERS_UPDATE)
+	);
+}
+
+export function canChangeAttending(root: Context, scope: AdmissionScope, item: AdmissionItem) {
+	return (
+		canAccessAdmissions(root, scope) &&
+		canAccessAdmissions(root, scope, 'attending') &&
+		canChooseAttending(root, scope) &&
+		matchesAdmission(item, scope) &&
+		item.status === 'admitted'
+	);
+}
+
 export function canChooseBed(root: Context) {
 	return root.PermissionStore.canAll([PERMISSIONS.BEDS_MANAGE, PERMISSIONS.BEDS_READ]);
 }
@@ -143,6 +161,7 @@ const refusals: Record<string, string> = {
 	BED_ASSIGNMENT_CHANGED: 'Nothing was saved. The patient’s bed changed.',
 	ENCOUNTER_HAS_NOTE_DRAFTS: 'Nothing was saved. A note draft must be finished first.',
 	ENCOUNTER_HAS_ACTIVE_SESSIONS: 'Nothing was saved. A care session is still open.',
+	ATTENDING_CHANGED: 'Nothing was saved. Someone else changed the attending doctor.',
 	ADMISSION_NOT_ACTIVE: 'This hospital stay has already ended.',
 	IDEMPOTENCY_KEY_REUSED:
 		'This request was already used with other details. Check the admissions list before you try again.'

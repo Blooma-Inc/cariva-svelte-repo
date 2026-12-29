@@ -17,6 +17,7 @@ export const access = { permissions: new Set<string>(), assigned: true };
 export const modals = {
 	admitModal: null as AdmitContext | null,
 	dischargeModal: null as DischargeContext | null,
+	attendingModal: null as AttendingContext | null,
 	bedModal: null as BedContext | null,
 	doseCorrectionModal: null as DoseCorrectionContext | null,
 	doseModal: null as DoseContext | null
@@ -33,6 +34,7 @@ export const stores = {
 		isOpen: {
 			ADMIT_MODAL: true,
 			DISCHARGE_MODAL: true,
+			ATTENDING_MODAL: true,
 			BED_MODAL: true,
 			DOSE_CORRECTION_MODAL: true,
 			DOSE_MODAL: true
@@ -42,6 +44,9 @@ export const stores = {
 		},
 		get dischargeModal() {
 			return modals.dischargeModal;
+		},
+		get attendingModal() {
+			return modals.attendingModal;
 		},
 		get bedModal() {
 			return modals.bedModal;

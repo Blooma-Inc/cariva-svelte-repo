@@ -8,6 +8,7 @@ import { admissionSession } from '$lib/utils/admissions';
 import server from '$lib/requests';
 import type { RootStore } from '$lib/store/index.svelte';
 import AdmitModal from '../admit-modal.svelte';
+import AttendingModal from '../attending-modal.svelte';
 import DischargeModal from '../discharge-modal.svelte';
 import Harness from './harness.svelte';
 import { access, admission, ids, list, modals, refusal, stores, uid, visit } from './fixtures';
@@ -340,4 +341,59 @@ it('shows no form when the permission is blocked', async () => {
 	discharge();
 	await expect.element(page.getByText('Access changed')).toBeVisible();
 	await expect.element(button('Discharge patient')).not.toBeInTheDocument();
+});
+
+const newDoctor = { uid: uid(92), display_name: 'Bola Ade' };
+function changeDoctor(item = admission()) {
+	access.permissions.add(PERMISSIONS.ADMISSIONS_UPDATE);
+	vi.mocked(server.get).mockResolvedValue(
+		list([{ uid: ids.doctor, display_name: 'Amina Bello' }, newDoctor])
+	);
+	modals.attendingModal = {
+		tenantUid: ids.tenant,
+		branchUid: ids.branch,
+		timezone: 'Africa/Lagos',
+		session: admissionSession(stores as unknown as RootStore),
+		item
+	};
+	return render(Harness, { client, Content: AttendingModal });
+}
+async function chooseDoctor(name: string) {
+	await page.getByRole('combobox', { name: 'New attending doctor', exact: true }).click();
+	await page.getByRole('option', { name }).click();
+}
+it('changes the attending doctor, and refuses the same one', async () => {
+	changeDoctor();
+	await button('Change doctor').click();
+	await expect.element(page.getByText('Choose a doctor.')).toBeVisible();
+	await chooseDoctor('Amina Bello');
+	await button('Change doctor').click();
+	await expect.element(page.getByText('This is already the attending doctor.')).toBeVisible();
+	expect(posts()).toHaveLength(0);
+	await chooseDoctor('Bola Ade');
+	vi.mocked(server.post).mockResolvedValue({
+		data: { data: admission({ attending_uid: newDoctor.uid, attending: newDoctor }) }
+	});
+	await button('Change doctor').click();
+	await vi.waitFor(() =>
+		expect(stores.AppStore.toggleModals).toHaveBeenCalledWith({
+			name: 'ATTENDING_MODAL',
+			open: false
+		})
+	);
+	expect(posts()[0]).toEqual([
+		`${base}/${uid(20)}/attending`,
+		{ attending_uid: newDoctor.uid, expected_attending_uid: ids.doctor },
+		{ headers: { 'Idempotency-Key': expect.stringMatching(/^[0-9a-f-]{36}$/) } }
+	]);
+});
+it('asks to reload when someone else changed the attending doctor first', async () => {
+	changeDoctor(admission({ attending_uid: null, attending: null }));
+	await expect.element(page.getByText('Not assigned')).toBeVisible();
+	await chooseDoctor('Bola Ade');
+	vi.mocked(server.post).mockRejectedValue(refusal(409, 'ATTENDING_CHANGED'));
+	await button('Change doctor').click();
+	await expect.element(page.getByText(/Someone else changed the attending doctor/)).toBeVisible();
+	expect(posts()[0][1]).toMatchObject({ expected_attending_uid: null });
+	await expect.element(button('Change doctor')).not.toBeInTheDocument();
 });

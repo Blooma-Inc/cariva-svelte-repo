@@ -8,16 +8,14 @@
 	import { SearchableSelectField } from '@cariva/ui/components/form-inputs/searchable-select-field/index.js';
 	import { Button } from '@cariva/ui/components/ui/button/index.js';
 	import { stores } from '$lib/store/index.svelte';
-	import { PERMISSIONS } from '$lib/configs/permissions';
-	import { encounters } from '$lib/hooks/encounters/fetch-key-factory';
 	import { facility } from '$lib/hooks/facility/fetch-key-factory';
 	import { useSelectPages } from '$lib/hooks/app/use-select-pages';
-	import { useDebounce } from '$lib/hooks/app/use-debounce.svelte';
-	import { canReadEncounters, encounterDate } from '$lib/utils/encounter-workspace';
-	import { admissionSources, canChooseBed } from '$lib/utils/admissions';
+	import { encounterDate } from '$lib/utils/encounter-workspace';
+	import { admissionSources, canChooseAttending, canChooseBed } from '$lib/utils/admissions';
 	import { AdmitFormSchema } from '$lib/validators/admissions';
 	import { parseError } from '$lib/utils/errorHandler';
 	import type AdmissionEditorStore from '$lib/store/admissions/editor.svelte';
+	import AttendingField from './attending-field.svelte';
 	import NoteDraftsAlert from './note-drafts-alert.svelte';
 	let {
 		context,
@@ -65,21 +63,7 @@
 		}
 	);
 	const { form: data, enhance } = form;
-	const canPickDoctor = $derived(
-		canReadEncounters(stores, context.branchUid) &&
-			stores.PermissionStore.can(PERMISSIONS.ENCOUNTERS_UPDATE)
-	);
-	let search = $state('');
-	const debounced = useDebounce(() => search.trim());
-	const doctors = useSelectPages<EncounterPersonSummary>(
-		() =>
-			encounters.workspace(context.tenantUid, context.branchUid, 'practitioners', {
-				q: debounced.value || undefined,
-				limit: 10,
-				offset: 0
-			}),
-		() => canPickDoctor
-	);
+	const canPickDoctor = $derived(canChooseAttending(stores, context));
 	const canPickBed = $derived(canChooseBed(stores));
 	let bedSearch = $state('');
 	const beds = useSelectPages<BedItem>(
@@ -131,35 +115,11 @@
 				/></FormField
 			>
 			{#if canPickDoctor}<FormField {form} name="attending"
-					><SearchableSelectField
+					><AttendingField
+						scope={context}
 						label="Attending doctor (optional)"
-						placeholder="Select a doctor"
-						filterMode="remote"
 						disabled={mutation.locked}
 						bind:value={$data.attending}
-						options={(doctors.data?.pages.flatMap((page) => page.data) ?? []).map((person) => ({
-							value: person.uid,
-							label: person.display_name
-						}))}
-						{search}
-						onSearchChange={(value) => (search = value)}
-						isLoading={doctors.isPending && !search.trim()}
-						isSearching={search.trim() !== debounced.value ||
-							(doctors.isFetching && !doctors.isFetchingNextPage)}
-						isLoadingMore={doctors.isFetchingNextPage}
-						hasMore={!!doctors.hasNextPage}
-						onLoadMore={() => {
-							void doctors.fetchNextPage();
-						}}
-						error={doctors.isError ? parseError(doctors.error) : ''}
-						onRetry={() => {
-							if (doctors.isFetchNextPageError) void doctors.fetchNextPage();
-							else void doctors.refetch();
-						}}
-						labels={{
-							empty: 'No doctors are assigned to this branch.',
-							noResults: 'No matching doctors.'
-						}}
 					/></FormField
 				>
 			{:else}<p class="text-muted-foreground">

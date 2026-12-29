@@ -9,6 +9,7 @@ import {
 	admissionSession,
 	canAccessAdmissions,
 	canActOnAdmission,
+	canChangeAttending,
 	canPlacePatient,
 	dischargeOutcome
 } from './admissions';
@@ -62,6 +63,24 @@ it('needs the matching permission, tenant and branch for each operation', () => 
 	expect(canAccessAdmissions(root(), scope)).toBe(true);
 	expect(canAccessAdmissions(root(), scope, 'admit')).toBe(false);
 	expect(canAccessAdmissions(root(), scope, 'discharge')).toBe(false);
+});
+it('offers a new attending doctor only on a current stay, with both permissions', () => {
+	const allowed = (over: Partial<AdmissionItem> = {}) =>
+		canChangeAttending(root(), scope, { ...item, ...over });
+	const all = [
+		PERMISSIONS.ADMISSIONS_READ,
+		PERMISSIONS.ADMISSIONS_UPDATE,
+		PERMISSIONS.ENCOUNTERS_READ,
+		PERMISSIONS.ENCOUNTERS_UPDATE
+	];
+	permissions = all;
+	expect(allowed()).toBe(true);
+	expect(allowed({ status: 'discharged' })).toBe(false);
+	expect(allowed({ branch_uid: 'branch-b' })).toBe(false);
+	for (const blocked of all) {
+		permissions = all.filter((permission) => permission !== blocked);
+		expect(allowed()).toBe(false);
+	}
 });
 it('offers discharge only when the permission and the server both allow it', () => {
 	expect(canActOnAdmission(root(), scope, item, 'discharge')).toBe(true);

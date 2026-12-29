@@ -64,6 +64,11 @@ export const DischargeAdmissionSchema = z.strictObject({
 	discharge_disposition: DischargeOutcomeSchema
 });
 
+export const ChangeAttendingSchema = z.strictObject({
+	attending_uid: z.uuid(),
+	expected_attending_uid: z.uuid().nullable()
+});
+
 export const AssignBedSchema = z.strictObject({
 	bed_uid: z.uuid(),
 	expected_assignment_uid: z.uuid().nullable(),
@@ -112,6 +117,14 @@ export const AdmitFormSchema = z.object({
 	reason: z.string().trim().min(1, 'Enter the reason for admission.'),
 	bed: z.string()
 });
+
+export function attendingFormSchema(current: string | null) {
+	return z.object({
+		attending: z
+			.uuid('Choose a doctor.')
+			.refine((value) => value !== current, 'This is already the attending doctor.')
+	});
+}
 
 export const DischargeFormSchema = z
 	.object({
