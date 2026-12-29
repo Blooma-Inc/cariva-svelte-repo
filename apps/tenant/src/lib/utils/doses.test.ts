@@ -99,6 +99,13 @@ it('asks why a dose is more than 60 minutes early', () => {
 		)
 	).toBe(true);
 });
+it('needs a note when a dose is both smaller and early', () => {
+	const limits = rules({ scheduledFor: '2026-12-28T15:00:00Z' });
+	const early = draft({ reason_code: 'given_early' });
+	expect(problems(early, limits)).toEqual([]);
+	expect(problems({ ...early, dose_value: '1' }, limits)).toEqual(['note']);
+	expect(problems({ ...early, dose_value: '1', note: 'Leaving for a scan.' }, limits)).toEqual([]);
+});
 it.each(['withheld', 'refused', 'missed'])('needs a reason for %s', (outcome) => {
 	expect(problems(draft({ outcome }))).toEqual(['reason_code']);
 });

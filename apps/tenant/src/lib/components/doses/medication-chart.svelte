@@ -8,10 +8,7 @@
 	import { AppModals } from '$lib/store/app/modal-types';
 	import { useSelectPages } from '$lib/hooks/app/use-select-pages';
 	import { doses } from '$lib/hooks/doses/fetch-key-factory';
-	import {
-		useMedicationOptions,
-		usePrescriptions
-	} from '$lib/hooks/prescriptions/use-prescriptions';
+	import { useMedicationOptions } from '$lib/hooks/prescriptions/use-prescriptions';
 	import {
 		canCorrectDose,
 		canReadDoseRecords,
@@ -25,11 +22,7 @@
 		outcomeLabel
 	} from '$lib/utils/doses';
 	import { encounterDate } from '$lib/utils/encounter-workspace';
-	import {
-		canAccessPrescriptions,
-		medicationName,
-		prescriptionLabel
-	} from '$lib/utils/prescriptions';
+	import { medicationName, prescriptionLabel } from '$lib/utils/prescriptions';
 	import { snakeCaseToSentenceCase } from '$lib/utils/strings';
 	import { DoseRecordSchema } from '$lib/validators/doses';
 	import OutcomeBadge from './outcome-badge.svelte';
@@ -43,21 +36,6 @@
 	);
 	const groups = $derived(
 		groupDoseRecords(query.data?.pages.flatMap((page) => page.data) ?? [], timezone)
-	);
-	const orders = usePrescriptions(
-		() => scope,
-		() => ({ limit: 100, offset: 0 }),
-		() => canAccessPrescriptions(stores, scope)
-	);
-	const statuses = $derived(
-		new Map(
-			orders.data?.data.items.map((order) => [
-				order.uid,
-				order.status !== 'prescribed' && order.status_changed_at
-					? `${prescriptionLabel(order.status)} ${encounterDate(order.status_changed_at, timezone)}`
-					: prescriptionLabel(order.status)
-			])
-		)
 	);
 	const options = useMedicationOptions(() => true);
 	function reason(item: DoseRecord) {
@@ -161,7 +139,9 @@
 					<div class="space-y-1 border-b p-4">
 						<h3 class="text-base font-semibold break-words">{medicationName(latest.medication)}</h3>
 						<p class="break-words">{latest.ordered_dose.dosage_text}</p>
-						{#if statuses.has(uid)}<Badge variant="secondary">{statuses.get(uid)}</Badge>{/if}
+						{#if latest.prescription_status}<Badge variant="secondary"
+								>{prescriptionLabel(latest.prescription_status)}</Badge
+							>{/if}
 					</div>
 					{#each days as { day, records } (day)}
 						<h4 class="bg-primary/5 px-4 py-2 font-semibold">{dayLabel(day, timezone)}</h4>

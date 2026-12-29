@@ -8,7 +8,7 @@ import server from '$lib/requests';
 import { access, ids, list, stores, uid } from '$lib/components/admissions/tests/fixtures';
 import { createClient } from '$lib/components/beds/tests/fixtures';
 import RoundHarness from './round-harness.svelte';
-import { allergyList, dose, grants, record } from './fixtures';
+import { dose, grants, record } from './fixtures';
 import '../../../../routes/layout.css';
 
 vi.mock('$lib/store/index.svelte', async () => ({
@@ -47,7 +47,6 @@ beforeEach(async () => {
 	vi.clearAllMocks();
 	vi.mocked(server.get).mockImplementation(async (path, config) => {
 		if (path.endsWith('/wards')) return list([{ uid: ids.ward, name: 'Male ward' }]) as never;
-		if (path.endsWith('/allergies')) return { data: { data: allergyList() } };
 		await new Promise((resolve) => setTimeout(resolve, delay));
 		if (fails) throw new AxiosError('Network Error');
 		return list(config?.params?.kind === 'as_needed' ? asNeeded : scheduled);
@@ -77,10 +76,36 @@ it('shows each patient with their doses, counts and allergies', async () => {
 	await expect.element(text(/by Kemi Alabi/)).toBeVisible();
 	await expect.element(text('1 tablet by mouth')).toBeVisible();
 	expect(button(/^Give Paracetamol/).elements()).toHaveLength(3);
+	expect(vi.mocked(server.get).mock.calls.some(([path]) => path.endsWith('/allergies'))).toBe(
+		false
+	);
 	const [timed, needed] = doseCalls();
 	expect(timed).toMatchObject({ kind: 'scheduled', limit: 100, offset: 0 });
 	expect(Date.parse(timed.to) - Date.parse(timed.from)).toBe(6 * 3_600_000 + 60_000);
 	expect(needed).toEqual({ kind: 'as_needed', ward_uid: undefined, limit: 100, offset: 0 });
+});
+it('names the first active allergy, counts the rest, and never reads an empty list as none', async () => {
+	scheduled[0].allergy_summary = {
+		...scheduled[0].allergy_summary,
+		active_risk_count: 2,
+		active_risks: [
+			{ substance: 'Artesunate', criticality: 'high' },
+			{ substance: 'Peanut', criticality: 'low' }
+		]
+	};
+	const view = await open();
+	await expect.element(text('Allergy: Artesunate')).toBeVisible();
+	await expect.element(text('1 more')).toBeVisible();
+	await view.unmount();
+	client.clear();
+	scheduled[0].allergy_summary = {
+		...scheduled[0].allergy_summary,
+		assessment_state: 'not_assessed',
+		active_risk_count: 0,
+		active_risks: []
+	};
+	await open();
+	await expect.element(text('Allergies not assessed')).toBeVisible();
 });
 it('opens the right sheet, and never offers Missed for a dose that is not due', async () => {
 	await open();

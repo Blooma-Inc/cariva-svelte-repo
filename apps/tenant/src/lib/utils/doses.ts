@@ -125,13 +125,23 @@ export function groupDoseRecords(items: DoseRecord[], timezone: string) {
 }
 
 const earlyLimit = 60 * 60_000;
+function doseDifference(draft: DoseDraft, rules: DoseRules, now: number) {
+	const at = draft.earlier ? Date.parse(draft.occurred_at) : now;
+	return {
+		smaller: Number(draft.dose_value) < Number(rules.ordered.dose_value),
+		early: !!rules.scheduledFor && Date.parse(rules.scheduledFor) - at > earlyLimit
+	};
+}
 export function needsDoseReason(draft: DoseDraft, rules: DoseRules, now = Date.now()) {
 	if (draft.outcome !== 'given') return true;
-	const at = draft.earlier ? Date.parse(draft.occurred_at) : now;
-	return (
-		Number(draft.dose_value) < Number(rules.ordered.dose_value) ||
-		(!!rules.scheduledFor && Date.parse(rules.scheduledFor) - at > earlyLimit)
-	);
+	const { smaller, early } = doseDifference(draft, rules, now);
+	return smaller || early;
+}
+export function doseNoteReason(draft: DoseDraft, rules: DoseRules, now = Date.now()) {
+	if (draft.reason_code === 'other') return 'Other';
+	if (draft.outcome !== 'given') return '';
+	const { smaller, early } = doseDifference(draft, rules, now);
+	return smaller && early ? 'a dose that is both smaller and early' : '';
 }
 function sameEntry(draft: DoseDraft, original: DoseRecord) {
 	return (
@@ -171,8 +181,9 @@ export function doseDraftSchema(rules: () => DoseRules) {
 		}
 		if (needsDoseReason(draft, current)) {
 			if (!draft.reason_code) problem('reason_code', 'Choose a reason.');
-			else if (draft.reason_code === 'other' && !draft.note)
-				problem('note', 'Write a note for Other.');
+			const noteReason = doseNoteReason(draft, current);
+			if (draft.reason_code && noteReason && !draft.note)
+				problem('note', `Write a note for ${noteReason}.`);
 		}
 		if (current.mustCheckAllergies && !draft.allergies_checked)
 			problem('allergies_checked', 'Check the allergies first.');

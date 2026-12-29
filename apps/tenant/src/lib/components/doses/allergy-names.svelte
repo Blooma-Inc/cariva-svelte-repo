@@ -18,15 +18,23 @@
 		known?: DoseItem['allergy_summary'];
 		detailed?: boolean;
 	} = $props();
-	const risks = { high: 'High risk', low: 'Low risk', 'unable-to-assess': 'Risk not assessed' };
+	type Risk = Pick<AllergyItem, 'substance'> &
+		Partial<Pick<AllergyItem, 'reactions'>> & { criticality: string };
+	const risks: Record<string, string> = {
+		high: 'High risk',
+		low: 'Low risk',
+		'unable-to-assess': 'Risk not assessed'
+	};
 	const query = useDoseAllergies(
 		() => scope,
 		() => patientUid,
 		() => revision,
-		() => known?.active_risk_count !== 0
+		() => known?.active_risk_count !== 0 && (detailed || !known?.active_risks)
 	);
 	const summary = $derived(query.data?.summary ?? known);
-	const items = $derived(query.data?.items ?? []);
+	const items = $derived<Risk[]>(
+		(detailed ? undefined : known?.active_risks) ?? query.data?.items ?? []
+	);
 	const states: Record<string, string> = {
 		not_assessed: 'Allergies not assessed',
 		no_known_allergies: 'No known allergies',
@@ -41,14 +49,16 @@
 			'Allergies not known'}</Badge
 	>
 {:else if items.length}<ul class="flex flex-wrap items-center gap-2" aria-label="Allergies">
-		{#each shown as item (item.uid)}<li class="flex flex-wrap items-center gap-2">
+		{#each shown as item, index (index)}<li class="flex flex-wrap items-center gap-2">
 				<Badge variant="destructive" class="max-w-full whitespace-normal"
 					><TriangleAlert aria-hidden="true" />Allergy: {item.substance}</Badge
 				>{#if detailed}<span
 						>{[
 							...new Set(item.reactions?.flatMap((reaction) => reaction.manifestations)),
 							risks[item.criticality]
-						].join('. ')}.</span
+						]
+							.filter(Boolean)
+							.join('. ')}.</span
 					>{/if}
 			</li>{/each}
 		{#if (summary?.active_risk_count ?? 0) > shown.length}<li>

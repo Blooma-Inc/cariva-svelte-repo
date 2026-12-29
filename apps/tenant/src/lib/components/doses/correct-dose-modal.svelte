@@ -47,7 +47,7 @@
 		/>{/snippet}
 	{#snippet children(requestClose)}<CorrectDoseForm
 			{context}
-			canReplace={canRecordDoses(stores, context)}
+			canReplace={canRecordDoses(stores, context) && !!context.item.prescription_revision}
 			{mutation}
 			onSave={(payload) =>
 				submit({

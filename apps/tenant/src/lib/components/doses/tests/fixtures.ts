@@ -66,6 +66,8 @@ export const record = (over: Partial<DoseRecord> = {}) =>
 	({
 		uid: uid(60),
 		prescription_uid: uid(70),
+		prescription_status: 'prescribed',
+		prescription_revision: 3,
 		encounter_uid: ids.stay,
 		admission_uid: uid(20),
 		patient_tenant_link_uid: scope.linkUid,
@@ -215,6 +217,7 @@ export const dose = (over: Partial<DoseItem> = {}) =>
 		next_allowed_at: null,
 		allergy_summary: {
 			assessment_state: 'allergies_recorded',
+			active_risks: [{ substance: 'Penicillin', criticality: 'high' }],
 			active_risk_count: 1,
 			high_criticality_count: 1,
 			unknown_criticality_count: 0,

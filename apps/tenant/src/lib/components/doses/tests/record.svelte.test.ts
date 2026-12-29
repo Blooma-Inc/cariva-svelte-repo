@@ -129,6 +129,19 @@ it('asks why a dose is smaller, and refuses a bigger one', async () => {
 	await expect.element(page.getByText('Choose a reason.')).toBeVisible();
 	expect(posts()).toHaveLength(0);
 });
+it('says that a smaller and early dose needs a note', async () => {
+	await open('given', { scheduled_for: new Date(Date.now() + 2 * 3_600_000).toISOString() });
+	await page.getByLabelText('Dose given (tablets)').fill('1');
+	await page.getByText('Given early', { exact: true }).click();
+	await expect
+		.element(page.getByLabelText('Note (needed for a dose that is both smaller and early)'))
+		.toBeVisible();
+	await button('Save as given').click();
+	await expect
+		.element(page.getByText('Write a note for a dose that is both smaller and early.'))
+		.toBeVisible();
+	expect(posts()).toHaveLength(0);
+});
 it('keeps Save off until the changed allergies are checked', async () => {
 	vi.mocked(server.post).mockImplementation(reply as never);
 	listRevision = 2;

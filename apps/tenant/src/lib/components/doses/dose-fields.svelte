@@ -18,7 +18,7 @@
 	import { Skeleton } from '@cariva/ui/components/ui/skeleton/index.js';
 	import { useMedicationOptions } from '$lib/hooks/prescriptions/use-prescriptions';
 	import { useClock } from '$lib/hooks/app/use-clock.svelte';
-	import { clockTime, needsDoseReason } from '$lib/utils/doses';
+	import { clockTime, doseNoteReason, needsDoseReason } from '$lib/utils/doses';
 	import { doseUnit } from '$lib/utils/prescription-schedule';
 	import { parseError } from '$lib/utils/errorHandler';
 	let {
@@ -38,6 +38,7 @@
 	const given = $derived($data.outcome === 'given');
 	const reasons = $derived(options.data?.data.administration_reasons?.[$data.outcome] ?? []);
 	const needsReason = $derived(needsDoseReason($data, rules, clock.value));
+	const noteReason = $derived(doseNoteReason($data, rules, clock.value));
 	const questions: Record<string, string> = {
 		given: 'Why was the dose smaller or early?',
 		withheld: 'Why is this dose being withheld?',
@@ -107,7 +108,7 @@
 	</FormField>
 	<FormField {form} name="note"
 		><TextareaField
-			label={$data.reason_code === 'other' ? 'Note (needed for Other)' : 'Note (optional)'}
+			label={noteReason ? `Note (needed for ${noteReason})` : 'Note (optional)'}
 			rows={3}
 			maxlength={1000}
 			disabled={locked}

@@ -8,7 +8,7 @@ import server from '$lib/requests';
 import { access, list, stores, uid } from '$lib/components/admissions/tests/fixtures';
 import { createClient } from '$lib/components/beds/tests/fixtures';
 import ChartHarness from './chart-harness.svelte';
-import { eligibility, grants, options, order, record } from './fixtures';
+import { grants, options, record } from './fixtures';
 import '../../../../routes/layout.css';
 
 vi.mock('$lib/store/index.svelte', async () => ({
@@ -30,7 +30,7 @@ beforeEach(async () => {
 	vi.mocked(server.get).mockImplementation(async (path) => {
 		if (path.endsWith('/medication-administrations')) return records();
 		if (path.endsWith('/options')) return { data: { data: options } };
-		return list({ items: [order()], eligibility } as never, 1);
+		throw new Error(`Unexpected read: ${path}`);
 	});
 });
 afterEach(() => client.clear());
@@ -82,6 +82,14 @@ it('keeps a wrong entry on the chart, struck through, and never offers to correc
 	await expect.element(text(/Marked by Kemi Alabi, 28 Dec 2026/)).toBeVisible();
 	expect(container.querySelector('.line-through')?.textContent).toContain('06:00');
 	expect(page.getByRole('button', { name: /Correct entry/ }).query()).toBeNull();
+});
+it('shows the status of the order now, without asking for the orders', async () => {
+	records = async () => list([record({ prescription_status: 'entered-in-error' })]);
+	await open();
+	await expect.element(text('Entered in error')).toBeVisible();
+	expect(vi.mocked(server.get).mock.calls.some(([path]) => path.endsWith('/prescriptions'))).toBe(
+		false
+	);
 });
 it('offers Correct entry only with permission and when the server allows it', async () => {
 	const view = await open();

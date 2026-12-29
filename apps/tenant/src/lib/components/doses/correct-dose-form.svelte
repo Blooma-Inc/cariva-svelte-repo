@@ -9,7 +9,7 @@
 	import { Button } from '@cariva/ui/components/ui/button/index.js';
 	import { EmptyState } from '@cariva/ui/components/empty-state/index.js';
 	import { Skeleton } from '@cariva/ui/components/ui/skeleton/index.js';
-	import { useDoseAllergies, useDoseOrder } from '$lib/hooks/doses/use-doses';
+	import { useDoseAllergies } from '$lib/hooks/doses/use-doses';
 	import {
 		clockTime,
 		doseAmount,
@@ -41,14 +41,6 @@
 		onDirty: (value: boolean) => void;
 	} = $props();
 	const item = untrack(() => context.item);
-	const order = useDoseOrder(
-		() => context,
-		() => ({
-			patient: context.patientUid,
-			encounter: item.encounter_uid,
-			prescription: item.prescription_uid
-		})
-	);
 	const allergies = useDoseAllergies(
 		() => context,
 		() => context.patientUid
@@ -64,12 +56,7 @@
 		wrong: '',
 		replace: untrack(() => canReplace)
 	};
-	const changed = $derived(
-		mutation.code === 'ADMINISTRATION_ALLERGIES_CHANGED' ||
-			(!!order.data &&
-				!!allergies.data &&
-				order.data.allergy_list_revision !== allergies.data.summary.list_revision)
-	);
+	let changed = $state(false);
 	const rules = $derived<DoseRules>({
 		ordered: item.ordered_dose,
 		scheduledFor: item.scheduled_for,
@@ -88,24 +75,24 @@
 					expected_revision: item.revision,
 					reason: next.data.wrong,
 					replacement:
-						next.data.replace && order.data
+						next.data.replace && item.prescription_revision
 							? dosePayload(
 									next.data,
 									rules,
-									order.data.revision,
+									item.prescription_revision,
 									allergies.data?.summary.list_revision ?? null
 								)
 							: null
 				});
-				if (mutation.code === 'ADMINISTRATION_ALLERGIES_CHANGED') $data.allergies_checked = false;
+				if (mutation.code === 'ADMINISTRATION_ALLERGIES_CHANGED') {
+					changed = true;
+					$data.allergies_checked = false;
+				}
 			}
 		}
 	);
 	const { form: data, enhance } = form;
-	const ready = $derived(
-		!!order.data && !!allergies.data && !order.isFetching && !allergies.isFetching
-	);
-	const failed = $derived(order.isError ? order : allergies.isError ? allergies : null);
+	const ready = $derived(!!allergies.data && !allergies.isFetching);
 	$effect(() => onDirty(!!$data.wrong));
 </script>
 
@@ -149,18 +136,18 @@
 					/></FormField
 				>{/if}
 			{#if $data.replace}
-				{#if failed}<EmptyState
+				{#if allergies.isError}<EmptyState
 						compact
 						bordered
 						kind="error"
-						title="Couldn’t check the order and allergies"
-						description={parseError(failed.error)}
-						onAction={() => void failed.refetch()}
+						title="Couldn’t check the allergies"
+						description={parseError(allergies.error)}
+						onAction={() => void allergies.refetch()}
 					/>
-				{:else if !order.data || !allergies.data}<div
+				{:else if !allergies.data}<div
 						class="space-y-4 rounded-xl border p-4"
 						role="status"
-						aria-label="Loading the order"
+						aria-label="Loading the allergies"
 					>
 						<Skeleton class="h-14 w-full" /><Skeleton class="h-14 w-full" /><Skeleton
 							class="h-14 w-full"

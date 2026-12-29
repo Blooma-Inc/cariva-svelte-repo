@@ -18,7 +18,7 @@ import {
 } from '$lib/components/admissions/tests/fixtures';
 import { createClient } from '$lib/components/beds/tests/fixtures';
 import CorrectDoseModal from '../correct-dose-modal.svelte';
-import { allergyList, grants, options, order, record } from './fixtures';
+import { allergyList, grants, options, record } from './fixtures';
 import '../../../../routes/layout.css';
 
 vi.mock('$lib/store/index.svelte', async () => ({
@@ -28,7 +28,7 @@ vi.mock('$lib/requests', () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 vi.mock('@cariva/ui/components/toast/index.js', () => ({ toast: { success: vi.fn() } }));
 let client: QueryClient;
 let listRevision: number;
-let loadOrder: () => Promise<unknown>;
+let loadAllergies: () => Promise<unknown>;
 const save = page.getByRole('button', { name: 'Save correction', exact: true });
 const replace = page.getByRole('checkbox', { name: 'Record the right entry now' });
 const posts = () => vi.mocked(server.post).mock.calls;
@@ -69,25 +69,21 @@ beforeEach(async () => {
 	await page.viewport(1440, 1400);
 	client = createClient();
 	listRevision = 1;
-	loadOrder = async () => ({ data: { data: order() } });
+	loadAllergies = async () => ({ data: { data: allergyList(listRevision) } });
 	access.assigned = true;
 	access.permissions = new Set(grants);
 	vi.clearAllMocks();
 	vi.mocked(server.post).mockReset();
 	vi.mocked(server.get).mockImplementation(async (path) => {
 		if (path.endsWith('/options')) return { data: { data: options } };
-		if (path.endsWith('/allergies')) return { data: { data: allergyList(listRevision) } };
-		return loadOrder();
+		if (path.endsWith('/allergies')) return loadAllergies();
+		throw new Error(`Unexpected read: ${path}`);
 	});
 });
 afterEach(() => client.clear());
 
 it('marks the entry wrong and records the right one', async () => {
 	vi.mocked(server.post).mockImplementation(reply as never);
-	loadOrder = async () => {
-		await new Promise((resolve) => setTimeout(resolve, 200));
-		return { data: { data: order() } };
-	};
 	await open();
 	await expect.element(page.getByText('Allergy: Penicillin')).toBeVisible();
 	await page.getByLabelText('What was wrong?').fill('The patient had 1 tablet.');
@@ -144,31 +140,36 @@ it('lets someone who cannot record doses only mark the entry wrong', async () =>
 	expect(replace.query()).toBeNull();
 	await expect.element(save).toBeEnabled();
 });
-it('asks for the allergy check when the list changed after the order', async () => {
-	vi.mocked(server.post).mockImplementation(reply as never);
-	listRevision = 2;
+it('asks for the allergy check when the server says that the list changed', async () => {
+	vi.mocked(server.post).mockImplementationOnce(() => {
+		listRevision = 2;
+		return Promise.reject(refusal(409, 'ADMINISTRATION_ALLERGIES_CHANGED'));
+	});
 	await open();
 	await page.getByLabelText('What was wrong?').fill('The patient had 1 tablet.');
 	await page.getByLabelText('Dose given (tablets)').fill('1');
 	await page.getByText('Smaller dose', { exact: true }).click();
 	await save.click();
+	await expect.element(page.getByText(/Nothing was saved. The allergies changed/)).toBeVisible();
+	vi.mocked(server.post).mockImplementation(reply as never);
+	await save.click();
 	await expect.element(page.getByText('Check the allergies first.')).toBeVisible();
-	expect(posts()).toHaveLength(0);
+	expect(posts()).toHaveLength(1);
 	await page.getByRole('checkbox', { name: /I have checked these allergies/ }).click();
 	await save.click();
 	await closed();
-	expect(posts()[0][1]).toMatchObject({
+	expect(posts()[1][1]).toMatchObject({
 		replacement: { allergies_acknowledged: true, allergy_list_revision: 2 }
 	});
 });
-it('does not offer a new entry when the order cannot be loaded', async () => {
-	loadOrder = async () => {
+it('does not offer a new entry when the allergies cannot be loaded', async () => {
+	loadAllergies = async () => {
 		throw new AxiosError('Network Error');
 	};
 	await open();
-	await expect.element(page.getByText('Couldn’t check the order and allergies')).toBeVisible();
+	await expect.element(page.getByText('Couldn’t check the allergies')).toBeVisible();
 	await expect.element(save).toBeDisabled();
-	loadOrder = async () => ({ data: { data: order() } });
+	loadAllergies = async () => ({ data: { data: allergyList(listRevision) } });
 	await page.getByRole('button', { name: 'Try again' }).click();
 	await expect.element(page.getByLabelText('Dose given (tablets)')).toBeVisible();
 });
