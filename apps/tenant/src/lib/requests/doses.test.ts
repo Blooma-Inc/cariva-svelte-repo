@@ -87,6 +87,14 @@ it('corrects an entry and checks both records', async () => {
 	await expect(mutateDose(scope, correct(payload), 'session-a')).rejects.toThrow();
 	await expect(mutateDose(scope, correct(null), 'session-a')).resolves.toBeTruthy();
 });
+it('corrects a dose from the visit before admission on that visit', async () => {
+	const visit = { encounter_uid: ids.visit, admission_uid: null };
+	vi.mocked(server.post).mockResolvedValue(reply({ item: { ...wrong, ...visit } }));
+	await mutateDose(scope, { ...correct(null), item: record(visit) }, 'session-a');
+	expect(vi.mocked(server.post).mock.calls[0][0]).toBe(
+		`/encounters/branch/${ids.branch}/${ids.visit}/medication-administrations/${uid(60)}/correct`
+	);
+});
 it('sends nothing without permission, and nothing the contract does not know', async () => {
 	access.record = false;
 	await expect(mutateDose(scope, give, 'session-a')).rejects.toThrow('access');

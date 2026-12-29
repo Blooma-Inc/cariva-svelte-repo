@@ -124,6 +124,9 @@ export function groupDoseRecords(items: DoseRecord[], timezone: string) {
 	}));
 }
 
+export const beforeAdmission = (item: DoseRecord, encounter: string) =>
+	!item.admission_uid && item.encounter_uid !== encounter;
+
 const earlyLimit = 60 * 60_000;
 function doseDifference(draft: DoseDraft, rules: DoseRules, now: number) {
 	const at = draft.earlier ? Date.parse(draft.occurred_at) : now;

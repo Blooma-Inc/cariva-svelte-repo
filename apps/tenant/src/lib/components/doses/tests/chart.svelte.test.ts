@@ -5,7 +5,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { PERMISSIONS } from '$lib/configs/permissions';
 import server from '$lib/requests';
-import { access, list, stores, uid } from '$lib/components/admissions/tests/fixtures';
+import { access, ids, list, stores, uid } from '$lib/components/admissions/tests/fixtures';
 import { createClient } from '$lib/components/beds/tests/fixtures';
 import ChartHarness from './chart-harness.svelte';
 import { grants, options, record } from './fixtures';
@@ -39,7 +39,7 @@ it('shows each recorded dose with its order, person, time and reason', async () 
 	records = async () => {
 		await new Promise((resolve) => setTimeout(resolve, 300));
 		return list([
-			record({ admission_uid: null, is_late_entry: true, recorded_at: '2026-12-28T07:30:00Z' }),
+			record({ is_late_entry: true, recorded_at: '2026-12-28T07:30:00Z' }),
 			record({
 				uid: uid(61),
 				outcome: 'withheld',
@@ -89,6 +89,22 @@ it('shows the status of the order now, without asking for the orders', async () 
 	await expect.element(text('Entered in error')).toBeVisible();
 	expect(vi.mocked(server.get).mock.calls.some(([path]) => path.endsWith('/prescriptions'))).toBe(
 		false
+	);
+});
+it('labels doses from the visit before the stay, and corrects them there', async () => {
+	const before = record({ admission_uid: null, encounter_uid: ids.visit });
+	records = async () =>
+		list([record({ uid: uid(61), prescription_uid: uid(71), encounter_uid: uid(90) }), before]);
+	await open();
+	await expect.element(text('Before admission')).toBeVisible();
+	await expect.element(text(/New ward orders do not count these doses/)).toBeVisible();
+	expect(text('Before admission').elements()).toHaveLength(1);
+	await page
+		.getByRole('button', { name: /^Correct entry/ })
+		.nth(1)
+		.click();
+	expect(stores.AppStore.toggleModals).toHaveBeenCalledWith(
+		expect.objectContaining({ context: expect.objectContaining({ item: before }) })
 	);
 });
 it('offers Correct entry only with permission and when the server allows it', async () => {

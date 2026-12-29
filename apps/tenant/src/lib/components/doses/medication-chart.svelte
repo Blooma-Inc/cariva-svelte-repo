@@ -10,6 +10,7 @@
 	import { doses } from '$lib/hooks/doses/fetch-key-factory';
 	import { useMedicationOptions } from '$lib/hooks/prescriptions/use-prescriptions';
 	import {
+		beforeAdmission,
 		canCorrectDose,
 		canReadDoseRecords,
 		clockTime,
@@ -135,13 +136,20 @@
 	{#if groups.length}
 		<p class="mb-4 text-muted-foreground">Newest first. All times use {timezone}.</p>
 		<div class="space-y-4">
-			{#each groups as { uid, latest, days } (uid)}<Card class="gap-0 p-0">
+			{#each groups as { uid, latest, days } (uid)}
+				{@const earlier = beforeAdmission(latest, scope.encounterUid)}
+				<Card class="gap-0 p-0">
 					<div class="space-y-1 border-b p-4">
 						<h3 class="text-base font-semibold break-words">{medicationName(latest.medication)}</h3>
 						<p class="break-words">{latest.ordered_dose.dosage_text}</p>
+						{#if earlier}<Badge variant="warning">Before admission</Badge>{/if}
 						{#if latest.prescription_status}<Badge variant="secondary"
 								>{prescriptionLabel(latest.prescription_status)}</Badge
 							>{/if}
+						{#if earlier}<p>
+								Recorded in the visit before this stay. New ward orders do not count these doses, so
+								check them before you give the next one.
+							</p>{/if}
 					</div>
 					{#each days as { day, records } (day)}
 						<h4 class="bg-primary/5 px-4 py-2 font-semibold">{dayLabel(day, timezone)}</h4>
@@ -163,6 +171,8 @@
 			compact
 			bordered
 			title="No doses recorded yet"
-			description="Doses recorded on the medication round appear here."
+			description={scope.inpatient
+				? 'Doses recorded on the medication round appear here.'
+				: 'Doses given during this visit appear here.'}
 		/>{/if}
 {/if}
