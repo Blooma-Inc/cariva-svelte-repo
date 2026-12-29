@@ -47,6 +47,7 @@ function useRead<T>(
 			meta,
 			enabled: browser && allowed(),
 			retry: false,
+			notifyOnChangeProps: 'all',
 			staleTime: kind === 'context' ? 0 : 30_000,
 			queryFn: async ({ signal }) => {
 				if (!allowed()) throw new Error('Your prescribing access or session changed.');
@@ -130,6 +131,7 @@ function useCatalogue<T>(
 			meta,
 			enabled: browser && allowed(),
 			retry: false,
+			notifyOnChangeProps: 'all',
 			staleTime: 60_000,
 			queryFn: async ({ signal }) => {
 				if (!allowed()) throw new Error('Medication catalogue access changed.');

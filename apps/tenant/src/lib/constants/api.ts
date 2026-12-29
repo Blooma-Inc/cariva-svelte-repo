@@ -101,5 +101,9 @@ export const APPOINTMENTS = {
 
 export const ADMISSIONS = { BRANCH: '/admissions/branch/:branch_uid' } as const;
 
+export const MEDICATION_ADMINISTRATIONS = {
+	BRANCH: '/medication-administrations/branch/:branch_uid'
+} as const;
+
 export const TENANT_IDENTITY_CORRECTIONS = '/patients/identity-correction-requests';
 export const IDENTITY_CORRECTIONS = '/patients/:patient_uid/identity-correction-requests';

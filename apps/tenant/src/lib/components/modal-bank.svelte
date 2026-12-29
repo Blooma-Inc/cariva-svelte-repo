@@ -7,6 +7,8 @@
 		[AppModals.ADMIT_MODAL]: () => import('$lib/components/admissions/admit-modal.svelte'),
 		[AppModals.DISCHARGE_MODAL]: () => import('$lib/components/admissions/discharge-modal.svelte'),
 		[AppModals.BED_MODAL]: () => import('$lib/components/beds/bed-modal.svelte'),
+		[AppModals.DOSE_CORRECTION_MODAL]: () =>
+			import('$lib/components/doses/correct-dose-modal.svelte'),
 		[AppModals.PRESCRIPTION_MODAL]: () =>
 			import('$lib/components/prescriptions/prescription-modal.svelte'),
 		[AppModals.INVESTIGATION_CARE_MODAL]: () =>

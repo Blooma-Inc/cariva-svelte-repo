@@ -10,22 +10,31 @@
 	} from '@cariva/ui/components/ui/sheet/index.js';
 	import { Button } from '@cariva/ui/components/ui/button/index.js';
 	import { EmptyState } from '@cariva/ui/components/empty-state/index.js';
-	import type AdmissionEditorStore from '$lib/store/admissions/editor.svelte';
 	let {
 		isOpen,
 		title,
 		description,
 		mutation,
 		dirty,
+		recheck = 'the admissions list',
+		banner,
 		onRetry,
 		onClose,
 		children
 	}: {
 		isOpen: boolean;
 		title: string;
-		description: string;
-		mutation: AdmissionEditorStore;
+		description?: string;
+		mutation: {
+			readonly allowed: boolean;
+			busy: boolean;
+			pending: object | null;
+			needsReload: boolean;
+			error: string;
+		};
 		dirty: boolean;
+		recheck?: string;
+		banner?: Snippet;
 		onRetry: () => void;
 		onClose: () => void;
 		children: Snippet<[() => void]>;
@@ -63,9 +72,11 @@
 			onclick={() => close()}><X class="size-3" /></Button
 		>
 		<SheetHeader class="shrink-0 border-b p-2 pr-12"
-			><SheetTitle>{title}</SheetTitle><SheetDescription>{description}</SheetDescription
-			></SheetHeader
+			><SheetTitle>{title}</SheetTitle>{#if description}<SheetDescription
+					>{description}</SheetDescription
+				>{/if}</SheetHeader
 		>
+		{@render banner?.()}
 		{#if !mutation.allowed || mutation.needsReload}
 			<div class="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
 				<EmptyState
@@ -84,7 +95,7 @@
 				{#if closeRequested}<div class="m-4 space-y-3 rounded-xl border p-4 sm:mx-6">
 						<p>
 							{mutation.pending
-								? 'We could not confirm this was saved. If you close now, check the admissions list before you try again.'
+								? `We could not confirm this was saved. If you close now, check ${recheck} before you try again.`
 								: 'What you entered will be lost.'}
 						</p>
 						<div class="flex flex-wrap justify-end gap-2">

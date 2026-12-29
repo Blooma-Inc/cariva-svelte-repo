@@ -50,6 +50,9 @@ export const ScheduleShortcutSchema = z.object({
 	every_days: z.number().int().min(1)
 });
 export const PrescribingOptionsSchema = z.object({
+	administration_reasons: z
+		.record(z.string(), z.array(z.object({ code: z.string(), display: z.string() })))
+		.optional(),
 	schedule_shortcuts: z.array(ScheduleShortcutSchema),
 	routes: z.array(PrescribingOptionSchema),
 	dose_units: z.array(PrescribingOptionSchema),
@@ -177,7 +180,7 @@ export const PrescriptionScheduleSchema = z.discriminatedUnion('kind', [
 		max_doses_24h: z.number().int().min(1).max(24)
 	})
 ]);
-const dose_value = z
+export const doseValueSchema = z
 	.string()
 	.trim()
 	.regex(/^\d+(\.\d{1,8})?$/, 'Enter a positive decimal dose, with at most 8 decimal places.')
@@ -189,7 +192,7 @@ const lineFields = z.object({
 	medication_uid: z.uuid('Choose a medication from the catalogue.'),
 	medication_version: nonblank(200),
 	expected_catalogue_revision: z.number().int().min(1),
-	dose_value,
+	dose_value: doseValueSchema,
 	dose_unit: z.enum(prescribingUnits),
 	route: z.enum(prescribingRoutes),
 	schedule: PrescriptionScheduleSchema,
@@ -228,7 +231,7 @@ export const PrescribeBatchSchema = z.object({
 });
 export const PrescriptionDraftSchema = z.object({
 	medication_uid: z.uuid('Choose a medication from the catalogue.'),
-	dose_value,
+	dose_value: doseValueSchema,
 	dose_unit: z.string().min(1, 'Select the dose unit.'),
 	route: z.string().min(1, 'Select the route.'),
 	how_often: z.string().min(1, 'Choose how often it is given.'),

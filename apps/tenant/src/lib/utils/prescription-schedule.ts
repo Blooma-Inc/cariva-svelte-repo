@@ -232,16 +232,21 @@ const unitWords: Record<string, [string, string]> = {
 	drop: ['drop', 'drops'],
 	application: ['application', 'applications']
 };
+export function doseUnit(value: string, unit: string) {
+	return unitWords[unit]?.[Number(value) === 1 ? 0 : 1] ?? unit;
+}
+export function describeDose(dose: { dose_value: string; dose_unit: string; route: string }) {
+	return `${dose.dose_value} ${doseUnit(dose.dose_value, dose.dose_unit)} ${routeWords[dose.route] ?? dose.route}`;
+}
 export function describePrescription(line: PrescriptionLine, timezone: string) {
 	const { schedule } = line;
-	const unit = unitWords[line.dose_unit]?.[Number(line.dose_value) === 1 ? 0 : 1] ?? line.dose_unit;
 	const length =
 		schedule.kind === 'once'
 			? ''
 			: line.duration_value === null
 				? ', until stopped'
 				: `, for ${line.duration_value} ${line.duration_unit === 'wk' ? 'week' : 'day'}${line.duration_value === 1 ? '' : 's'}`;
-	return `${line.dose_value} ${unit} ${routeWords[line.route]}, ${schedulePhrase(schedule)}${length}. ${startLabel(schedule)} ${dayAndTime(firstDose(schedule, timezone), true)}.`;
+	return `${describeDose(line)}, ${schedulePhrase(schedule)}${length}. ${startLabel(schedule)} ${dayAndTime(firstDose(schedule, timezone), true)}.`;
 }
 export function describeStoredSchedule(item: PrescriptionItem, timezone: string) {
 	const parsed = PrescriptionScheduleSchema.safeParse(item.schedule);

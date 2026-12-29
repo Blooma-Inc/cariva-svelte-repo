@@ -12,6 +12,7 @@ class AppStore {
 	admitModal = $state<AdmitContext | null>(null);
 	dischargeModal = $state<DischargeContext | null>(null);
 	bedModal = $state<BedContext | null>(null);
+	doseCorrectionModal = $state<DoseCorrectionContext | null>(null);
 	prescriptionModal = $state<PrescriptionContext | null>(null);
 	investigationCareModal = $state<InvestigationCareContext | null>(null);
 	investigationModal = $state<InvestigationModalContext | null>(null);
@@ -138,6 +139,9 @@ class AppStore {
 				break;
 			case AppModals.BED_MODAL:
 				this.bedModal = modal.open ? { ...modal.context } : null;
+				break;
+			case AppModals.DOSE_CORRECTION_MODAL:
+				this.doseCorrectionModal = modal.open ? { ...modal.context } : null;
 				break;
 			case AppModals.PRESCRIPTION_MODAL:
 				this.prescriptionModal = modal.open ? { ...modal.context } : null;
@@ -306,6 +310,7 @@ class AppStore {
 					this.admitModal = null;
 					this.dischargeModal = null;
 					this.bedModal = null;
+					this.doseCorrectionModal = null;
 					this.diagnosisModal = null;
 					this.prescriptionModal = null;
 					this.investigationModal = null;

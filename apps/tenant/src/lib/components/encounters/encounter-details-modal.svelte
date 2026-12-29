@@ -40,6 +40,8 @@
 	import { canAccessDiagnoses, diagnosisSession } from '$lib/utils/diagnoses';
 	import NotesList from '$lib/components/clinical-notes/notes-list.svelte';
 	import { canAccessNotes, noteSession } from '$lib/utils/clinical-notes';
+	import MedicationChart from '$lib/components/doses/medication-chart.svelte';
+	import { canReadDoseRecords } from '$lib/utils/doses';
 	import { useAdmissions } from '$lib/hooks/admissions/use-admissions';
 	import { admissionSession, canAccessAdmissions, canActOnAdmission } from '$lib/utils/admissions';
 	import VitalsList from '$lib/components/vitals/vitals-list.svelte';
@@ -88,6 +90,11 @@
 		session: diagnosisSession(stores),
 		mode: 'create'
 	});
+	const canSeeChart = $derived(
+		prescriptionContext.inpatient &&
+			!!timezone &&
+			canReadDoseRecords(stores, { tenantUid: tenant, branchUid: context.branch_uid })
+	);
 	const canCreateDiagnosis = $derived(
 		record?.status === 'in_progress' &&
 			!!timezone &&
@@ -193,6 +200,7 @@
 		allergies: null,
 		diagnoses: null,
 		prescriptions: null,
+		'medication-chart': null,
 		notes: null,
 		vitals: null
 	});
@@ -335,6 +343,10 @@
 									bind:ref={tabRefs.prescriptions}
 									value="prescriptions">Prescriptions</TabsTrigger
 								>{/if}
+							{#if canSeeChart}<TabsTrigger
+									bind:ref={tabRefs['medication-chart']}
+									value="medication-chart">Medication chart</TabsTrigger
+								>{/if}
 							{#if canAccessNotes(stores, noteContext)}<TabsTrigger
 									bind:ref={tabRefs.notes}
 									value="notes">Notes</TabsTrigger
@@ -369,6 +381,12 @@
 								value="prescriptions"
 								>{#if tab === 'prescriptions'}<PrescriptionsList
 										context={prescriptionContext}
+									/>{/if}</TabsContent
+							>{/if}
+						{#if canSeeChart}<TabsContent value="medication-chart"
+								>{#if tab === 'medication-chart'}<MedicationChart
+										scope={prescriptionContext}
+										patientNo={record.patient?.patient_no ?? 'Patient number unavailable'}
 									/>{/if}</TabsContent
 							>{/if}
 						{#if canAccessNotes(stores, noteContext)}<TabsContent value="notes"
