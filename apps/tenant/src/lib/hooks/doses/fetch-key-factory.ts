@@ -13,6 +13,12 @@ export const doses = {
 			keys: () => [...doses.all(scope), 'records', encounter, params] as const
 		};
 	},
+	round(scope: DoseScope, ward: string, period: string) {
+		return {
+			path: `${MEDICATION_ADMINISTRATIONS.BRANCH.replace(':branch_uid', scope.branchUid)}/doses`,
+			keys: () => [...doses.all(scope), 'round', ward, period] as const
+		};
+	},
 	order(scope: DoseScope, encounter: string, prescription: string) {
 		return {
 			path: `${encounterPath(scope, encounter)}/prescriptions/${prescription}`,

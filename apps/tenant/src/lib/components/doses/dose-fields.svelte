@@ -17,7 +17,8 @@
 	import { EmptyState } from '@cariva/ui/components/empty-state/index.js';
 	import { Skeleton } from '@cariva/ui/components/ui/skeleton/index.js';
 	import { useMedicationOptions } from '$lib/hooks/prescriptions/use-prescriptions';
-	import { needsDoseReason } from '$lib/utils/doses';
+	import { useClock } from '$lib/hooks/app/use-clock.svelte';
+	import { clockTime, needsDoseReason } from '$lib/utils/doses';
 	import { doseUnit } from '$lib/utils/prescription-schedule';
 	import { parseError } from '$lib/utils/errorHandler';
 	let {
@@ -33,9 +34,10 @@
 	} = $props();
 	const { form: data, errors } = untrack(() => form);
 	const options = useMedicationOptions(() => true);
+	const clock = useClock();
 	const given = $derived($data.outcome === 'given');
 	const reasons = $derived(options.data?.data.administration_reasons?.[$data.outcome] ?? []);
-	const needsReason = $derived(needsDoseReason($data, rules));
+	const needsReason = $derived(needsDoseReason($data, rules, clock.value));
 	const questions: Record<string, string> = {
 		given: 'Why was the dose smaller or early?',
 		withheld: 'Why is this dose being withheld?',
@@ -44,11 +46,12 @@
 	};
 	const minute = { second: 0, millisecond: 0 };
 	let time = $state<CalendarDateTime | undefined>(
-		untrack(() =>
-			toCalendarDateTime(
-				($data.occurred_at ? parseAbsolute($data.occurred_at, timezone) : now(timezone)).set(minute)
-			)
-		)
+		untrack(() => {
+			const { earlier, occurred_at } = $data;
+			if (earlier && !occurred_at) return undefined;
+			const start = occurred_at ? parseAbsolute(occurred_at, timezone) : now(timezone);
+			return toCalendarDateTime(start.set(minute));
+		})
 	);
 	function setTime(next: CalendarDateTime | undefined) {
 		time = next;
@@ -113,7 +116,8 @@
 	>{/if}
 {#if !rules.original}<div class="space-y-3">
 		{#if !$data.earlier}<p>
-				<strong class="font-semibold">{given ? 'Time given:' : 'Time:'}</strong> now, when you save
+				<strong class="font-semibold">{given ? 'Time given:' : 'Time:'}</strong>
+				now, {clockTime(new Date(clock.value).toISOString(), timezone)}
 			</p>{/if}
 		<FormField {form} name="earlier"
 			><CheckField

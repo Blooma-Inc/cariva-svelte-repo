@@ -181,3 +181,46 @@ export const eligibility = {
 	cancellation_requires_no_administration_confirmation: true,
 	credential_verification: 'not_available'
 };
+export const dose = (over: Partial<DoseItem> = {}) =>
+	({
+		prescription_uid: uid(70),
+		prescription_revision: 3,
+		prescription_status: 'prescribed',
+		encounter_uid: ids.stay,
+		admission_uid: uid(20),
+		patient: {
+			uid: ids.patient,
+			display_name: 'Musa Garba',
+			patient_no: 'CAR/SRH/0512',
+			date_of_birth: '1988-03-04',
+			birth_date_precision: 'exact',
+			gender: 'male'
+		},
+		current_bed: {
+			assignment_uid: uid(30),
+			bed_uid: ids.bed,
+			bed_label: 'Bed 4',
+			ward_uid: ids.ward,
+			ward_name: 'Male ward',
+			assigned_at: '2026-12-26T10:30:00Z'
+		},
+		medication,
+		ordered_dose: ordered,
+		order_notes: null,
+		kind: 'times',
+		scheduled_for: '2026-12-28T13:00:00Z',
+		state: 'due',
+		record: null,
+		last_given_at: null,
+		next_allowed_at: null,
+		allergy_summary: {
+			assessment_state: 'allergies_recorded',
+			active_risk_count: 1,
+			high_criticality_count: 1,
+			unknown_criticality_count: 0,
+			list_revision: 1
+		},
+		allergies_changed_since_order: false,
+		allowed_actions: ['record'],
+		...over
+	}) as DoseItem;

@@ -192,3 +192,10 @@ export const PERMISSIONS = {
 	REPORTS_READ: 'reports.read',
 	REPORTS_MANAGE: 'reports.manage'
 } as const;
+
+export const roundPermissions: string[] = [
+	PERMISSIONS.PATIENTS_READ,
+	PERMISSIONS.PRESCRIPTIONS_READ,
+	PERMISSIONS.ALLERGIES_READ,
+	PERMISSIONS.MEDICATION_ADMINISTRATIONS_READ
+];

@@ -3,6 +3,7 @@ export enum AppModals {
 	DISCHARGE_MODAL = 'DISCHARGE_MODAL',
 	BED_MODAL = 'BED_MODAL',
 	DOSE_CORRECTION_MODAL = 'DOSE_CORRECTION_MODAL',
+	DOSE_MODAL = 'DOSE_MODAL',
 	PRESCRIPTION_MODAL = 'PRESCRIPTION_MODAL',
 	INVESTIGATION_CARE_MODAL = 'INVESTIGATION_CARE_MODAL',
 	INVESTIGATION_MODAL = 'INVESTIGATION_MODAL',
@@ -55,6 +56,7 @@ export type TAppModalsAction =
 			| { open: true; context: DoseCorrectionContext }
 			| { open?: false }
 	  ))
+	| ({ name: AppModals.DOSE_MODAL } & ({ open: true; context: DoseContext } | { open?: false }))
 	| ({ name: AppModals.PRESCRIPTION_MODAL } & (
 			| { open: true; context: PrescriptionContext }
 			| { open?: false }

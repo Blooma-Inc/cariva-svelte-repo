@@ -1,6 +1,6 @@
 import CalendarDaysIcon from '@lucide/svelte/icons/calendar-days';
 import LayoutDashboardIcon from '@lucide/svelte/icons/layout-dashboard';
-import { PERMISSIONS } from './permissions';
+import { PERMISSIONS, roundPermissions } from './permissions';
 import ROUTES from './routes.svelte';
 import UserRoundPenIcon from '@lucide/svelte/icons/user-round-pen';
 import UsersIcon from '@lucide/svelte/icons/users';
@@ -11,6 +11,7 @@ import FlaskConicalIcon from '@lucide/svelte/icons/flask-conical';
 import ClipboardCheckIcon from '@lucide/svelte/icons/clipboard-check';
 import BedSingleIcon from '@lucide/svelte/icons/bed-single';
 import BedDoubleIcon from '@lucide/svelte/icons/bed-double';
+import PillIcon from '@lucide/svelte/icons/pill';
 
 const ALL_MENU_ITEMS: MenuItem[] = [
 	{
@@ -77,6 +78,12 @@ const ALL_MENU_ITEMS: MenuItem[] = [
 		icon: BedSingleIcon
 	},
 	{
+		title: ROUTES.MEDICATION_ROUND.title,
+		url: ROUTES.MEDICATION_ROUND.resolve(),
+		requiredPermission: ROUTES.MEDICATION_ROUND.requiredPermission,
+		icon: PillIcon
+	},
+	{
 		title: ROUTES.WARDS.title,
 		url: ROUTES.WARDS.resolve(),
 		requiredPermission: ROUTES.WARDS.requiredPermission,
@@ -96,6 +103,11 @@ export function getMenuForUser(permissions: Array<string>): MenuItem[] {
 		if (
 			item.url === ROUTES.INVESTIGATIONS.resolve() &&
 			!permissions.includes(PERMISSIONS.PATIENTS_READ)
+		)
+			return false;
+		if (
+			item.url === ROUTES.MEDICATION_ROUND.resolve() &&
+			!roundPermissions.every((permission) => permissions.includes(permission))
 		)
 			return false;
 		if (item.requiredPermission) {

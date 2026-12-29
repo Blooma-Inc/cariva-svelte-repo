@@ -30,6 +30,13 @@ interface DoseCorrectionContext extends DoseScope {
 	item: DoseRecord;
 }
 
+interface DoseContext extends DoseScope {
+	timezone: string;
+	session: string;
+	outcome: DoseOutcome;
+	item: DoseItem;
+}
+
 type DoseAttempt = { key: string } & (
 	| {
 			operation: 'record';

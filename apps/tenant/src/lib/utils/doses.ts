@@ -1,10 +1,10 @@
 import { isAxiosError } from 'axios';
 import { parseAbsolute, toCalendarDate, today } from '@internationalized/date';
 import type { RootStore } from '$lib/store/index.svelte';
-import { PERMISSIONS } from '$lib/configs/permissions';
+import { PERMISSIONS, roundPermissions } from '$lib/configs/permissions';
 import { DoseDraftSchema, RecordDoseSchema } from '$lib/validators/doses';
 import { doseValueSchema } from '$lib/validators/prescriptions';
-import { canReadEncounters, encounterDate } from './encounter-workspace';
+import { canReadEncounters, encounterBranch, encounterDate } from './encounter-workspace';
 import { parseError } from './errorHandler';
 import { doseUnit } from './prescription-schedule';
 import { snakeCaseToSentenceCase } from './strings';
@@ -44,6 +44,15 @@ function inScope(root: Context, scope: DoseScope) {
 export function canReadDoseRecords(root: Context, scope: DoseScope) {
 	return (
 		inScope(root, scope) && root.PermissionStore.can(PERMISSIONS.MEDICATION_ADMINISTRATIONS_READ)
+	);
+}
+export function canReadRound(root: Context, scope: DoseScope) {
+	return (
+		!!doseSession(root) &&
+		!!scope.tenantUid &&
+		scope.tenantUid === root.AppStore.currentTenant.uid &&
+		encounterBranch(root)?.branch_uid === scope.branchUid &&
+		root.PermissionStore.canAll(roundPermissions)
 	);
 }
 export function canRecordDoses(root: Context, scope: DoseScope) {

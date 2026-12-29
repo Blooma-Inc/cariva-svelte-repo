@@ -18,7 +18,8 @@ export const modals = {
 	admitModal: null as AdmitContext | null,
 	dischargeModal: null as DischargeContext | null,
 	bedModal: null as BedContext | null,
-	doseCorrectionModal: null as DoseCorrectionContext | null
+	doseCorrectionModal: null as DoseCorrectionContext | null,
+	doseModal: null as DoseContext | null
 };
 const token = [
 	{ alg: 'none' },
@@ -33,7 +34,8 @@ export const stores = {
 			ADMIT_MODAL: true,
 			DISCHARGE_MODAL: true,
 			BED_MODAL: true,
-			DOSE_CORRECTION_MODAL: true
+			DOSE_CORRECTION_MODAL: true,
+			DOSE_MODAL: true
 		},
 		get admitModal() {
 			return modals.admitModal;
@@ -46,6 +48,9 @@ export const stores = {
 		},
 		get doseCorrectionModal() {
 			return modals.doseCorrectionModal;
+		},
+		get doseModal() {
+			return modals.doseModal;
 		},
 		toggleModals: vi.fn()
 	},

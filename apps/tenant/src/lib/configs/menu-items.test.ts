@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 vi.mock('$app/paths', () => ({ resolve: (path: string) => path }));
 import { getRoute } from './routes.svelte';
 import { getMenuForUser, menuCommon } from './menu-items';
-import { PERMISSIONS } from './permissions';
+import { PERMISSIONS, roundPermissions } from './permissions';
 
 const everything = Object.values(PERMISSIONS);
 it('puts Dashboard first and gives every menu item its own icon', () => {
@@ -19,7 +19,8 @@ it('hides the pages that are not built yet', () => {
 it.each([
 	['/(protected)/laboratory', PERMISSIONS.LABORATORY_READ],
 	['/(protected)/investigations', PERMISSIONS.INVESTIGATIONS_READ],
-	['/(protected)/admissions', PERMISSIONS.ADMISSIONS_READ]
+	['/(protected)/admissions', PERMISSIONS.ADMISSIONS_READ],
+	['/(protected)/medication-round', PERMISSIONS.MEDICATION_ADMINISTRATIONS_READ]
 ])('guards %s by permission in the shared layout', (path, permission) => {
 	expect(getRoute(path)?.requiredPermission).toBe(permission);
 });
@@ -36,4 +37,9 @@ it('shows Admissions only with admissions.read', () => {
 	expect(titles(everything.filter((item) => item !== PERMISSIONS.ADMISSIONS_READ))).not.toContain(
 		'Admissions'
 	);
+});
+it.each(roundPermissions)('hides Medication round without %s', (blocked) => {
+	const titles = (permissions: string[]) => getMenuForUser(permissions).map((item) => item.title);
+	expect(titles(everything)).toContain('Medication round');
+	expect(titles(everything.filter((item) => item !== blocked))).not.toContain('Medication round');
 });

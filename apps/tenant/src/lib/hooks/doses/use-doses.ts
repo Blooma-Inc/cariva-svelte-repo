@@ -1,11 +1,13 @@
 import { browser } from '$app/environment';
 import { createQuery } from '@tanstack/svelte-query';
+import { z } from 'zod';
 import { stores } from '$lib/store/index.svelte';
 import server from '$lib/requests';
 import { AllergyPageSchema } from '$lib/validators/allergies';
+import { DoseRecordSchema } from '$lib/validators/doses';
 import { PrescriptionItemSchema } from '$lib/validators/prescriptions';
 import { canReadAllergies } from '$lib/utils/allergies';
-import { doseSession } from '$lib/utils/doses';
+import { canReadDoseRecords, doseSession } from '$lib/utils/doses';
 import { canReadEncounters } from '$lib/utils/encounter-workspace';
 import { PERMISSIONS } from '$lib/configs/permissions';
 import { doses } from './fetch-key-factory';
@@ -79,5 +81,16 @@ export function useDoseOrder(
 				? item
 				: null;
 		}
+	);
+}
+
+export function useDoseRecords(
+	scope: () => DoseScope,
+	order: () => { encounter: string; prescription: string }
+) {
+	return useDoseRead(
+		() => doses.records(scope(), order().encounter, { prescription_uid: order().prescription }),
+		() => canReadDoseRecords(stores, scope()),
+		(data) => z.array(DoseRecordSchema).parse(data)
 	);
 }
