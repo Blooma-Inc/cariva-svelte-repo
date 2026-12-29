@@ -643,6 +643,30 @@ it('never offers cancel or correction on a stopped order', () => {
 	expect(canActOnPrescription(stores, scope, stopped, 'cancel')).toBe(false);
 	expect(canActOnPrescription(stores, scope, stopped, 'entered_in_error')).toBe(false);
 });
+it('sends the new order fields and refuses a receipt that lost them', async () => {
+	const marked = {
+		...payload,
+		items: [{ ...line, matched_alias: 'Paracetamol', give_on_site: true as const }]
+	};
+	const send = () =>
+		mutatePrescription(
+			scope,
+			{ operation: 'create', key: crypto.randomUUID(), payload: marked },
+			prescriptionSession(stores)
+		);
+	const named = { ...item().medication, matched_alias: 'Paracetamol' };
+	vi.mocked(server.post).mockResolvedValueOnce(
+		receipt(item({ medication: named, give_on_site: true }))
+	);
+	await expect(send()).resolves.toMatchObject({
+		items: [{ give_on_site: true, medication: { matched_alias: 'Paracetamol' } }]
+	});
+	expect(vi.mocked(server.post).mock.calls[0][1]).toEqual(marked);
+	vi.mocked(server.post).mockResolvedValueOnce(receipt(item({ medication: named })));
+	await expect(send()).rejects.toThrow('receipt could not be verified');
+	vi.mocked(server.post).mockResolvedValueOnce(receipt(item({ give_on_site: true })));
+	await expect(send()).rejects.toThrow('receipt could not be verified');
+});
 const second = { ...line, dose_value: '2' };
 const secondItem = item({ uid: '8186b124-f8f4-41df-90c8-f8260d039fe2', dose_value: '2' });
 const sendBatch = () =>
@@ -687,6 +711,12 @@ describe('finding the refused drug', () => {
 		[{ code: 'VALIDATION_ERROR', errors: [{ field: 'items -> 1 -> times', message: 'items 0' }] }]
 	])('reads the position from %j', (data) => {
 		expect(prescriptionLineProblem(refused(data), 3)?.index).toBe(1);
+	});
+	it('asks to select the medication again when its local name is refused', () => {
+		const details = { field: 'matched_alias', index: 1 };
+		expect(
+			prescriptionLineProblem(refused({ code: 'INVALID_MEDICATION_PRODUCT', details }), 2)
+		).toEqual({ index: 1, message: expect.stringContaining('select the medication again') });
 	});
 	it('does not guess a position', () => {
 		const data = { code: 'MEDICATION_CATALOGUE_CHANGED' };

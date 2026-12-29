@@ -265,6 +265,7 @@ it('fills dose times from the server, reviews in words and retries with the same
 	expect(key(1)).toBe(key(0));
 	expect(sent(1)).toEqual(sent(0));
 	expect(sent()).toMatchObject({
+		matched_alias: 'Paracetamol',
 		route: 'oral',
 		duration_value: 5,
 		duration_unit: 'd',
@@ -450,6 +451,7 @@ it.each([
 	await saveTwo();
 	await vi.waitFor(() => expect(server.post).toHaveBeenCalledTimes(2));
 	expect(batch(1).items).toHaveLength(2);
+	expect(batch(1).items.map((line) => line.matched_alias)).toEqual(['Paracetamol', undefined]);
 	expect(key(1)).not.toBe(key(0));
 });
 it('keeps the list and asks for a fresh allergy check when the token is refused', async () => {

@@ -94,6 +94,7 @@ export const PrescriptionItemSchema = z.object({
 	patient_instructions: z.string(),
 	dosage_text: z.string(),
 	notes: z.union([z.string(), z.null()]),
+	give_on_site: z.boolean().optional(),
 	prescriber_uid: z.uuid(),
 	prescriber_name: z.string(),
 	authored_at: z.string(),
@@ -192,6 +193,8 @@ const lineFields = z.object({
 	medication_uid: z.uuid('Choose a medication from the catalogue.'),
 	medication_version: nonblank(200),
 	expected_catalogue_revision: z.number().int().min(1),
+	matched_alias: nonblank(200).optional(),
+	give_on_site: z.literal(true).optional(),
 	dose_value: doseValueSchema,
 	dose_unit: z.enum(prescribingUnits),
 	route: z.enum(prescribingRoutes),
@@ -231,6 +234,7 @@ export const PrescribeBatchSchema = z.object({
 });
 export const PrescriptionDraftSchema = z.object({
 	medication_uid: z.uuid('Choose a medication from the catalogue.'),
+	matched_alias: z.string(),
 	dose_value: doseValueSchema,
 	dose_unit: z.string().min(1, 'Select the dose unit.'),
 	route: z.string().min(1, 'Select the route.'),

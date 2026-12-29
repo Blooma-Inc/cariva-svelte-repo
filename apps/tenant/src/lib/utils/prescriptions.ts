@@ -134,6 +134,8 @@ export function prescriptionErrorCode(error: unknown): string {
 export function prescriptionError(error: unknown) {
 	return refusals[prescriptionErrorCode(error)] ?? parseError(error);
 }
+const aliasRefusal =
+	'This local name is no longer approved for this medication. Edit it and select the medication again.';
 const lineRefusals: Record<string, string> = {
 	INVALID_MEDICATION_REGIMEN:
 		'The dose, route or schedule was not accepted for this medication. Edit it and check them.',
@@ -167,9 +169,13 @@ export function prescriptionLineProblem(
 	error: unknown,
 	count: number
 ): PrescriptionLineProblem | null {
-	const message = lineRefusals[prescriptionErrorCode(error)];
-	if (!message || !isAxiosError(error)) return null;
+	if (!isAxiosError(error)) return null;
 	const data = error.response?.data;
+	const message =
+		data?.details?.field === 'matched_alias'
+			? aliasRefusal
+			: lineRefusals[prescriptionErrorCode(error)];
+	if (!message) return null;
 	const index =
 		data.details?.index ??
 		itemPosition([data.details, data.errors, data.detail]) ??

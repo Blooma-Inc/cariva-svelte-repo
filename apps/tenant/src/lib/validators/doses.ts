@@ -17,6 +17,8 @@ const OrderedDoseSchema = z.object({
 export const DoseRecordSchema = z.object({
 	uid: z.uuid(),
 	prescription_uid: z.uuid(),
+	prescription_status: z.string().nullish(),
+	prescription_revision: z.number().int().nullish(),
 	encounter_uid: z.uuid(),
 	admission_uid: z.uuid().nullable(),
 	patient_tenant_link_uid: z.uuid(),
@@ -68,6 +70,7 @@ export const DoseItemSchema = z.object({
 	next_allowed_at: z.string().nullable(),
 	allergy_summary: z.object({
 		assessment_state: z.string(),
+		active_risks: z.array(z.object({ substance: z.string(), criticality: z.string() })).optional(),
 		active_risk_count: z.number().int(),
 		high_criticality_count: z.number().int(),
 		unknown_criticality_count: z.number().int(),

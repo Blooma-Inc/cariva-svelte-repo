@@ -37,6 +37,8 @@ function matchesLine(line: PrescriptionLine, item: PrescriptionItem) {
 	return (
 		item.medication.uid === line.medication_uid &&
 		item.medication.version === line.medication_version &&
+		(item.medication.matched_alias ?? undefined) === line.matched_alias &&
+		!!item.give_on_site === !!line.give_on_site &&
 		normalizedDose(item.dose_value) === normalizedDose(line.dose_value) &&
 		item.dose_unit === line.dose_unit &&
 		item.route === line.route &&

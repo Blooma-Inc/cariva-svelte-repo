@@ -29,6 +29,7 @@ export function usesDoseTimes(howOften: string) {
 }
 export const emptyPrescriptionDraft: PrescriptionDraft = {
 	medication_uid: '',
+	matched_alias: '',
 	dose_value: '',
 	dose_unit: '',
 	route: '',
@@ -268,6 +269,7 @@ export function prescriptionLine(
 		medication_uid: product.uid,
 		medication_version: product.version,
 		expected_catalogue_revision: product.catalogue_revision,
+		...(draft.matched_alias ? { matched_alias: draft.matched_alias } : {}),
 		dose_value: draft.dose_value,
 		dose_unit: draft.dose_unit,
 		route: draft.route,

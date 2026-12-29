@@ -217,6 +217,7 @@
 				onValueChange={(value) => {
 					const item = candidates.find((i) => i.uid === value);
 					$data.medication_uid = item?.uid ?? '';
+					$data.matched_alias = item?.matched_alias ?? '';
 					$data.dose_unit = '';
 					$data.route = '';
 					selected = item ? { value: item.uid, label: medicationName(item) } : null;
